@@ -8,3 +8,6 @@ wheels/
 
 # Virtual environments
 .venv
+
+# 取得した生データ
+data/

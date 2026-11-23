@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head><meta charset="UTF-8"><title>カード検索 | 遊戯王ニューロン ( オフィシャルカードゲーム デュエルモンスターズ カードデータベース ）</title></head>
+<body>
+<form action="/yugiohdb/card_search.action" autocomplete="off" id="form_search" method="GET">
+<input name="ope" type="hidden" value="1"/>
+<input name="sess" type="hidden" value="1"/>
+<input name="rp" type="hidden" value="10"/>
+<input name="mode" type="hidden" value=""/>
+<input name="sort" type="hidden" value="1"/>
+<div class="card_s" id="search">
+<div class="search_btn_set">
+<div class="search">
+<div class="decoration" id="first_search">
+<input class="keyword_ja" id="keyword" maxlength="50" name="keyword" placeholder="キーワードを入力" type="text" value=""/>
+<img alt="" id="keyword_delete" src="external/image/parts/keyword_delete.png"/>
+</div>
+<span class="select_df">
+<select id="stype" name="stype" style="">
+<option selected="" value="1">「カード名」検索</option>
+<option value="2">「カードテキスト」検索</option>
+<option class="ocg" value="3">「ペンデュラム効果」検索</option>
+<option value="4">「カードNo」検索</option>
+</select>
+</span>
+</div>
+<div id="submit_area">
+<div class="btn hex orn" onclick="javascript:Search(4)"><span>検　索</span></div>
+</div><!--#submit_area-->
+</div><!-- .search_btn_set -->
+<div id="choice_card_area">
+<span></span>
+<span class="text">
+							条件を絞って検索
+						</span>
+<span class="yaji">∧</span>
+</div><!--#choice_card_area-->
+<div class="filter_set_area none" id="card_set">
+<div class="tablink" id="ctype_set">
+<ul>
+<li class=""><span>すべてのカードから検索</span></li>
+<li class="1"><span>モンスターカード</span></li>
+<li class="2"><span>魔法カード</span></li>
+<li class="3"><span>罠カード</span></li>
+</ul>
+<select id="ctype" name="ctype">
+<option class="tabset" value="">すべてのカードから検索</option>
+<option class="tabset" value="1">モンスターカード</option>
+<option class="tabset" value="2">魔法カード</option>
+<option class="tabset" value="3">罠カード</option>
+</select>
+</div>
+<div class="filter_set" id="filter_set_monster">
+<div class="filter_set_monster" id="filter_attribute">
+<div class="title">
+<div class="Question">
+<h3>属性<span>?</span></h3>
+<p>絞り込みたい属性を選択してください</p>
+</div>
+<div class="btn red untick type1"><span>x</span></div>
+</div>
+<ul class="fliter_btns">
+<li><span class="effimg">
+<img class="" src="external/image/parts/attribute/attribute_icon_dark.png"/>
+						
+												闇属性
+											<input class="none" name="attr" type="checkbox" value="12"/>
+</span></li>
+<li><span class="effimg">
+<img class="" src="external/image/parts/attribute/attribute_icon_light.png"/>
+						
+												光属性
+											<input class="none" name="attr" type="checkbox" value="11"/>
+</span></li>
+<li><span class="effimg">
+<img class="" src="external/image/parts/attribute/attribute_icon_earth.png"/>
+						
+												地属性
+											<input class="none" name="attr" type="checkbox" value="15"/>
+</span></li>
+<li><span class="effimg">
+<img class="" src="external/image/parts/attribute/attribute_icon_water.png"/>
+						
+												水属性
+											<input class="none" name="attr" type="checkbox" value="13"/>
+</span></li>
+<li><span class="effimg">
+<img class="" src="external/image/parts/attribute/attribute_icon_fire.png"/>
+						
+												炎属性
+											<input class="none" name="attr" type="checkbox" value="14"/>
+</span></li>
+<li><span class="effimg">
+<img class="" src="external/image/parts/attribute/attribute_icon_wind.png"/>
+						
+												風属性
+											<input class="none" name="attr" type="checkbox" value="16"/>
+</span></li>
+<li><span class="effimg">
+<img class="" src="external/image/parts/attribute/attribute_icon_divine.png"/>
+						
+												神属性
+											<input class="none" name="attr" type="checkbox" value="17"/>
+</span></li>
+</ul>
+</div>
+<div id="filter_effect_set">
+<div class="title">
+<div class="Question">
+<h3>効果<span>?</span></h3>
+<p>絞り込みたい効果を選択してください</p>
+</div>
+<div class="btn red untick type1"><span>x</span></div>
+</div>
+<ul class="fliter_btns filter_effect">
+<li class="f_e_magic"><span class="effimg">
+<img class="" src="external/image/parts/effect/effect_icon_equip.png"/>
+						
+											装備
+											<input class="none check_trap" name="effe" type="checkbox" value="23"/>
+</span></li>
+<li class="f_e_magic"><span class="effimg">
+<img class="" src="external/image/parts/effect/effect_icon_field.png"/>
+						
+											フィールド
+											<input class="none check_trap" name="effe" type="checkbox" value="22"/>
+</span></li>
+<li class="f_e_magic"><span class="effimg">
+<img class="" src="external/image/parts/effect/effect_icon_quickplay.png"/>
+						
+											速攻
+											<input class="none check_trap" name="effe" type="checkbox" value="25"/>
+</span></li>
+<li class="f_e_magic"><span class="effimg">
+<img class="" src="external/image/parts/effect/effect_icon_ritual.png"/>
+						
+											儀式
+											<input class="none check_trap" name="effe" type="checkbox" value="26"/>
+</span></li>
+<li class=""><span class="effimg">
+<img class="" src="external/image/parts/effect/effect_icon_continuous.png"/>
+						
+											永続
+											<input class="none check_trap" name="effe" type="checkbox" value="24"/>
+</span></li>
+<li class="f_e_trap"><span class="effimg">
+<img class="" src="external/image/parts/effect/effect_icon_counter.png"/>
+						
+											カウンター
+											<input class="none check_trap" name="effe" type="checkbox" value="21"/>
+</span></li>
+<li class=""><span>
+						
+											通常
+											<input class="none check_trap" name="effe" type="checkbox" value="20"/>
+</span></li>
+</ul>
+</div>
+<div class="filter_set_monster" id="filter_specis">
+<div class="title">
+<div class="Question">
+<h3>種族<span>?</span></h3>
+<p>絞り込みたい種族を選択してください</p>
+</div>
+<div class="btn red untick type1"><span>x</span></div>
+</div>
+<ul class="fliter_btns">
+<li class="species_1_ja"><span>
+											魔法使い族
+											<input class="none" name="species" type="checkbox" value="18"/>
+</span></li>
+<li class="species_2_ja"><span>
+											ドラゴン族
+											<input class="none" name="species" type="checkbox" value="1"/>
+</span></li>
+<li class="species_3_ja"><span>
+											アンデット族
+											<input class="none" name="species" type="checkbox" value="2"/>
+</span></li>
+<li class="species_4_ja"><span>
+											戦士族
+											<input class="none" name="species" type="checkbox" value="15"/>
+</span></li>
+<li class="species_5_ja"><span>
+											獣戦士族
+											<input class="none" name="species" type="checkbox" value="12"/>
+</span></li>
+<li class="species_6_ja"><span>
+											獣族
+											<input class="none" name="species" type="checkbox" value="11"/>
+</span></li>
+<li class="species_7_ja"><span>
+											鳥獣族
+											<input class="none" name="species" type="checkbox" value="16"/>
+</span></li>
+<li class="species_8_ja"><span>
+											悪魔族
+											<input class="none" name="species" type="checkbox" value="3"/>
+</span></li>
+<li class="species_9_ja"><span>
+											天使族
+											<input class="none" name="species" type="checkbox" value="17"/>
+</span></li>
+<li class="species_10_ja"><span>
+											昆虫族
+											<input class="none" name="species" type="checkbox" value="10"/>
+</span></li>
+<li class="species_11_ja"><span>
+											恐竜族
+											<input class="none" name="species" type="checkbox" value="9"/>
+</span></li>
+<li class="species_12_ja"><span>
+											爬虫類族
+											<input class="none" name="species" type="checkbox" value="20"/>
+</span></li>
+<li class="species_13_ja"><span>
+											魚族
+											<input class="none" name="species" type="checkbox" value="8"/>
+</span></li>
+<li class="species_14_ja"><span>
+											海竜族
+											<input class="none" name="species" type="checkbox" value="5"/>
+</span></li>
+<li class="species_15_ja"><span>
+											水族
+											<input class="none" name="species" type="checkbox" value="14"/>
+</span></li>
+<li class="species_16_ja"><span>
+											炎族
+											<input class="none" name="species" type="checkbox" value="4"/>
+</span></li>
+<li class="species_17_ja"><span>
+											雷族
+											<input class="none" name="species" type="checkbox" value="19"/>
+</span></li>
+<li class="species_18_ja"><span>
+											岩石族
+											<input class="none" name="species" type="checkbox" value="6"/>
+</span></li>
+<li class="species_19_ja"><span>
+											植物族
+											<input class="none" name="species" type="checkbox" value="13"/>
+</span></li>
+<li class="species_20_ja"><span>
+											機械族
+											<input class="none" name="species" type="checkbox" value="7"/>
+</span></li>
+<li class="species_21_ja"><span>
+											サイキック族
+											<input class="none" name="species" type="checkbox" value="21"/>
+</span></li>
+<li class="species_22_ja"><span>
+											幻神獣族
+											<input class="none" name="species" type="checkbox" value="22"/>
+</span></li>
+<li class="species_23_ja"><span>
+											創造神族
+											<input class="none" name="species" type="checkbox" value="23"/>
+</span></li>
+<li class="species_24_ja"><span>
+											幻竜族
+											<input class="none" name="species" type="checkbox" value="26"/>
+</span></li>
+<li class="species_25_ja"><span>
+											サイバース族
+											<input class="none" name="species" type="checkbox" value="27"/>
+</span></li>
+<li class="species_26_ja"><span>
+											幻想魔族
+											<input class="none" name="species" type="checkbox" value="34"/>
+</span></li>
+</ul>
+</div>
+<div class="filter_set_monster" id="filter_other">
+<div class="title">
+<div class="Question">
+<h3>その他項目<span>?</span></h3>
+<p>絞り込みたいその他の項目を選択してください、AndあるいはOrで絞り込みます</p>
+</div>
+<div class="btn red untick type1"><span>x</span></div>
+<div class="bottom">
+<div class="and_or hex" id="and_or"><span>
+<label>
+<input id="othercon_and" name="othercon" type="radio" value="1"/>
+<span>and</span>
+</label>
+<label>
+<input checked="" id="othercon_or" name="othercon" type="radio" value="2"/>
+<span>or</span>
+</label>
+</span></div>
+</div>
+</div>
+<ul class="fliter_btns">
+<li><span>
+											通常
+											<input class="none" name="other" type="checkbox" value="0"/>
+</span></li>
+<li><span>
+											効果
+											<input class="none" name="other" type="checkbox" value="1"/>
+</span></li>
+<li><span>
+											儀式
+											<input class="none" name="other" type="checkbox" value="3"/>
+</span></li>
+<li><span>
+											融合
+											<input class="none" name="other" type="checkbox" value="2"/>
+</span></li>
+<li><span>
+											シンクロ
+											<input class="none" name="other" type="checkbox" value="9"/>
+</span></li>
+<li><span>
+											エクシーズ
+											<input class="none" name="other" type="checkbox" value="10"/>
+</span></li>
+<li><span>
+											トゥーン
+											<input class="none" name="other" type="checkbox" value="4"/>
+</span></li>
+<li><span>
+											スピリット
+											<input class="none" name="other" type="checkbox" value="5"/>
+</span></li>
+<li><span>
+											ユニオン
+											<input class="none" name="other" type="checkbox" value="6"/>
+</span></li>
+<li><span>
+											デュアル
+											<input class="none" name="other" type="checkbox" value="7"/>
+</span></li>
+<li><span>
+											チューナー
+											<input class="none" name="other" type="checkbox" value="8"/>
+</span></li>
+<li><span>
+											リバース
+											<input class="none" name="other" type="checkbox" value="14"/>
+</span></li>
+<li><span>
+											ペンデュラム
+											<input class="none" name="other" type="checkbox" value="15"/>
+</span></li>
+<li><span>
+											特殊召喚
+											<input class="none" name="other" type="checkbox" value="16"/>
+</span></li>
+<li><span>
+											リンク
+											<input class="none" name="other" type="checkbox" value="17"/>
+</span></li>
+</ul>
+</div>
+<div class="filter_set_monster" id="filter_other">
+<div class="title">
+<div class="Question">
+<h3>除外項目<span>?</span></h3>
+<p>除外したい項目を選択してください</p>
+</div>
+<div class="btn red untick type1"><span>x</span></div>
+</div>
+<ul class="fliter_btns">
+<li><span>
+											通常
+											<input class="none" name="jogai" type="checkbox" value="0"/>
+</span></li>
+<li><span>
+											効果
+											<input class="none" name="jogai" type="checkbox" value="1"/>
+</span></li>
+<li><span>
+											儀式
+											<input class="none" name="jogai" type="checkbox" value="3"/>
+</span></li>
+<li><span>
+											融合
+											<input class="none" name="jogai" type="checkbox" value="2"/>
+</span></li>
+<li><span>
+											シンクロ
+											<input class="none" name="jogai" type="checkbox" value="9"/>
+</span></li>
+<li><span>
+											エクシーズ
+											<input class="none" name="jogai" type="checkbox" value="10"/>
+</span></li>
+<li><span>
+											トゥーン
+											<input class="none" name="jogai" type="checkbox" value="4"/>
+</span></li>
+<li><span>
+											スピリット
+											<input class="none" name="jogai" type="checkbox" value="5"/>
+</span></li>
+<li><span>
+											ユニオン
+											<input class="none" name="jogai" type="checkbox" value="6"/>
+</span></li>
+<li><span>
+											デュアル
+											<input class="none" name="jogai" type="checkbox" value="7"/>
+</span></li>
+<li><span>
+											チューナー
+											<input class="none" name="jogai" type="checkbox" value="8"/>
+</span></li>
+<li><span>
+											リバース
+											<input class="none" name="jogai" type="checkbox" value="14"/>
+</span></li>
+<li><span>
+											ペンデュラム
+											<input class="none" name="jogai" type="checkbox" value="15"/>
+</span></li>
+<li><span>
+											特殊召喚
+											<input class="none" name="jogai" type="checkbox" value="16"/>
+</span></li>
+<li><span>
+											リンク
+											<input class="none" name="jogai" type="checkbox" value="17"/>
+</span></li>
+</ul>
+</div>
+<div class="filter_set_monster" id="filter_star">
+<div class="title">
+<div class="Question">
+<h3>レベル／ランク<span>?</span></h3>
+<p>0から13までのレベルあるいはランクを絞り込みます</p>
+</div>
+<div class="btn red untick type2"><span>x</span></div>
+</div>
+<div class="sab">
+<div class="updw">
+<input id="starfr" name="starfr" type="hidden" value=""/>
+<input id="starto" name="starto" type="hidden" value=""/>
+<input class="" id="level_0" name="level0" type="checkbox" value="on"/>
+<label for="level_0"><span>0</span></label>
+<input class="" id="level_1" name="level1" type="checkbox" value="on"/>
+<label for="level_1"><span>1</span></label>
+<input class="" id="level_2" name="level2" type="checkbox" value="on"/>
+<label for="level_2"><span>2</span></label>
+<input class="" id="level_3" name="level3" type="checkbox" value="on"/>
+<label for="level_3"><span>3</span></label>
+<input class="" id="level_4" name="level4" type="checkbox" value="on"/>
+<label for="level_4"><span>4</span></label>
+<input class="" id="level_5" name="level5" type="checkbox" value="on"/>
+<label for="level_5"><span>5</span></label>
+<input class="" id="level_6" name="level6" type="checkbox" value="on"/>
+<label for="level_6"><span>6</span></label>
+<input class="" id="level_7" name="level7" type="checkbox" value="on"/>
+<label for="level_7"><span>7</span></label>
+<input class="" id="level_8" name="level8" type="checkbox" value="on"/>
+<label for="level_8"><span>8</span></label>
+<input class="" id="level_9" name="level9" type="checkbox" value="on"/>
+<label for="level_9"><span>9</span></label>
+<input class="" id="level_10" name="level10" type="checkbox" value="on"/>
+<label for="level_10"><span>10</span></label>
+<input class="" id="level_11" name="level11" type="checkbox" value="on"/>
+<label for="level_11"><span>11</span></label>
+<input class="" id="level_12" name="level12" type="checkbox" value="on"/>
+<label for="level_12"><span>12</span></label>
+<input class="ocg" id="level_13" name="level13" type="checkbox" value="on"/>
+<label class="ocg" for="level_13"><span>13</span></label>
+</div>
+</div>
+</div>
+<div class="search_bottom filter_set_monster ocg">
+<div class="title">
+<div class="Question">
+<h3>ペンデュラム<span>?</span></h3>
+<p>ペンデュラムスケールで絞り込みます</p>
+</div>
+<div class="btn red untick type2"><span>x</span></div>
+</div>
+<div class="sab">
+<div class="updw">
+<input id="pscalefr" maxlength="2" name="pscalefr" type="hidden"/>
+<input id="pscaleto" maxlength="2" name="pscaleto" type="hidden"/>
+<input class="" id="Pscale_0" name="Pscale0" type="checkbox" value="on"/>
+<label for="Pscale_0"><span>0</span></label>
+<input class="" id="Pscale_1" name="Pscale1" type="checkbox" value="on"/>
+<label for="Pscale_1"><span>1</span></label>
+<input class="" id="Pscale_2" name="Pscale2" type="checkbox" value="on"/>
+<label for="Pscale_2"><span>2</span></label>
+<input class="" id="Pscale_3" name="Pscale3" type="checkbox" value="on"/>
+<label for="Pscale_3"><span>3</span></label>
+<input class="" id="Pscale_4" name="Pscale4" type="checkbox" value="on"/>
+<label for="Pscale_4"><span>4</span></label>
+<input class="" id="Pscale_5" name="Pscale5" type="checkbox" value="on"/>
+<label for="Pscale_5"><span>5</span></label>
+<input class="" id="Pscale_6" name="Pscale6" type="checkbox" value="on"/>
+<label for="Pscale_6"><span>6</span></label>
+<input class="" id="Pscale_7" name="Pscale7" type="checkbox" value="on"/>
+<label for="Pscale_7"><span>7</span></label>
+<input class="" id="Pscale_8" name="Pscale8" type="checkbox" value="on"/>
+<label for="Pscale_8"><span>8</span></label>
+<input class="" id="Pscale_9" name="Pscale9" type="checkbox" value="on"/>
+<label for="Pscale_9"><span>9</span></label>
+<input class="" id="Pscale_10" name="Pscale10" type="checkbox" value="on"/>
+<label for="Pscale_10"><span>10</span></label>
+<input class="" id="Pscale_11" name="Pscale11" type="checkbox" value="on"/>
+<label for="Pscale_11"><span>11</span></label>
+<input class="" id="Pscale_12" name="Pscale12" type="checkbox" value="on"/>
+<label for="Pscale_12"><span>12</span></label>
+<input class="" id="Pscale_13" name="Pscale13" type="checkbox" value="on"/>
+<label for="Pscale_13"><span>13</span></label>
+</div>
+</div>
+</div>
+<div class="search_m filter_set_monster ocg" id="link_set">
+<div class="title">
+<div class="Question">
+<h3>リンク<span>?</span></h3>
+<p>リンクを数値またはマーカーの位置で絞り込みます。</p>
+</div>
+<div class="btn red untick type2"><span>x</span></div>
+</div>
+<div class="sab">
+<div class="updw">
+<input id="linkmarkerfr" maxlength="2" name="linkmarkerfr" type="hidden"/>
+<input id="linkmarkerto" maxlength="2" name="linkmarkerto" type="hidden"/>
+<input class="" id="Link_1" name="Link1" type="checkbox" value="on"/>
+<label for="Link_1"><span>1</span></label>
+<input class="" id="Link_2" name="Link2" type="checkbox" value="on"/>
+<label for="Link_2"><span>2</span></label>
+<input class="" id="Link_3" name="Link3" type="checkbox" value="on"/>
+<label for="Link_3"><span>3</span></label>
+<input class="" id="Link_4" name="Link4" type="checkbox" value="on"/>
+<label for="Link_4"><span>4</span></label>
+<input class="" id="Link_5" name="Link5" type="checkbox" value="on"/>
+<label for="Link_5"><span>5</span></label>
+<input class="" id="Link_6" name="Link6" type="checkbox" value="on"/>
+<label for="Link_6"><span>6</span></label>
+</div>
+<div class="search_m_set">
+<div class="link_m">
+<input id="linkbtn7" name="linkbtn7" type="checkbox" value="7"/><label class="linkbtn7" for="linkbtn7"></label>
+<input id="linkbtn8" name="linkbtn8" type="checkbox" value="8"/><label class="linkbtn8" for="linkbtn8"></label>
+<input id="linkbtn9" name="linkbtn9" type="checkbox" value="9"/><label class="linkbtn9" for="linkbtn9"></label>
+<input id="linkbtn4" name="linkbtn4" type="checkbox" value="4"/><label class="linkbtn4" for="linkbtn4"></label>
+<input id="linkbtn6" name="linkbtn6" type="checkbox" value="6"/><label class="linkbtn6" for="linkbtn6"></label>
+<input id="linkbtn1" name="linkbtn1" type="checkbox" value="1"/><label class="linkbtn1" for="linkbtn1"></label>
+<input id="linkbtn2" name="linkbtn2" type="checkbox" value="2"/><label class="linkbtn2" for="linkbtn2"></label>
+<input id="linkbtn3" name="linkbtn3" type="checkbox" value="3"/><label class="linkbtn3" for="linkbtn3"></label>
+</div>
+<div class="and_or hex" id="and_or2">
+<span><a class="link_left radio_off_left" href="javascript:void(0);">
+<label>
+<input class="" id="link_and" name="link_m" type="radio" value="1"/>
+<span>and</span>
+</label>
+</a>
+<a class="link_right radio_off_right" href="javascript:void(0);" style="">
+<label>
+<input class="" id="link_or" name="link_m" type="radio" value="2"/>
+<span>or</span>
+</label>
+</a></span>
+</div>
+</div>
+</div>
+</div>
+<div id="atk_def">
+<div class="filter_set_monster slider" id="filter_atk">
+<div class="title">
+<div class="Question">
+<h3>攻撃力<span>?</span></h3>
+<p>攻撃力で絞り込みます、最大は5000です</p>
+</div>
+</div>
+<div class="fliter_btns">
+<div class="updw">
+<input id="atkfr" name="atkfr" type="text" value=""/>
+<input class="to" id="atkto" name="atkto" type="text" value=""/>
+</div>
+<div class="bar_area"><div>
+<div class="min_tab tab"></div><div class="max_tab tab"></div><div class="bar"></div>
+</div></div>
+</div>
+</div>
+<div class="filter_set_monster slider" id="filter_def">
+<div class="title">
+<div class="Question">
+<h3>守備力<span>?</span></h3>
+<p>守備力で絞り込みます、最大は5000です</p>
+</div>
+</div>
+<div class="fliter_btns">
+<div class="updw">
+<input id="deffr" name="deffr" type="text" value=""/>
+<input class="to" id="defto" name="defto" type="text" value=""/>
+</div>
+<div class="bar_area"><div>
+<div class="min_tab tab"></div><div class="max_tab tab"></div><div class="bar"></div>
+</div></div>
+</div>
+</div>
+</div>
+<div class="search_m" id="date_set">
+<div class="title">
+<div class="Question">
+<h3>初回発売日<span>?</span></h3>
+<p>カードが初めて発売した日や登場した日で絞り込みます。</p>
+</div>
+<div class="btn red untick type2"><span>x</span></div>
+</div>
+<div class="sab">
+<div class="starttime">
+<p>開始日</p>
+<div class="date_select">
+<span class="dd select_df">
+<select id="releaseDStart" name="releaseDStart" style="">
+<option value="1">01</option>
+<option value="2">02</option>
+<option value="3">03</option>
+<option value="4">04</option>
+<option value="5">05</option>
+<option value="6">06</option>
+<option value="7">07</option>
+<option value="8">08</option>
+<option value="9">09</option>
+<option value="10">10</option>
+<option value="11">11</option>
+<option value="12">12</option>
+<option value="13">13</option>
+<option value="14">14</option>
+<option value="15">15</option>
+<option value="16">16</option>
+<option value="17">17</option>
+<option value="18">18</option>
+<option value="19">19</option>
+<option value="20">20</option>
+<option value="21">21</option>
+<option value="22">22</option>
+<option value="23">23</option>
+<option value="24">24</option>
+<option value="25">25</option>
+<option value="26">26</option>
+<option value="27">27</option>
+<option value="28">28</option>
+<option value="29">29</option>
+<option value="30">30</option>
+<option value="31">31</option>
+</select>
+</span>
+<span class="s_1">/</span>
+<span class="mm select_df">
+<select id="releaseMStart" name="releaseMStart" style="">
+<option value="1">01</option>
+<option value="2">02</option>
+<option value="3">03</option>
+<option value="4">04</option>
+<option value="5">05</option>
+<option value="6">06</option>
+<option value="7">07</option>
+<option value="8">08</option>
+<option value="9">09</option>
+<option value="10">10</option>
+<option value="11">11</option>
+<option value="12">12</option>
+</select>
+</span>
+<span class="s_2">/</span>
+<span class="yyyy select_df">
+<select id="releaseYStart" name="releaseYStart" style="">
+<option selected="" value="1999">1999</option>
+<option value="2000">2000</option>
+<option value="2001">2001</option>
+<option value="2002">2002</option>
+<option value="2003">2003</option>
+<option value="2004">2004</option>
+<option value="2005">2005</option>
+<option value="2006">2006</option>
+<option value="2007">2007</option>
+<option value="2008">2008</option>
+<option value="2009">2009</option>
+<option value="2010">2010</option>
+<option value="2011">2011</option>
+<option value="2012">2012</option>
+<option value="2013">2013</option>
+<option value="2014">2014</option>
+<option value="2015">2015</option>
+<option value="2016">2016</option>
+<option value="2017">2017</option>
+<option value="2018">2018</option>
+<option value="2019">2019</option>
+<option value="2020">2020</option>
+<option value="2021">2021</option>
+<option value="2022">2022</option>
+<option value="2023">2023</option>
+<option value="2024">2024</option>
+<option value="2025">2025</option>
+<option value="2026">2026</option>
+<option value="2027">2027</option>
+</select>
+</span>
+</div>
+</div>
+<span> ～ </span>
+<div class="endtime">
+<p>終了日</p>
+<div class="date_select">
+<span class="dd select_df">
+<select id="releaseDEnd" name="releaseDEnd" style="">
+<option value=""></option>
+<option value="1">01</option>
+<option value="2">02</option>
+<option value="3">03</option>
+<option value="4">04</option>
+<option value="5">05</option>
+<option value="6">06</option>
+<option value="7">07</option>
+<option value="8">08</option>
+<option value="9">09</option>
+<option value="10">10</option>
+<option value="11">11</option>
+<option value="12">12</option>
+<option value="13">13</option>
+<option value="14">14</option>
+<option value="15">15</option>
+<option value="16">16</option>
+<option value="17">17</option>
+<option value="18">18</option>
+<option value="19">19</option>
+<option value="20">20</option>
+<option value="21">21</option>
+<option value="22">22</option>
+<option value="23">23</option>
+<option value="24">24</option>
+<option value="25">25</option>
+<option value="26">26</option>
+<option value="27">27</option>
+<option value="28">28</option>
+<option value="29">29</option>
+<option value="30">30</option>
+<option value="31">31</option>
+</select>
+</span>
+<span class="s_1">/</span>
+<span class="mm select_df">
+<select id="releaseMEnd" name="releaseMEnd" style="">
+<option value=""></option>
+<option value="1">01</option>
+<option value="2">02</option>
+<option value="3">03</option>
+<option value="4">04</option>
+<option value="5">05</option>
+<option value="6">06</option>
+<option value="7">07</option>
+<option value="8">08</option>
+<option value="9">09</option>
+<option value="10">10</option>
+<option value="11">11</option>
+<option value="12">12</option>
+</select>
+</span>
+<span class="s_2">/</span>
+<span class="yyyy select_df">
+<select id="releaseYEnd" name="releaseYEnd" style="">
+<option value=""></option>
+<option value="1999">1999</option>
+<option value="2000">2000</option>
+<option value="2001">2001</option>
+<option value="2002">2002</option>
+<option value="2003">2003</option>
+<option value="2004">2004</option>
+<option value="2005">2005</option>
+<option value="2006">2006</option>
+<option value="2007">2007</option>
+<option value="2008">2008</option>
+<option value="2009">2009</option>
+<option value="2010">2010</option>
+<option value="2011">2011</option>
+<option value="2012">2012</option>
+<option value="2013">2013</option>
+<option value="2014">2014</option>
+<option value="2015">2015</option>
+<option value="2016">2016</option>
+<option value="2017">2017</option>
+<option value="2018">2018</option>
+<option value="2019">2019</option>
+<option value="2020">2020</option>
+<option value="2021">2021</option>
+<option value="2022">2022</option>
+<option value="2023">2023</option>
+<option value="2024">2024</option>
+<option value="2025">2025</option>
+<option value="2026">2026</option>
+<option value="2027">2027</option>
+</select>
+</span>
+</div>
+</div>
+</div>
+</div>
+<div class="search_m rush" id="date_set">
+<div class="title">
+<div class="Question">
+<h3>レジェンド</h3>
+<p>カードが初めて発売した日や登場した日で絞り込みます。</p>
+</div>
+</div>
+<div class="sab">
+<div class="select_df">
+<select id="legend_type" name="legend_type">
+<option value="">----</option>
+<option value="0">通常カード</option>
+<option value="1">レジェンドカード</option>
+</select>
+</div>
+</div>
+</div>
+</div><!--#filter_set_monster-->
+</div><!--.filter_set_area-->
+<div class="none" id="bottombtn">
+<div class="btn hex orn" onclick="javascript:Search(4)"><span>検　索</span></div>
+</div>
+</div><!--#search-->
+</form>
+</body>
+</html>

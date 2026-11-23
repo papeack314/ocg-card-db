@@ -1,2 +1,10 @@
+"""Yu-Gi-Oh! OCG card database tools."""
+
+
 def main() -> None:
-    print("Hello from ocg-card-db!")
+    """Console script entry point."""
+    import sys
+
+    from ocg_card_db.cli import main as cli_main
+
+    sys.exit(cli_main())

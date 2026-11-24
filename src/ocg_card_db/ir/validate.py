@@ -8,7 +8,7 @@ or when the represented parts cover less than 90% of the text.
 import re
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel
 
@@ -92,6 +92,14 @@ def resolve_spans(body: CardBody, pre: Preprocessed) -> list[str]:
         if node.quote is not None:
             quote = node.quote.strip()
             index = text.find(quote) if quote else -1
+            other: Literal["text", "pendulum_text"] = (
+                "pendulum_text" if node.source == "text" else "text"
+            )
+            if index < 0 and quote and quote in _source_text(pre, other):
+                # A pendulum effect quoted without ``source: pendulum_text`` (or the reverse).
+                node.source = other
+                text = _source_text(pre, other)
+                index = text.find(quote)
             if index < 0:
                 problems.append(f"span_not_found: {node.quote[:20]}")
                 node.start = node.end = None
@@ -171,6 +179,13 @@ def _coverage(body: CardBody, pre: Preprocessed) -> float:
         covered += [c.range for c in pre.frequencies]
     covered += [a.range for a in pre.aliases]
     covered += [r.range for r in pre.treated_as_archetypes]
+    covered += list(pre.rule_name_lines)
+    # Every quoted part is represented somewhere (e.g. a "0" rule effect before ①).
+    covered += [
+        TextRange(node.source, node.start, node.end)
+        for node in _walk(body)
+        if isinstance(node, Span) and node.start is not None and node.end is not None
+    ]
     total = 0
     hit = 0
     for source in ("text", "pendulum_text"):

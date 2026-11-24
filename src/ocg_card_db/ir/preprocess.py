@@ -90,6 +90,11 @@ class Preprocessed:
     """「自分は「このカード名」を１ターンに１度しか特殊召喚できない」."""
     permit_lines: tuple[TextRange, ...] = ()
     """「このカードの発動は手札からもできる」「セットしたターンでも発動できる」."""
+    rule_name_lines: tuple[TextRange, ...] = ()
+    """Whole sentences 「このカード名はルール上「X」カードとしても扱う」.
+
+    Both archetype and name aliases; only the quoted names are in the other fields.
+    """
 
     def slice(self, r: TextRange) -> str:
         source = self.text if r.source == "text" else (self.pendulum_text or "")
@@ -221,6 +226,7 @@ def preprocess(card: CardInput) -> Preprocessed:
     unclaimed: list[TextRange] = []
     summon_limit: TextRange | None = None
     permit_lines: list[TextRange] = []
+    rule_name_lines: list[TextRange] = []
     for offset, sentence in _preamble_parts(text, preamble_start, preamble_end):
         rng = TextRange("text", offset, offset + len(sentence))
         if _NAME_SUMMON_LIMIT.match(sentence):
@@ -232,7 +238,9 @@ def preprocess(card: CardInput) -> Preprocessed:
             frequencies.extend(_parse_name_clause(sentence, offset, "text", pendulum=False))
         elif sentence.startswith("このカード名の"):
             frequencies.extend(_parse_name_clause(sentence, offset, "text", pendulum=False))
-        elif "ルール上" in sentence and "としても扱う" in sentence:
+        elif "ルール上" in sentence and ("としても扱う" in sentence or "として扱う" in sentence):
+            # 「このカード名はルール上「X」として扱う」 (no 「も」) is a name alias too.
+            rule_name_lines.append(rng)
             quoted = [
                 Reference(q.group(1), TextRange("text", offset + q.start(1), offset + q.end(1)))
                 for q in _QUOTE.finditer(sentence)
@@ -326,6 +334,7 @@ def preprocess(card: CardInput) -> Preprocessed:
         notes=tuple(notes),
         summon_limit=summon_limit,
         permit_lines=tuple(permit_lines),
+        rule_name_lines=tuple(rule_name_lines),
     )
 
 

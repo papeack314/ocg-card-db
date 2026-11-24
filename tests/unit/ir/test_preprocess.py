@@ -228,3 +228,17 @@ def test_activation_permit_lines() -> None:
         "自分フィールドにカードが存在しない場合、このカードの発動は手札からもできる。"
     ]
     assert effect_labels(pre) == ("1",)
+
+
+def test_rule_name_alias_without_mo() -> None:
+    """「このカード名はルール上「X」として扱う」 is an alias, not an unnumbered effect."""
+    pre = preprocess(
+        CardInput(
+            9,
+            "架空の鳥人・SB",
+            "このカード名はルール上「架空の鳥人」として扱う。",
+            monster_types=frozenset({"通常"}),
+        )
+    )
+    assert [a.name for a in pre.aliases] == ["架空の鳥人"]
+    assert not pre.segments

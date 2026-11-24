@@ -179,7 +179,10 @@ goes to `name_aliases`, not to a separate effect.
 Filters are trees with `op`: `and`, `or`, `not`, `card_type`, `monster_type`, `spell_trap_type`, `attribute`
 (Japanese names such as 「地属性」), `race` (such as 「機械族」), `level`/`rank`/`link`/`atk`/`def` with `min`/`max`,
 `archetype` (「「X」モンスター」), `name` (exact card name in 「」), `name_mentions` (「「X」のカード名が記された」),
-`state`, `same_as`/`different_from`, and `unknown` for anything else. 「「X」以外」 → `not` + `name`.
+`state`, `same_as`/`different_from`, and `unknown` for anything else.
+「装備カード」 (any card equipped to a monster, including monsters 「装備魔法カード扱い」) → `{op: state,
+value: equip_card}`; only 「装備魔法カード」 is `spell_trap_type [equip]`.
+Pendulum effects come from the pendulum text: give their spans `source: pendulum_text`. 「「X」以外」 → `not` + `name`.
 Positions relative to this card are states: 「このカードのリンク先の」 → `in_this_link_zone`, 「このカードと相互リンク
 している」 → `co_linked_with_this`, 「EXモンスターゾーンの」 → `in_extra_monster_zone`; 「このカード以外の」/「他の」 →
 `{op: not, arg: {op: state, value: this_card}}` (also in `Protection.source_filter` for 「他のカードの効果を受けない」).

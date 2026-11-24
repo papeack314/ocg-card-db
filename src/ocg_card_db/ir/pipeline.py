@@ -15,7 +15,7 @@ from ocg_card_db.ir.repository import CallRecord, CardRecord, IRRepository, Stor
 from ocg_card_db.ir.validate import KnownNames, finalize, rules_only
 from ocg_card_db.repository import RepositoryError
 
-PREPROCESS_VERSION = "2"
+PREPROCESS_VERSION = "4"
 DEFAULT_SECONDS_PER_CALL = 60.0
 
 ReextractMode = Literal["changed", "all-unreviewed"]

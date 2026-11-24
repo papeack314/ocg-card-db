@@ -258,3 +258,77 @@ def test_preamble_rule_as_effect_zero() -> None:
     data["effects"][0]["actions"] = [{"verb": "draw"}]
     result = finalize(CardBody.model_validate(data), pre, "h" * 64, KNOWN)
     assert any(r.startswith("effect_labels_mismatch") for r in result.reasons)
+
+
+def test_pendulum_quote_without_source_is_found() -> None:
+    pre = preprocess(
+        CardInput(
+            7,
+            "架空の振り子",
+            "①：このカードが召喚した場合に発動できる。自分は１枚ドローする。",
+            pendulum_text="①：このカードを破壊し、自分は２枚ドローする。",
+            monster_types=frozenset({"効果", "ペンデュラム"}),
+        )
+    )
+    data = {
+        "cid": 7,
+        "effects": [
+            {
+                "label": "1",
+                "kind": "trigger",
+                "actions": [{"verb": "draw", "span": {"quote": "自分は１枚ドローする"}}],
+            },
+            {
+                "label": "P1",
+                "kind": "ignition",
+                "actions": [{"verb": "draw", "span": {"quote": "自分は２枚ドローする"}}],
+            },
+        ],
+    }
+    result = finalize(CardBody.model_validate(data), pre, "h" * 64, KNOWN)
+    assert not any(r.startswith("span_not_found") for r in result.reasons), result.reasons
+    span = result.ir.effects[1].actions[0].span
+    assert span is not None and span.source == "pendulum_text" and span.resolved
+
+
+def test_preamble_rule_counts_for_coverage() -> None:
+    pre = preprocess(
+        CardInput(6, "架空の天", PREAMBLE_TEXT, monster_types=frozenset({"効果", "エクシーズ"}))
+    )
+    restriction = {
+        "who": "both",
+        "kind": "cannot",
+        "action": "use_as_material",
+        "subject": {"ref": "self"},
+        "duration": "permanent",
+        "span": {"quote": "このカードは融合・X・L召喚の素材にできない"},
+    }
+    data = {
+        "cid": 6,
+        "summon": {"materials": {"method": "xyz", "min": 2, "max": 2}},
+        "effects": [
+            {"label": "0", "kind": "rule", "restrictions": [restriction]},
+            {"label": "1", "kind": "continuous"},
+        ],
+    }
+    result = finalize(CardBody.model_validate(data), pre, "h" * 64, KNOWN)
+    assert not any(r.startswith("low_coverage") for r in result.reasons), result.reasons
+
+
+def test_treated_as_sentence_is_covered_as_a_whole() -> None:
+    text = (
+        "このカード名はルール上「架空印」カード、「架空教」カードとしても扱う。\n"
+        "①：自分は１枚ドローする。"
+    )
+    pre = preprocess(CardInput(8, "架空の堕天", text, is_monster=False))
+    data = {
+        "cid": 8,
+        "archetypes": [
+            {"name": "架空印", "relation": "treated_as"},
+            {"name": "架空教", "relation": "treated_as"},
+        ],
+        "effects": [{"label": "1", "kind": "ignition", "actions": [{"verb": "draw"}]}],
+    }
+    known = KnownNames.of(["架空の堕天", "架空印の剣", "架空教の盾"])
+    result = finalize(CardBody.model_validate(data), pre, "h" * 64, known)
+    assert not any(r.startswith("low_coverage") for r in result.reasons), result.reasons

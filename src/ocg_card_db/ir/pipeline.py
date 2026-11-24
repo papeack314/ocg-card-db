@@ -1,0 +1,267 @@
+"""The extraction flow: choose targets, preprocess, extract, validate, store (FR-003..FR-008)."""
+
+import hashlib
+import json
+import uuid
+from collections.abc import Callable, Iterable, Sequence
+from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
+from dataclasses import dataclass, field
+from typing import Literal
+
+from ocg_card_db.ir.extractor import BatchItem, Extractor, ExtractResult, load_template
+from ocg_card_db.ir.model import IR_VERSION, json_schema
+from ocg_card_db.ir.preprocess import CardInput, Preprocessed, preprocess
+from ocg_card_db.ir.repository import CallRecord, CardRecord, IRRepository, StoredIR
+from ocg_card_db.ir.validate import KnownNames, finalize, rules_only
+from ocg_card_db.repository import RepositoryError
+
+PREPROCESS_VERSION = "2"
+DEFAULT_SECONDS_PER_CALL = 60.0
+
+ReextractMode = Literal["changed", "all-unreviewed"]
+
+
+def extractor_version() -> str:
+    """Changes whenever the prompt, the output schema or the preprocessing rules change."""
+    digest = hashlib.sha256()
+    digest.update(load_template().encode("utf-8"))
+    digest.update(json.dumps(json_schema(), sort_keys=True).encode("utf-8"))
+    digest.update(f"ir{IR_VERSION}-pre{PREPROCESS_VERSION}".encode())
+    return digest.hexdigest()[:12]
+
+
+def to_input(card: CardRecord) -> CardInput:
+    return CardInput(
+        cid=card.cid,
+        name=card.name,
+        text=card.text,
+        pendulum_text=card.pendulum_text,
+        monster_types=card.monster_types,
+        is_monster=card.card_type == "monster",
+    )
+
+
+def needs_extraction(
+    card: CardRecord, stored: StoredIR | None, mode: ReextractMode, version: str
+) -> bool:
+    if stored is None or stored.source_hash != card.content_hash or stored.status == "failed":
+        return True
+    if stored.status == "reviewed":
+        return False
+    return mode == "all-unreviewed" and stored.extractor_version != version
+
+
+def normal_summonable(card: CardRecord) -> bool:
+    extra = {"融合", "シンクロ", "エクシーズ", "リンク"}
+    return card.card_type == "monster" and not (card.monster_types & extra)
+
+
+@dataclass(frozen=True, slots=True)
+class Plan:
+    llm: tuple[BatchItem, ...]
+    rules_only: tuple[BatchItem, ...]
+    unchanged: tuple[int, ...]
+
+    @property
+    def total(self) -> int:
+        return len(self.llm) + len(self.rules_only) + len(self.unchanged)
+
+
+def plan(
+    cards: Sequence[CardRecord],
+    stored: dict[int, StoredIR],
+    *,
+    mode: ReextractMode = "changed",
+    version: str | None = None,
+) -> Plan:
+    version = version or extractor_version()
+    llm: list[BatchItem] = []
+    rules: list[BatchItem] = []
+    unchanged: list[int] = []
+    for card in cards:
+        if not needs_extraction(card, stored.get(card.cid), mode, version):
+            unchanged.append(card.cid)
+            continue
+        item = BatchItem(card, preprocess(to_input(card)))
+        (llm if item.pre.has_effects else rules).append(item)
+    return Plan(tuple(llm), tuple(rules), tuple(unchanged))
+
+
+@dataclass(frozen=True, slots=True)
+class Estimate:
+    calls: int
+    seconds: float
+    measured: bool
+    cost_usd_equiv: float | None
+
+
+def estimate(
+    n_cards: int, batch_size: int, concurrency: int, recent: Sequence[CallRecord]
+) -> Estimate:
+    calls = -(-n_cards // batch_size) if n_cards else 0
+    ok = [c for c in recent if c.outcome == "success" and c.duration_ms]
+    if ok:
+        per_call = sum(c.duration_ms or 0 for c in ok) / len(ok) / 1000
+        costs = [c.cost_usd_equiv for c in ok if c.cost_usd_equiv is not None]
+        cost = sum(costs) / len(costs) * calls if costs else None
+    else:
+        per_call, cost = DEFAULT_SECONDS_PER_CALL, None
+    waves = -(-calls // concurrency) if calls else 0
+    return Estimate(calls, waves * per_call, bool(ok), cost)
+
+
+@dataclass
+class RunResult:
+    run_id: str
+    extracted: int = 0
+    needs_review: int = 0
+    failed: int = 0
+    rules_only: int = 0
+    unchanged: int = 0
+    calls: int = 0
+    stopped: bool = False
+    stop_reason: str | None = None
+    failures: list[tuple[int, str]] = field(default_factory=list)
+
+
+Progress = Callable[[int, int], None]
+
+
+def _batches(items: Sequence[BatchItem], size: int) -> list[list[BatchItem]]:
+    return [list(items[i : i + size]) for i in range(0, len(items), size)]
+
+
+class Pipeline:
+    def __init__(
+        self,
+        repo: IRRepository,
+        extractor: Extractor,
+        known: KnownNames,
+        *,
+        version: str | None = None,
+    ) -> None:
+        self.repo = repo
+        self.extractor = extractor
+        self.known = known
+        self.version = version or extractor_version()
+
+    def _store_rules_only(self, item: BatchItem, result: RunResult) -> None:
+        ir = rules_only(
+            item.card.cid,
+            item.pre,
+            item.card.content_hash,
+            normal_summonable=normal_summonable(item.card),
+        )
+        self.repo.save_ir(ir, status="extracted", extractor_version=self.version, model=None)
+        result.rules_only += 1
+
+    def _store(self, batch: list[BatchItem], res: ExtractResult, result: RunResult) -> None:
+        result.calls += 1
+        self.repo.add_call(
+            CallRecord(
+                run_id=result.run_id,
+                model=self.extractor.model,
+                cids=tuple(i.card.cid for i in batch),
+                outcome=res.outcome,
+                duration_ms=res.duration_ms,
+                input_tokens=res.input_tokens,
+                output_tokens=res.output_tokens,
+                cache_read_tokens=res.cache_read_tokens,
+                cost_usd_equiv=res.cost_usd_equiv,
+                error=res.error,
+            )
+        )
+        if res.should_stop:
+            # Leave these cards untouched so a rerun picks them up again.
+            result.stopped = True
+            result.stop_reason = res.outcome
+            return
+        for item in batch:
+            body = res.bodies.get(item.card.cid)
+            if body is None:
+                error = f"{res.outcome}: {res.error or 'no output for this card'}"
+                self.repo.save_failure(
+                    item.card.cid,
+                    item.card.content_hash,
+                    extractor_version=self.version,
+                    model=self.extractor.model,
+                    error=error,
+                )
+                result.failed += 1
+                result.failures.append((item.card.cid, error))
+                continue
+            done = finalize(body, item.pre, item.card.content_hash, self.known)
+            try:
+                self.repo.save_ir(
+                    done.ir,
+                    status="needs_review" if done.reasons else "extracted",
+                    extractor_version=self.version,
+                    model=self.extractor.model,
+                    review_reasons=done.reasons,
+                )
+            except RepositoryError as exc:
+                # One card that cannot be stored must not stop the whole run.
+                error = f"save_error: {exc}"
+                self.repo.save_failure(
+                    item.card.cid,
+                    item.card.content_hash,
+                    extractor_version=self.version,
+                    model=self.extractor.model,
+                    error=error,
+                )
+                result.failed += 1
+                result.failures.append((item.card.cid, error))
+                continue
+            if done.reasons:
+                result.needs_review += 1
+            else:
+                result.extracted += 1
+
+    def run(
+        self,
+        work: Plan,
+        *,
+        batch_size: int = 5,
+        concurrency: int = 2,
+        progress: Progress | None = None,
+    ) -> RunResult:
+        result = RunResult(run_id=uuid.uuid4().hex[:12], unchanged=len(work.unchanged))
+        total = len(work.llm) + len(work.rules_only)
+        done = 0
+
+        def tick(n: int) -> None:
+            nonlocal done
+            done += n
+            if progress:
+                progress(done, total)
+
+        for item in work.rules_only:
+            self._store_rules_only(item, result)
+            tick(1)
+
+        pending_batches = _batches(work.llm, batch_size)
+        running: dict[Future[ExtractResult], list[BatchItem]] = {}
+        with ThreadPoolExecutor(max_workers=concurrency) as pool:
+            while pending_batches or running:
+                while pending_batches and len(running) < concurrency and not result.stopped:
+                    batch = pending_batches.pop(0)
+                    running[pool.submit(self.extractor.extract, batch)] = batch
+                if not running:
+                    break
+                finished, _ = wait(running, return_when=FIRST_COMPLETED)
+                for future in finished:
+                    batch = running.pop(future)
+                    self._store(batch, future.result(), result)
+                    tick(len(batch))
+                if result.stopped:
+                    pending_batches.clear()
+        return result
+
+
+def known_names(cards: Iterable[CardRecord]) -> KnownNames:
+    cards = list(cards)
+    return KnownNames.of([c.name for c in cards], [c.ruby for c in cards if c.ruby])
+
+
+def preprocess_card(card: CardRecord) -> Preprocessed:
+    return preprocess(to_input(card))

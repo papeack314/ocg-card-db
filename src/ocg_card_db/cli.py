@@ -1,4 +1,4 @@
-"""Command line interface: ``ocg-card-db fetch``."""
+"""Command line interface: ``ocg-card-db fetch`` and ``ocg-card-db ir ...``."""
 
 import argparse
 import os
@@ -10,6 +10,7 @@ from dotenv import find_dotenv, load_dotenv
 
 from ocg_card_db import sync
 from ocg_card_db.client import OfficialDbClient
+from ocg_card_db.ir.cli import add_ir_parser, run_ir
 from ocg_card_db.parser import parse_page
 from ocg_card_db.progress import LineProgress, RichProgress, print_summary
 from ocg_card_db.rate_limit import RateLimiter
@@ -65,6 +66,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="接続文字列 (省略時は環境変数 DATABASE_URL。.env からも読み込む)",
     )
     fetch.add_argument("--no-progress", action="store_true", help="進捗バーを表示しない")
+    add_ir_parser(sub)
     return parser
 
 
@@ -135,4 +137,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     if args.command == "fetch":
         return run_fetch(args)
+    if args.command == "ir":
+        return run_ir(args, resolve_database_url(args.database_url))
     return EXIT_USAGE  # pragma: no cover - argparse enforces a subcommand

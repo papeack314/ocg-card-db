@@ -52,6 +52,33 @@ docker compose exec db psql -U ocg -d ocg_card_db -c "select count(*) from cards
 テーブル構成は [データモデル](specs/001-fetch-card-data/data-model.md) を参照してください。
 区分マスタの ID は公式DBの検索フォームの値と同じです。
 
+## 効果の構造化表現 (Effect IR)
+
+カードテキストを効果ごとに構造化し (誘発イベント、コスト、処理、制約、素材条件など)、
+役割での検索と、効果が生む資源と使う資源の照合に使います。設計は [specs/002-effect-ir](specs/002-effect-ir/) を参照してください。
+
+前提: 抽出には [Claude Code](https://claude.com/claude-code) の非対話モード (`claude -p`) を使います。
+ログイン済みであれば API キーは不要です。呼び出しはプランの利用枠を消費します。
+
+```sh
+uv run ocg-card-db ir extract --dry-run        # パイロット集合 (pilot/pilot_set.yaml) の対象と見込み
+uv run ocg-card-db ir extract --card "死者蘇生" # 個別のカードを抽出 (実行前に確認あり)
+uv run ocg-card-db ir extract                  # パイロット集合を抽出。利用枠で止まったら再実行で再開 (終了コード 4)
+uv run ocg-card-db ir status --state needs_review
+
+uv run ocg-card-db ir review export --state needs_review --out /tmp/ir-review
+uv run ocg-card-db ir review import /tmp/ir-review/*.json --as-gold   # 確認済みにし、正解データにも保存
+
+uv run ocg-card-db ir eval --strict            # 正解データ (evals/effect_ir/gold) と評価ケースで評価
+
+uv run ocg-card-db ir search query.yaml        # 役割検索 (形式は contracts/query-api.md)
+uv run ocg-card-db ir match --card "業神－不知火" --effect 2 --part event --direction producers
+```
+
+- テキストに変更のないカードは再抽出しません。抽出の指示やスキーマを変えた後は `--reextract all-unreviewed` を使います。
+- 正解データとレビュー用のファイルにはカードテキストの文章を含めません (元テキストの位置だけを持ちます)。
+- オプションと終了コードは [CLI 契約](specs/002-effect-ir/contracts/cli.md) を参照してください。
+
 ## 開発
 
 結合テストは専用のテスト用DBで実行し、カードを格納した DB には触れません。

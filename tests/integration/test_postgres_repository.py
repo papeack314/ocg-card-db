@@ -57,9 +57,9 @@ def repo(test_database_url: str) -> Iterator[PostgresCardRepository]:
     with psycopg.connect(url, autocommit=True) as conn:
         repository = PostgresCardRepository(conn)
         repository.apply_schema()
-        conn.execute(f"TRUNCATE {TABLES}")
+        conn.execute(f"TRUNCATE {TABLES} CASCADE")
         yield repository
-        conn.execute(f"TRUNCATE {TABLES}")
+        conn.execute(f"TRUNCATE {TABLES} CASCADE")
 
 
 @pytest.fixture(scope="module")

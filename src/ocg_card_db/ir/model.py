@@ -227,6 +227,7 @@ class FState(IRModel):
         "token",
         "not_token",
         "this_card",
+        "pendulum_summoned",
         "in_this_link_zone",
         "co_linked_with_this",
         "in_extra_monster_zone",
@@ -291,6 +292,9 @@ class Count(IRModel):
 
     min: int = Field(default=1, ge=0)
     max: int | None = Field(default=1, ge=0)
+    values: list[int] | None = Field(
+        default=None, description="Only these numbers (「３枚か６枚」 → [3, 6])."
+    )
     per: Quantity | None = Field(
         default=None,
         description=(
@@ -307,7 +311,14 @@ class Count(IRModel):
         return self
 
 
-Spot = Literal["this_link_zone", "this_column", "extra_monster_zone", "main_monster_zone"]
+Spot = Literal[
+    "this_link_zone",
+    "this_column",
+    "extra_monster_zone",
+    "main_monster_zone",
+    "center_main_monster_zone",
+    "any_link_zone",
+]
 """A place on the field relative to this card: 「このカードのリンク先」「このカードと同じ縦列」."""
 
 
@@ -321,10 +332,15 @@ class Subject(IRModel):
         "triggering_effect",
         "previous_object",
         "handled_by_this",
+        "battling",
+        "effects",
         "player",
     ] = Field(
         default="cards",
         description=(
+            "battling: the monsters in that battle (「その戦闘を行う両モンスター」); "
+            "effects: effects "
+            "described by `includes_any` / `filter` (「融合召喚する効果を含む自分の効果」); "
             "previous_object: handled earlier by the same effect; handled_by_this: handled earlier "
             "by this card's effects "
             "(「このカードの効果で特殊召喚したモンスター」, "
@@ -368,6 +384,9 @@ QuantityKind = Literal[
     "total_atk",
     "total_original_atk",
     "total_level",
+    "max_original_atk",
+    "lp_difference",
+    "damage",
 ]
 
 
@@ -380,11 +399,20 @@ class Quantity(IRModel):
     (「属性の種類×300」); own_attributes: attributes this card currently has;
     previous_count: the number of cards the previous action handled (「ドローした数だけ」);
     excess: by how much a `quantity` condition of the same effect is exceeded (「その差分だけ」);
-    total_*: sum over `subject` cards (「元々の攻撃力を合計した数値」).
+    total_*: sum over `subject` cards (「元々の攻撃力を合計した数値」);
+    max_original_atk: the highest
+    元々の攻撃力 among them; lp_difference: 「お互いのLPの差」; damage: the damage of the triggering
+    event (「受けた戦闘ダメージの数値分」).
     """
 
     of: QuantityKind
     subject: Subject | None = None
+    offset: int = Field(
+        default=0, description="Added to the number (「相手のLモンスターの数＋１」 → 1)."
+    )
+    divide_by: int | None = Field(
+        default=None, ge=2, description="「除外したカード３枚につき１枚」 → 3 (rounded down)."
+    )
 
 
 class Condition(IRModel):
@@ -397,6 +425,7 @@ class Condition(IRModel):
         "summoned_with_material",
         "summoned_by",
         "activated_this_turn",
+        "summoned_this_turn",
         "turn",
         "phase",
         "lp",
@@ -408,7 +437,10 @@ class Condition(IRModel):
             "(「光属性モンスターを素材としてX召喚した」; "
             "「自分フィールドのモンスターのみを素材として」 → subject zones [field], note 'only'); "
             "summoned_by: summoned by `subject` (a card or effect, 「魔法カードの効果で」); "
-            "activated_this_turn: `subject` effects were activated this turn."
+            "activated_this_turn: `subject` effects were activated this turn; "
+            "summoned_this_turn: `subject` cards were summoned this turn "
+            "(「召喚・特殊召喚したターン」; "
+            "use the state filter for the method, e.g. pendulum_summoned)."
         )
     )
     subject: Subject | None = None
@@ -491,6 +523,10 @@ class EventSpec(IRModel):
         default=None, description="For material events: which summon (「S素材として」 → synchro)."
     )
     by: Literal["self", "opponent", "any"] | None = None
+    excluding: list[EventType] = Field(
+        default_factory=list,
+        description="「ドロー以外の方法でデッキから離れた」 → event left_deck, excluding [drawn].",
+    )
     by_effect_of: Filter | None = Field(
         default=None, description="「魔法カードの効果で融合召喚した場合」 → card_type [spell]."
     )
@@ -509,6 +545,19 @@ Until = Literal[
 turn_end: 「ターン終了時まで」; end_phase: 「エンドフェイズまで」「このターンのエンドフェイズに」;
 next_turn_end_phase: 「次のターンのエンドフェイズ」; next_turn_end: 「次のターンの終了時」.
 """
+
+
+class Token(IRModel):
+    """「「X」（○族・○属性・★１・攻／守０）」."""
+
+    name: str | None = None
+    attribute: AttributeName | None = None
+    race: RaceName | None = None
+    level: int | None = None
+    atk: int | None = None
+    defense: int | None = None
+    note: str | None = None
+
 
 Operation = Literal["increase", "decrease", "set", "halve", "double", "multiply", "swap"]
 
@@ -592,9 +641,63 @@ class Action(IRModel):
     to_spot: Spot | None = Field(
         default=None, description="「このカードのリンク先となる自分のメインモンスターゾーンに」."
     )
+    declares: Literal["name", "attribute", "race", "type", "level", "number"] | None = Field(
+        default=None,
+        description=(
+            "verb declare: what is declared; what may be declared goes to `object.filter` "
+            "(「「X」Lモンスターのカード名を宣言」), the range to `count` "
+            "(「１から４までの任意のレベルを宣言」 → min 1, max 4)."
+        ),
+    )
+    treated_as_summon: Literal["fusion", "synchro", "xyz", "link", "ritual", "pendulum"] | None = (
+        Field(default=None, description="「S召喚扱いとして特殊召喚する」 → synchro.")
+    )
+    equip_to: Subject | None = Field(
+        default=None,
+        description=(
+            "verb equip: the monster equipped with `object` "
+            "(「このカードを装備魔法カード扱いで対象の自分のモンスターに装備する」 → object self, "
+            "equip_to the target)."
+        ),
+    )
+    alternatives: list[Action] = Field(
+        default_factory=list,
+        description=(
+            "Other actions the player may do instead "
+            "(「手札に加えるか特殊召喚する」 → add_to_hand with "
+            "alternatives [special_summon]; 「手札かEXデッキに戻す」 → return_to_hand with "
+            "alternatives [return_to_extra])."
+        ),
+    )
+    token: Token | None = Field(default=None, description="verb token_summon: the token.")
+    chooser: Literal["self", "opponent", "owner", "controller"] | None = Field(
+        default=None, description="Who chooses the cards when it is not the activating player."
+    )
+    from_top: int | None = Field(
+        default=None,
+        ge=1,
+        description="「デッキの上からカードを３枚」 → 3 (with from_zones [deck]).",
+    )
+    material_to: Zone | None = Field(
+        default=None,
+        description=(
+            "Summon actions: where the materials go (「素材を除外して融合召喚する」 → banished)."
+        ),
+    )
+    counter: str | None = Field(
+        default=None,
+        description="place_counter / remove_counter: the counter (「捕食カウンター」).",
+    )
+    phase: Literal["draw", "standby", "main1", "battle", "main2", "end"] | None = Field(
+        default=None,
+        description="verb skip_phase: which phase (「次の自分のドローフェイズをスキップ」).",
+    )
     stat: Literal["atk", "def", "both"] | None = Field(
         default=None,
         description="change_atk_def: 「攻撃力」 atk, 「守備力」 def, 「攻撃力・守備力」 both.",
+    )
+    original: bool = Field(
+        default=False, description="The original value is changed (「元々の攻撃力を〜にする」)."
     )
     until: Until | None = Field(
         default=None,
@@ -704,6 +807,13 @@ class Restriction(IRModel):
     )
     from_zones: list[Zone] = Field(default_factory=list)
     count: int | None = Field(default=None, ge=1, description="For kind=limit.")
+    on_event: EventSpec | None = Field(
+        default=None,
+        description=(
+            "「その融合召喚の成功時に相手は効果を発動できない」 → action activate, on_event "
+            "fusion_summoned (the lock is for the chain on that event)."
+        ),
+    )
     in_response_to: Subject | None = Field(
         default=None,
         description=(
@@ -762,7 +872,13 @@ class Protection(IRModel):
     )
     times: int | None = Field(default=None, ge=1, description="「１ターンに１度」 → 1.")
     duration: Literal[
-        "while_on_field", "this_turn", "next_turn_end", "while_condition", "permanent"
+        "while_on_field",
+        "this_battle",
+        "this_damage_calculation",
+        "this_turn",
+        "next_turn_end",
+        "while_condition",
+        "permanent",
     ] = "while_on_field"
     span: Span | None = None
 
@@ -911,6 +1027,21 @@ class Effect(IRModel):
     label: str = Field(description='"1", "2", ... for ①②; "P1" for pendulum effects; "0" if none.')
     kind: Literal["ignition", "trigger", "quick", "continuous", "rule"]
     zones: list[Zone] = Field(default_factory=list)
+    on_card_activation: bool = Field(
+        default=False,
+        description=(
+            "「このカードの発動時の効果処理として」: the effect resolves as the card's activation "
+            "(it can be negated with the card's activation)."
+        ),
+    )
+    choice_mode: Literal["one", "all_applicable", "up_to"] = Field(
+        default="one",
+        description=(
+            "How `choices` are used: one (「以下の効果から１つを選択」), all_applicable "
+            "(「以下の効果を適用する」 with conditions: every option whose condition holds), "
+            "up_to (「〜まで選んで」)."
+        ),
+    )
     mandatory: bool | None = Field(
         default=None,
         description=(
@@ -1050,6 +1181,9 @@ class Procedure(IRModel):
             "tributes_controller: summoned to the field of the player whose monsters were tributed."
         ),
     )
+    to_spot: Spot | None = Field(
+        default=None, description="「自分の中央のメインモンスターゾーンに特殊召喚できる」."
+    )
     control_until: Until | None = Field(
         default=None,
         description=(
@@ -1130,6 +1264,7 @@ for _model in (
     Timing,
     EventSpec,
     Action,
+    Token,
     Choice,
     Restriction,
     Lingering,

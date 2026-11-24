@@ -485,3 +485,90 @@ def test_round_trip_of_delayed_random_and_material_actions() -> None:
         }
     )
     assert CardEffectIR.model_validate(doc.dump()) == doc
+
+
+def test_round_trip_of_common_verbs_and_details() -> None:
+    """Shapes of 《コズミック・サイクロン》《次元障壁》《赤き竜》《強欲で金満な壺》 and others."""
+    actions: list[dict[str, Any]] = [
+        {"verb": "pay_lp", "amount": 1000},
+        {"verb": "declare", "declares": "type"},
+        {"verb": "special_summon", "treated_as_summon": "synchro", "from_zones": ["extra_deck"]},
+        {
+            "verb": "token_summon",
+            "token": {
+                "name": "架空トークン",
+                "race": "アンデット族",
+                "level": 1,
+                "atk": 0,
+                "defense": 0,
+            },
+        },
+        {"verb": "banish", "from_zones": ["extra_deck"], "count": {"values": [3, 6]}},
+        {"verb": "draw", "amount": 1, "per": {"of": "previous_count", "divide_by": 3}},
+        {"verb": "negate_summon"},
+        {"verb": "skip_phase", "phase": "draw"},
+        {"verb": "place_counter", "counter": "架空カウンター", "amount": 1},
+        {"verb": "change_atk_def", "stat": "atk", "original": True, "amount": 3000},
+        {"verb": "fusion_summon", "material_to": "banished", "material_from": ["gy"]},
+        {
+            "verb": "equip",
+            "object": {"ref": "self"},
+            "equip_to": {"ref": "cards", "zones": ["monster_zone"]},
+        },
+        {"verb": "send_to_gy", "from_zones": ["deck"], "from_top": 3, "chooser": "opponent"},
+    ]
+    doc = CardEffectIR.model_validate(
+        {
+            "cid": 305,
+            "source_hash": "h" * 64,
+            "effects": [
+                {
+                    "label": "1",
+                    "kind": "ignition",
+                    "on_card_activation": True,
+                    "choice_mode": "all_applicable",
+                    "actions": actions,
+                    "restrictions": [
+                        {
+                            "who": "opponent",
+                            "kind": "cannot",
+                            "action": "activate",
+                            "on_event": {"event": "fusion_summoned", "subject": {"ref": "cards"}},
+                            "duration": "this_turn",
+                        }
+                    ],
+                }
+            ],
+        }
+    )
+    assert CardEffectIR.model_validate(doc.dump()) == doc
+    assert "values" not in doc.effects[0].actions[0].count.dump()
+
+
+def test_alternative_actions_are_searchable() -> None:
+    repo = InMemoryIRRepository([monster(306, "架空の選別", {"効果"}, "闇属性", "悪魔族", level=4)])
+    doc = CardEffectIR.model_validate(
+        {
+            "cid": 306,
+            "source_hash": "h" * 64,
+            "effects": [
+                {
+                    "label": "1",
+                    "kind": "ignition",
+                    "actions": [
+                        {
+                            "verb": "add_to_hand",
+                            "from_zones": ["deck"],
+                            "alternatives": [{"verb": "special_summon", "from_zones": ["deck"]}],
+                        }
+                    ],
+                }
+            ],
+        }
+    )
+    repo.save_ir(doc, status="extracted", extractor_version="v", model="m")
+    query = RoleQuery.model_validate(
+        {"effect": {"action": {"verb": "special_summon", "from_zones": ["deck"]}}}
+    )
+    assert [h.card_name for h in IRIndex.load(repo).search(query)] == ["架空の選別"]
+    assert [row[4] for row in project(doc).actions] == ["add_to_hand", "special_summon"]

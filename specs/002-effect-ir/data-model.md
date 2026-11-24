@@ -281,6 +281,9 @@ phase                   (params.phase: standby / main / battle / end)
 | 期限・後で行う処理 | `Action.until` (`turn_end` 「ターン終了時まで」、`end_phase`、`next_turn_end_phase` など。コントロールの一時的な移動にも使う)、`Action.at` (「このターンのエンドフェイズに〜する」)、`Procedure.control_until` | 《心変わり》《エフェクト・ヴェーラー》《PSYフレームギア・γ》《ラーの翼神竜－球体形》 |
 | 処理の細部 | `to_controller` (移動先の持ち主)、`random`、`ignore_summon_conditions`、`position: face_down`、召喚する処理の素材 `material_from` / `material_includes` | 《The Fallen ＆ The Virtuous》《マルチャミー・プルリア》《幻魔の扉》《拮抗勝負》《I：Pマスカレーナ》 |
 | `Choice.costs` | ●ごとのコスト | 《The Fallen ＆ The Virtuous》 |
+| 動詞 | `pay_lp`、`declare` (`declares`)、`negate_attack`、`negate_summon`、`end_battle_phase`、`skip_phase` (`phase`)、`place_counter` / `remove_counter` (`counter`)、`move_zone`、`look`、`copy_effects` | 《コズミック・サイクロン》《次元障壁》《コズミック・ブレイザー・ドラゴン》《No.60 刻不知のデュガレス》 |
+| 処理の細部 (2) | `treated_as_summon` (「S召喚扱い」)、`equip_to`、`alternatives` (「〜か〜する」。検索・照合では通常の処理として扱い、番号は既存の処理の後に続ける)、`token` (トークンの名前と能力値)、`chooser`、`from_top`、`material_to`、`original`、`Count.values`、`Quantity.offset` / `divide_by`、数の種類 `lp_difference` / `damage` / `max_original_atk` | 《赤き竜》《ハールーン》《業神－不知火》《レッド・リブート》《烙印竜アルビオン》《強欲で金満な壺》 |
+| 効果・制約など | `Effect.on_card_activation` (発動時の効果処理)、`Effect.choice_mode`、`Restriction.on_event` (召喚の成功時の応答の禁止)、`Subject.ref` の `battling` / `effects`、`EventSpec.excluding`、条件 `summoned_this_turn`、状態 `pendulum_summoned`、位置 `center_main_monster_zone` / `any_link_zone`、Protection の `this_battle` / `this_damage_calculation` | 《アルトメギア・メセナ－覚醒－》《レイズ・ムーンの望 スクイーズ－ジャックポット》《耀聖の波詩ディーナ》 |
 | その他 | 制約の `direct_attack` / `add_to_hand_except_draw` / `select`、置き換えの `destroyed_by_effect` / `cost`、`Lingering.modifiers`、状態 `set_before_setters_next_turn` / `activated_from_set` | 《S：Pリトルナイト》《魔封じの芳香》《絶境なる獄神域－ヴィライア》 |
 
 ### 1.17 前文の規則

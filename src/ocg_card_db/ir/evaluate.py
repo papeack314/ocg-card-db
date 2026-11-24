@@ -118,7 +118,8 @@ def _dump(model: BaseModel | None) -> Any:
 def _all_actions(effect: Effect) -> list[tuple[str, Action]]:
     rows = [("cost", a) for a in effect.costs] + [("action", a) for a in effect.actions]
     rows += [("cost", a) for c in effect.choices for a in c.costs]
-    return rows + [("choice", a) for c in effect.choices for a in c.actions]
+    rows += [("choice", a) for c in effect.choices for a in c.actions]
+    return rows + [(role, alt) for role, a in list(rows) for alt in a.alternatives]
 
 
 def _filters(effect: Effect) -> Counter[str]:

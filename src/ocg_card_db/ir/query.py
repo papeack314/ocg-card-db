@@ -243,6 +243,11 @@ def _effect_actions(effect: Effect) -> Iterator[tuple[str, int, Action]]:
         for a in choice.actions:
             n += 1
             yield "action", n, a
+    # 「〜か〜する」: the other actions come last so that existing part numbers stay the same.
+    main = [*effect.actions, *(a for choice in effect.choices for a in choice.actions)]
+    for a in (alt for action in main for alt in action.alternatives):
+        n += 1
+        yield "action", n, a
 
 
 def _all_filters(node: Any) -> Iterator[Any]:

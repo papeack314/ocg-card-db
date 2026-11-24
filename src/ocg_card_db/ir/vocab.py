@@ -79,6 +79,17 @@ class Verb(StrEnum):
     TOKEN_SUMMON = "token_summon"
     TREAT_AS = "treat_as"
     CHANGE_EFFECT = "change_effect"
+    PAY_LP = "pay_lp"
+    DECLARE = "declare"
+    NEGATE_ATTACK = "negate_attack"
+    NEGATE_SUMMON = "negate_summon"
+    END_BATTLE_PHASE = "end_battle_phase"
+    SKIP_PHASE = "skip_phase"
+    PLACE_COUNTER = "place_counter"
+    REMOVE_COUNTER = "remove_counter"
+    MOVE_ZONE = "move_zone"
+    LOOK = "look"
+    COPY_EFFECTS = "copy_effects"
     OTHER = "other"
 
 
@@ -213,6 +224,17 @@ VERB_LABELS: Mapping[Verb, str] = {
     Verb.TOKEN_SUMMON: "トークンを特殊召喚する",
     Verb.TREAT_AS: "〜として扱う",
     Verb.CHANGE_EFFECT: "効果を〜にする",
+    Verb.PAY_LP: "LPを払う",
+    Verb.DECLARE: "宣言する",
+    Verb.NEGATE_ATTACK: "攻撃を無効にする",
+    Verb.NEGATE_SUMMON: "召喚を無効にする",
+    Verb.END_BATTLE_PHASE: "バトルフェイズを終了する",
+    Verb.SKIP_PHASE: "フェイズをスキップする",
+    Verb.PLACE_COUNTER: "カウンターを置く",
+    Verb.REMOVE_COUNTER: "カウンターを取り除く",
+    Verb.MOVE_ZONE: "ゾーンを移動する",
+    Verb.LOOK: "確認する",
+    Verb.COPY_EFFECTS: "カード名と効果を得る",
     Verb.OTHER: "その他",
 }
 

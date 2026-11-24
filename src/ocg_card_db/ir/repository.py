@@ -171,6 +171,7 @@ def project(ir: CardEffectIR) -> Projection:
         rows = [("cost", a) for a in effect.costs] + [("action", a) for a in effect.actions]
         rows += [("cost", a) for choice in effect.choices for a in choice.costs]
         rows += [("choice", a) for choice in effect.choices for a in choice.actions]
+        rows += [(role, alt) for role, a in list(rows) for alt in a.alternatives]
         for seq, (role, action) in enumerate(rows):
             actions.append(
                 (

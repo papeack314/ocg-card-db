@@ -117,6 +117,22 @@ goes to `name_aliases`, not to a separate effect.
   `position: face_down` for 「裏側表示で除外する」. Summon actions (fusion_summon, synchro_summon, xyz_summon,
   link_summon) give the materials with `material_from` (「自分の手札・フィールドから」) and `material_includes`
   (「このカードを含む」 → state this_card). Do not leave these as notes.
+  More verbs: `pay_lp` (「１０００LPを払って」 → amount 1000; 「LPを半分払って」 → operation halve), `declare`
+  (`declares`: name / attribute / race / type / level / number; what may be declared in `object.filter`, a
+  level range in `count`), `negate_attack`, `negate_summon` (「その召喚を無効にし」), `end_battle_phase`,
+  `skip_phase` (`phase`), `place_counter` / `remove_counter` (`counter`, `amount`), `move_zone`
+  (「別のメインモンスターゾーンに移動する」, 「位置を入れ替える」 with `to_spot`), `look` (「デッキの一番上を確認する」),
+  `copy_effects` (「そのモンスターと同名カードとして扱い、同じ効果を得る」).
+  Action details: `treated_as_summon` (「S召喚扱いとして特殊召喚する」 → synchro); `equip_to` for the monster
+  that gets equipped (`object` is what is equipped); `alternatives` for 「〜か〜する」 (「手札に加えるか特殊召喚する」
+  → add_to_hand with alternatives [special_summon]; 「手札かEXデッキに戻す」); `token` for the token's name and
+  stats (「「X」（植物族・炎・星１・攻／守０）」); `chooser` when the opponent / owner chooses
+  (「相手が選んだ」); `from_top` for 「デッキの上からカードを３枚」; `material_to` for 「素材を除外して融合召喚する」;
+  `original: true` for 「元々の攻撃力」; `count.values` for 「３枚か６枚」; `per.offset` / `per.divide_by` for
+  「相手のLモンスターの数＋１」「３枚につき１枚」; quantities `lp_difference` 「お互いのLPの差」, `damage`
+  「受けた戦闘ダメージの数値」, `max_original_atk` 「その中で一番高い元々の攻撃力」.
+  「表側表示の〜に限る」 conditions on objects go to the filter (`state face_up`), not to a note.
+  If the action would still need a note to be understood, use `unsupported` instead of a note.
   Temporary control: 「コントロールをエンドフェイズまで得る」 → take_control, `until: end_phase`;
   「次のターンのエンドフェイズに元々の持ち主に戻る」 → `until: next_turn_end_phase` (for a summon procedure
   such as 「そのフィールドに召喚しなければならず、コントロールは〜に戻る」, use the procedure's `control_until`).
@@ -135,6 +151,9 @@ goes to `name_aliases`, not to a separate effect.
   `from_zones` / `to_zone` describe the movement (special_summon from gy to monster_zone, send_to_gy from deck, ...).
   `object` describes the cards: `ref: self` for this card, `cards` with a `filter`, `triggering_effect` for
   「その効果」/「その発動」.
+- `on_card_activation: true` for 「このカードの発動時の効果処理として」 (field / continuous spells and traps).
+- `choice_mode`: `one` (「以下の効果から１つを選択」), `all_applicable` (each ● with its own condition and all that
+  hold are applied), `up_to` (「〜まで選んで」).
 - `choices`: one entry per 「●」 option that the player chooses (「以下の効果から１つを選択して発動できる」),
   or per attribute/condition-dependent branch (`condition`). A per-option limit (「それぞれ１ターンに１度ずつ選択できる」)
   goes to the choice's `frequency`. An option that extends what an action may pick under a condition
@@ -170,6 +189,14 @@ goes to `name_aliases`, not to a separate effect.
     `filter: {op: same_as, property: name, ref: previously_chosen}`; 「この効果のコストで除外したモンスターと同じ
     属性のモンスターは除外できない」 → `action: banish`, `filter: same_as attribute previously_chosen`;
     「この効果で同名カードを再び選べない」 → `action: select`.
+  - Locks on a summon's success: 「その融合召喚の成功時に相手は効果を発動できない」 → `action: activate,
+    on_event: {event: fusion_summoned, ...}`. Protections of own effects (「融合召喚する効果を含む自分の効果の
+    発動は無効化されない」) use `subject: {ref: effects, includes_any: [fusion_summon]}`.
+  - Restrictions or protections only for one battle: subject `{ref: battling}`, duration `this_battle` /
+    `this_damage_calculation`. Events can exclude sub-events: 「ドロー以外の方法でデッキから離れた」 →
+    `left_deck`, `excluding: [drawn]`. 「このカードを召喚・特殊召喚したターン」 → condition `summoned_this_turn`.
+    Summon places: `to_spot: center_main_monster_zone` 「中央のメインモンスターゾーン」, `any_link_zone`
+    「Lモンスターのリンク先」 (also for procedures).
   - 「直接攻撃できない」 → `action: direct_attack`; 「ドロー以外の方法でデッキからカードを手札に加える事ができない」
     → `action: add_to_hand_except_draw`; 「相手ターンで数えて２ターンの間」 → `duration: turns, turns: 2,
     turns_of: opponent`.

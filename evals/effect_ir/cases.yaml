@@ -1,0 +1,136 @@
+# Evaluation cases for 002 Effect IR (spec SC-005, User Stories 3 and 4).
+# Format: specs/002-effect-ir/contracts/query-api.md. Card texts are not stored here.
+
+# SC-005 (1): a Raise Moon monster discarded from the hand can be revived by Monster Reborn.
+- id: ec1-raise-moon-discard-to-reborn
+  description: レイズ・ムーンの「手札から墓地へ送る」処理 → 死者蘇生
+  type: match
+  from: {card: レイズ・ムーンの朔 スクイーズ, effect: "1", part: "cost:1"}
+  direction: consumers
+  expect_includes: [{card: 死者蘇生, effect: "1"}]
+
+# SC-005 (2) / US3-1: Lv5 Synchro monsters with generic materials that trigger when summoned.
+- id: ec2-lv5-generic-synchro-summon-trigger
+  description: レベル5・汎用素材・特殊召喚時に誘発するSモンスター
+  type: search
+  query:
+    card:
+      filter:
+        op: and
+        args:
+          - {op: monster_type, values: [synchro]}
+          - {op: level, min: 5, max: 5}
+      summon: {method: synchro, generic_materials: true}
+    effect:
+      kind: [trigger]
+      event: {event: special_summoned, subject: self}
+  expect_includes: [焔聖騎士導－ローラン, 業神－不知火]
+
+# SC-005 (2) / US4-4: triggers on the same synchro summon as 燿ける聖詩の獄神精 ③.
+- id: ec2-same-occurrence-as-gokushinsei
+  description: 獄神精③ (S素材として墓地へ) と同時に誘発し得る効果
+  type: simultaneous
+  from: {card: 燿ける聖詩の獄神精, effect: "3"}
+  expect_includes:
+    - {card: 焔聖騎士導－ローラン, effect: "1"}
+    - {card: 業神－不知火, effect: "1"}
+
+# SC-005 (3) / US4-2: banishing a Synchro monster from the GY as a cost feeds 不知火 ②.
+- id: ec3-ars-magna-banish-feeds-shiranui
+  description: 業神－不知火の「除外された場合」 ← 神幻学都アルス＝マグナ②のコスト
+  type: match
+  from: {card: 業神－不知火, effect: "2", part: event}
+  direction: producers
+  expect_includes: [{card: 神幻学都アルス＝マグナ, effect: "2"}]
+
+# SC-005 (2): 獄神精③ searches the deck, so 灰流うらら can respond to it (the reason to chain-hide it).
+- id: ec2-gokushinsei-search-is-hit-by-ash
+  description: 獄神精③ (デッキから手札に加える) に応答できる手札誘発
+  type: match
+  from: {card: 燿ける聖詩の獄神精, effect: "3", part: effect}
+  direction: responders
+  expect_includes: [{card: 灰流うらら, effect: "1"}]
+
+# SC-005 (4) / US4-3: Georgias ③ cost → Harun ② → back to Georgias ② condition.
+- id: ec4-georgias-harun-loop
+  description: ゲオルギアス③のコスト → ハールーン② → ゲオルギアス②の条件
+  type: match_chain
+  steps:
+    - from: {card: ドラグニティロード－ゲオルギアス, effect: "3", part: "cost:1"}
+      direction: consumers
+      expect_includes: [{card: ドラグニティナイト－ハールーン, effect: "2"}]
+    - from: {card: ドラグニティナイト－ハールーン, effect: "2", part: "action:1"}
+      direction: consumers
+      expect_includes: [{card: ドラグニティロード－ゲオルギアス, effect: "2"}]
+
+# US3-4: WIND Link monsters whose materials must include a tuner.
+- id: us3-wind-link-with-tuner
+  description: 素材に「チューナーを含む」条件を持つ風属性のリンクモンスター
+  type: search
+  query:
+    card:
+      filter: {op: attribute, values: [風属性]}
+      summon: {method: link, group_contains: {op: monster_type, values: [tuner]}}
+  expect_includes: [ドラグニティロード－ゲオルギアス]
+
+# SC-005 (5) / US3-2: EARTH/WIND tuners that special summon from the GY.
+- id: ec5-tuner-revives-from-gy
+  description: 墓地から特殊召喚できる地・風属性のチューナー
+  type: search
+  query:
+    card:
+      filter:
+        op: and
+        args:
+          - {op: attribute, values: [地属性, 風属性]}
+          - {op: monster_type, values: [tuner]}
+    effect:
+      action: {verb: special_summon, from_zones: [gy]}
+  expect_includes: [レボリューション・シンクロン]
+
+# SC-005 (5) / US3-3: Extra Deck monsters that search an EARTH Machine monster.
+- id: ec5-extra-deck-searches-earth-machine
+  description: 機械族・地属性をサーチするEXモンスター
+  type: search
+  query:
+    card:
+      filter: {op: monster_type, values: [fusion, synchro, xyz, link]}
+    effect:
+      action:
+        verb: add_to_hand
+        from_zones: [deck]
+        object_filter:
+          op: and
+          args:
+            - {op: attribute, values: [地属性]}
+            - {op: race, values: [機械族]}
+  expect_includes: [無限起動リヴァーストーム]
+
+# US3-5: special summon from the hand plus an attribute lock for the rest of the turn.
+- id: us3-attribute-lock-this-turn
+  description: 発動後このターン、特殊召喚できるモンスターを属性で制限する効果
+  type: search
+  query:
+    effect:
+      restriction: {who: self, kind: only, action: special_summon, duration: this_turn}
+  expect_includes: [ハーピィ・レディ－華麗なる分身－]
+
+# SC-005 (6): hand traps that negate effects, searchable with their trigger conditions.
+- id: ec6-hand-traps
+  description: 手札から捨てて、相手の効果の発動に対して無効にする手札誘発
+  type: search
+  query:
+    effect:
+      kind: [quick]
+      event: {event: effect_activated}
+      action: {role: cost, verb: discard, from_zones: [hand]}
+  expect_includes: [灰流うらら, 屋敷わらし]
+
+# US4-1 (as stated in the spec): from the Raise Moon hand-to-GY action to Monster Reborn,
+# using the same card as ec1; kept separate to report the producer direction too.
+- id: us4-reborn-needs-gy-monster
+  description: 死者蘇生が必要とする「墓地のモンスター」を生む効果にスクイーズが含まれる
+  type: match
+  from: {card: 死者蘇生, effect: "1", part: "action:1"}
+  direction: producers
+  expect_includes: [{card: レイズ・ムーンの朔 スクイーズ, effect: "1"}]

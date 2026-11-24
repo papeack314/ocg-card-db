@@ -230,10 +230,16 @@ class FState(IRModel):
         "in_this_link_zone",
         "co_linked_with_this",
         "in_extra_monster_zone",
+        "set_before_setters_next_turn",
+        "activated_from_set",
     ]
     """this_card: this card itself (「このカード以外」 → not this_card); in_this_link_zone:
     「このカードのリンク先の」; co_linked_with_this: 「このカードと相互リンクしている」;
-    in_extra_monster_zone: 「EXモンスターゾーンに存在する」."""
+    in_extra_monster_zone: 「EXモンスターゾーンに存在する」; set_before_setters_next_turn:
+    set cards that cannot be activated yet
+    (「セットしたプレイヤーから見て次の自分ターンが来るまで」);
+    activated_from_set: this card was activated after being set
+    (「セットされたこのカードを発動した場合」)."""
 
 
 class FSameAs(IRModel):
@@ -301,15 +307,37 @@ class Count(IRModel):
         return self
 
 
+Spot = Literal["this_link_zone", "this_column", "extra_monster_zone", "main_monster_zone"]
+"""A place on the field relative to this card: 「このカードのリンク先」「このカードと同じ縦列」."""
+
+
 class Subject(IRModel):
     """The cards or effect an action, event or condition is about."""
 
     ref: Literal[
-        "self", "cards", "triggering_card", "triggering_effect", "previous_object", "player"
-    ] = "cards"
+        "self",
+        "cards",
+        "triggering_card",
+        "triggering_effect",
+        "previous_object",
+        "handled_by_this",
+        "player",
+    ] = Field(
+        default="cards",
+        description=(
+            "previous_object: handled earlier by the same effect; handled_by_this: handled earlier "
+            "by this card's effects "
+            "(「このカードの効果で特殊召喚したモンスター」, "
+            "「このカードの効果で装備したモンスター」)."
+        ),
+    )
     filter: Filter | None = None
     controller: Controller | None = None
     zones: list[Zone] = Field(default_factory=list)
+    spot: Spot | None = Field(
+        default=None,
+        description="「このカードと同じ縦列の」 → this_column; 「リンク先の」 → this_link_zone.",
+    )
     includes_any: list[Action] = Field(
         default_factory=list,
         description=(
@@ -336,6 +364,10 @@ QuantityKind = Literal[
     "rank",
     "link_rating",
     "previous_count",
+    "excess",
+    "total_atk",
+    "total_original_atk",
+    "total_level",
 ]
 
 
@@ -346,7 +378,9 @@ class Quantity(IRModel):
     with (「L素材としたモンスターの数」); linked_monsters / co_linked_monsters: monsters this card
     points to / is co-linked with; distinct_*: number of kinds among `subject` cards
     (「属性の種類×300」); own_attributes: attributes this card currently has;
-    previous_count: the number of cards the previous action handled (「ドローした数だけ」).
+    previous_count: the number of cards the previous action handled (「ドローした数だけ」);
+    excess: by how much a `quantity` condition of the same effect is exceeded (「その差分だけ」);
+    total_*: sum over `subject` cards (「元々の攻撃力を合計した数値」).
     """
 
     of: QuantityKind
@@ -380,13 +414,34 @@ class Condition(IRModel):
     subject: Subject | None = None
     count: Count | None = None
     quantity: Quantity | None = None
+    than: Quantity | None = Field(
+        default=None,
+        description=(
+            "kind quantity: compare `quantity` with this one plus `offset` instead of `count` "
+            "(「自分の手札の数が相手フィールドのカードの数＋６より多い」 → quantity hand cards, "
+            "than opponent's field cards, offset 6, compare more)."
+        ),
+    )
+    offset: int = 0
+    compare: Literal["more", "at_least", "equal", "less", "at_most"] | None = None
+    negate: bool = Field(
+        default=False, description="「〜でなければ」「〜場合を除き」: the condition must not hold."
+    )
     note: str | None = None
     span: Span | None = None
 
 
 FrequencyKind = Literal[
-    "name_per_turn", "card_per_turn", "per_duel", "per_chain", "while_face_up_once"
+    "name_per_turn",
+    "card_per_turn",
+    "per_duel",
+    "per_chain",
+    "while_face_up_once",
+    "per_phase",
+    "per_attack",
 ]
+"""per_phase: 「各フェイズに１度」「スタンバイフェイズに１度」;
+per_attack: 「１度の攻撃につき１度」."""
 
 
 class Frequency(IRModel):
@@ -401,6 +456,12 @@ class Timing(IRModel):
     turn: Literal["own", "opponent", "either"] | None = None
     phases: list[Literal["draw", "standby", "main", "battle", "damage_step", "end"]] = Field(
         default_factory=list
+    )
+    phase_moment: Literal["start", "end"] | None = Field(
+        default=None,
+        description=(
+            "「メインフェイズ開始時に」 → start; 「バトルフェイズ終了時に」 → end (with `phases`)."
+        ),
     )
     opponent_turn_if: list[Condition] | None = Field(
         default=None,
@@ -435,6 +496,23 @@ class EventSpec(IRModel):
     )
 
 
+Until = Literal[
+    "turn_end",
+    "end_phase",
+    "next_standby",
+    "next_own_standby",
+    "next_turn_end_phase",
+    "next_turn_end",
+]
+"""When a temporary move or control change ends.
+
+turn_end: 「ターン終了時まで」; end_phase: 「エンドフェイズまで」「このターンのエンドフェイズに」;
+next_turn_end_phase: 「次のターンのエンドフェイズ」; next_turn_end: 「次のターンの終了時」.
+"""
+
+Operation = Literal["increase", "decrease", "set", "halve", "double", "multiply", "swap"]
+
+
 class Action(IRModel):
     verb: Verb
     object: Subject = Field(default_factory=Subject)
@@ -448,21 +526,82 @@ class Action(IRModel):
     amount: int | None = Field(
         default=None, description="Level/ATK delta or value, number of cards drawn, damage, etc."
     )
-    operation: Literal["increase", "decrease", "set", "halve", "double", "swap"] | None = Field(
+    operation: Operation | None = Field(
         default=None,
         description=(
             "How `amount` applies to a level/ATK/DEF/LP value: 「３００アップ」 increase, "
-            "「半分になる」 halve, 「元々の攻撃力を入れ替える」 swap, 「レベル１になる」 set."
+            "「半分になる」 halve, 「３倍になる」 multiply (amount 3), "
+            "「元々の攻撃力を入れ替える」 swap, "
+            "「レベル１になる」 set."
         ),
+    )
+    condition: Condition | None = Field(
+        default=None,
+        description=(
+            "This action happens only if the condition holds at resolution "
+            "(「自分の墓地に罠カードが存在する場合、さらに〜」)."
+        ),
+    )
+    position: Literal["attack", "defense", "face_down_defense", "face_up", "face_down"] | None = (
+        Field(
+            default=None,
+            description="「守備表示で特殊召喚する」 → defense; 「裏側表示で除外する」 → face_down.",
+        )
+    )
+    at: Until | None = Field(
+        default=None,
+        description=(
+            "The action is done later, at this time: "
+            "「このターンのエンドフェイズに、〜を手札に加える」 → end_phase; "
+            "「この効果で特殊召喚したモンスターはエンドフェイズに除外される」 → end_phase."
+        ),
+    )
+    random: bool = Field(default=False, description="「ランダムに選んで」.")
+    ignore_summon_conditions: bool = Field(
+        default=False, description="「召喚条件を無視して特殊召喚する」."
+    )
+    material_from: list[Zone] = Field(
+        default_factory=list,
+        description=(
+            "Summon actions (fusion/synchro/xyz/link_summon): where the materials come from "
+            "(「自分の手札・フィールドのモンスターを素材として」 → [hand, monster_zone])."
+        ),
+    )
+    material_includes: Filter | None = Field(
+        default=None,
+        description=(
+            "Summon actions: the materials must include such a card "
+            "(「このカードを含む」 → {op: state, value: this_card})."
+        ),
+    )
+    to_controller: Literal["self", "opponent", "owner"] | None = Field(
+        default=None,
+        description=(
+            "Whose field (or hand/deck) the cards go to when it is not obvious: "
+            "「自分か相手の墓地のモンスターを自分フィールドに特殊召喚する」 → self; "
+            "「相手フィールドに特殊召喚する」 → opponent; 「持ち主の手札に戻す」 → owner."
+        ),
+    )
+    deck_position: Literal["top", "bottom", "shuffle", "any_order_bottom"] | None = Field(
+        default=None,
+        description=(
+            "return_to_deck: 「デッキの一番下に戻す」 bottom; "
+            "「好きな順番でデッキの下に戻す」 any_order_bottom."
+        ),
+    )
+    to_spot: Spot | None = Field(
+        default=None, description="「このカードのリンク先となる自分のメインモンスターゾーンに」."
     )
     stat: Literal["atk", "def", "both"] | None = Field(
         default=None,
         description="change_atk_def: 「攻撃力」 atk, 「守備力」 def, 「攻撃力・守備力」 both.",
     )
-    until: Literal["end_phase", "next_standby", "next_own_standby", "next_turn_end"] | None = Field(
+    until: Until | None = Field(
         default=None,
         description=(
-            "The move lasts until then and the card comes back (「エンドフェイズまで除外する」)."
+            "The move lasts until then and the card comes back (「エンドフェイズまで除外する」; "
+            "take_control 「コントロールをエンドフェイズまで得る」 → end_phase, "
+            "「次のターンのエンドフェイズに元々の持ち主に戻る」 → next_turn_end_phase)."
         ),
     )
     group_any_of: list[list[GroupConstraint]] = Field(
@@ -495,7 +634,21 @@ class Choice(IRModel):
     """One ● option (or one attribute/condition-dependent branch)."""
 
     condition: Condition | None = None
+    costs: list[Action] = Field(
+        default_factory=list,
+        description="Costs of this option only (「●〜を墓地へ送り、〜を対象として発動できる」).",
+    )
+    events: list[EventSpec] = Field(
+        default_factory=list,
+        description=(
+            "When each option has its own trigger (「●モンスターを召喚する際」「●攻撃宣言時」)."
+        ),
+    )
     actions: list[Action] = Field(default_factory=list)
+    restrictions: list[Restriction] = Field(
+        default_factory=list, description="Restrictions that come only with this option."
+    )
+    lingering: list[Lingering] = Field(default_factory=list)
     frequency: Frequency | None = Field(
         default=None,
         description="Limit on choosing this option (「各効果は１ターンに１度ずつ選択できる」).",
@@ -522,6 +675,9 @@ RestrictionAction = Literal[
     "declare",
     "equip",
     "set",
+    "direct_attack",
+    "add_to_hand_except_draw",
+    "select",
 ]
 
 
@@ -563,8 +719,15 @@ class Restriction(IRModel):
         "while_condition",
         "next_turn_end",
         "this_chain",
+        "turns",
         "permanent",
     ]
+    turns: int | None = Field(
+        default=None,
+        ge=1,
+        description="duration turns: how many turns (「相手ターンで数えて２ターンの間」).",
+    )
+    turns_of: Literal["own", "opponent", "any"] | None = None
     condition: Condition | None = None
     span: Span | None = None
 
@@ -598,9 +761,9 @@ class Protection(IRModel):
         description="Effects of which cards it is about; for 「〜以外の」 wrap it in not.",
     )
     times: int | None = Field(default=None, ge=1, description="「１ターンに１度」 → 1.")
-    duration: Literal["while_on_field", "this_turn", "while_condition", "permanent"] = (
-        "while_on_field"
-    )
+    duration: Literal[
+        "while_on_field", "this_turn", "next_turn_end", "while_condition", "permanent"
+    ] = "while_on_field"
     span: Span | None = None
 
 
@@ -608,7 +771,20 @@ class Replacement(IRModel):
     """「〜場合、代わりに〜」: an event is replaced by another outcome."""
 
     subject: Subject
-    instead_of: Literal["sent_to_gy", "destroyed", "destroyed_by_battle", "left_field"]
+    instead_of: Literal[
+        "sent_to_gy",
+        "destroyed",
+        "destroyed_by_battle",
+        "destroyed_by_effect",
+        "left_field",
+        "cost",
+    ] = Field(
+        description=(
+            "cost: 「〜のコストとしてデッキの上からカードを除外する場合、"
+            "代わりにこのカードを除外できる」 "
+            "(the cost actions go to `action`'s note or `subject`)."
+        )
+    )
     to_zone: Zone | None = Field(default=None, description="Where the cards go instead.")
     action: Action | None = Field(
         default=None, description="What is done instead (e.g. this card is sent to the GY)."
@@ -623,6 +799,13 @@ class Lingering(IRModel):
 
     events: list[EventSpec] = Field(default_factory=list)
     actions: list[Action] = Field(default_factory=list)
+    modifiers: list[Modifier] = Field(
+        default_factory=list,
+        description=(
+            "Rule changes for the period "
+            "(「このターン、EXデッキの「X」モンスターも融合素材にできる」)."
+        ),
+    )
     duration: Literal["this_turn", "until_end_phase", "next_turn_end"] = "this_turn"
     span: Span | None = None
 
@@ -691,6 +874,10 @@ class Modifier(IRModel):
     damage_type: Literal["battle", "effect", "any"] | None = None
     property: Literal["name", "attribute", "race", "type", "level"] | None = None
     material: MaterialSource | None = None
+    to_spot: Spot | None = Field(
+        default=None,
+        description="extra_normal_summon 「このカードのリンク先となる〜に」 → this_link_zone.",
+    )
     conditions: list[Condition] = Field(default_factory=list)
     duration: Literal[
         "while_on_field",
@@ -724,6 +911,19 @@ class Effect(IRModel):
     label: str = Field(description='"1", "2", ... for ①②; "P1" for pendulum effects; "0" if none.')
     kind: Literal["ignition", "trigger", "quick", "continuous", "rule"]
     zones: list[Zone] = Field(default_factory=list)
+    mandatory: bool | None = Field(
+        default=None,
+        description=(
+            "Trigger effects: true for 「〜発動する」 (forced), false for 「〜発動できる」."
+        ),
+    )
+    activator: Literal["controller", "event_player"] = Field(
+        default="controller",
+        description=(
+            "event_player: the player who caused the event activates it "
+            "(「召喚したプレイヤーは〜」)."
+        ),
+    )
     frequencies: list[Frequency] = Field(
         default_factory=list,
         description=(
@@ -755,6 +955,11 @@ class Effect(IRModel):
             if old is not None and "frequencies" not in data:
                 data["frequencies"] = [old]
         return data
+
+
+def effect_events(effect: Effect) -> list[EventSpec]:
+    """Triggers of the effect, including those of its ● options."""
+    return [*effect.events, *(ev for choice in effect.choices for ev in choice.events)]
 
 
 def iter_effects(effects: list[Effect]) -> Iterator[Effect]:
@@ -838,6 +1043,20 @@ class Procedure(IRModel):
         ),
     )
     overlay_on: Filter | None = Field(default=None, description="For xyz_overlay.")
+    position: Literal["attack", "defense", "face_up"] | None = None
+    to_field: Literal["self", "opponent", "tributes_controller"] = Field(
+        default="self",
+        description=(
+            "tributes_controller: summoned to the field of the player whose monsters were tributed."
+        ),
+    )
+    control_until: Until | None = Field(
+        default=None,
+        description=(
+            "Control of the summoned card returns to its owner then "
+            "(「召喚したこのカードのコントロールは次のターンのエンドフェイズに元々の持ち主に戻る」)."
+        ),
+    )
     from_zones: list[Zone] = Field(default_factory=list)
     costs: list[Action] = Field(default_factory=list)
     conditions: list[Condition] = Field(default_factory=list)
@@ -913,6 +1132,7 @@ for _model in (
     Action,
     Choice,
     Restriction,
+    Lingering,
     Modifier,
     Grant,
     Effect,

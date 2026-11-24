@@ -30,6 +30,7 @@ from ocg_card_db.ir.model import (
     FrequencyKind,
     ModifierKind,
     Span,
+    effect_events,
     iter_effects,
 )
 from ocg_card_db.ir.repository import CardRecord, IRRepository
@@ -230,6 +231,11 @@ def _card_strength(f: Filter | None, facts: CardFacts) -> Strength | None:
 def _effect_actions(effect: Effect) -> Iterator[tuple[str, int, Action]]:
     for i, a in enumerate(effect.costs, start=1):
         yield "cost", i, a
+    c = len(effect.costs)
+    for choice in effect.choices:
+        for a in choice.costs:
+            c += 1
+            yield "cost", c, a
     for i, a in enumerate(effect.actions, start=1):
         yield "action", i, a
     n = len(effect.actions)
@@ -374,7 +380,7 @@ class IRIndex:
         if q.event:
             matched = [
                 e
-                for e in effect.events
+                for e in effect_events(effect)
                 if is_subevent(e.event, q.event.event)
                 and (q.event.subject == "any" or e.subject.ref == "self")
             ]
@@ -472,7 +478,7 @@ class IRIndex:
         produced = produced_events(action, role)
         for cid, ir in self.irs.items():
             for effect in iter_effects(ir.effects):
-                for ev in effect.events:
+                for ev in effect_events(effect):
                     match = next((p for p in produced if is_subevent(p, ev.event)), None)
                     if match is None:
                         continue
@@ -622,12 +628,12 @@ class IRIndex:
     def simultaneous_with(self, ref: PartRef, *, limit: int | None = None) -> list[MatchHit]:
         effect = self.effect(ref)
         hits: list[MatchHit] = []
-        for ev in effect.events:
+        for ev in effect_events(effect):
             for cid, ir in self.irs.items():
                 for other in iter_effects(ir.effects):
                     if cid == ref.cid and other.label == ref.effect_label:
                         continue
-                    for oev in other.events:
+                    for oev in effect_events(other):
                         strength = self._co_occurs(ref.cid, ev, cid, oev)
                         if strength is not None:
                             hits.append(
@@ -673,7 +679,7 @@ class IRIndex:
         hits: list[MatchHit] = []
         for cid, ir in self.irs.items():
             for other in iter_effects(ir.effects):
-                for ev in other.events:
+                for ev in effect_events(other):
                     if ev.event not in (EventType.EFFECT_ACTIVATED, EventType.EFFECT_RESOLVING):
                         continue
                     if ev.subject.ref != "triggering_effect" or not ev.subject.includes_any:

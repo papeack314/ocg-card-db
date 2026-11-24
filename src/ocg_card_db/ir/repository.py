@@ -10,7 +10,7 @@ from typing import Any, Literal, Protocol
 import psycopg
 from psycopg.types.json import Jsonb
 
-from ocg_card_db.ir.model import CardEffectIR, iter_effects
+from ocg_card_db.ir.model import CardEffectIR, effect_events, iter_effects
 from ocg_card_db.ir.vocab import EVENT_PARENTS, EventType, parent_pairs
 from ocg_card_db.repository import RepositoryError
 
@@ -155,7 +155,7 @@ def project(ir: CardEffectIR) -> Projection:
                 span.end if span else None,
             )
         )
-        for seq, ev in enumerate(effect.events):
+        for seq, ev in enumerate(effect_events(effect)):
             events.append(
                 (
                     ir.cid,
@@ -169,6 +169,7 @@ def project(ir: CardEffectIR) -> Projection:
                 )
             )
         rows = [("cost", a) for a in effect.costs] + [("action", a) for a in effect.actions]
+        rows += [("cost", a) for choice in effect.choices for a in choice.costs]
         rows += [("choice", a) for choice in effect.choices for a in choice.actions]
         for seq, (role, action) in enumerate(rows):
             actions.append(

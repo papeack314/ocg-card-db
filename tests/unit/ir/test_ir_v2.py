@@ -311,3 +311,177 @@ def test_responders_match_what_the_effect_contains() -> None:
     deck_search = idx.responders_to(PartRef(203, "1", "effect"))
     assert sorted(h.card_name for h in deck_search) == ["架空うらら", "架空の天"]
     assert idx.responders_to(PartRef(203, "2", "effect")) == []
+
+
+def test_round_trip_of_battle_timing_conditions_and_positions() -> None:
+    """Shapes of 《聖王の粉砕》《マルチャミー・プルリア》《無限泡影》《コズミック・ブレイザー》."""
+    data: dict[str, Any] = {
+        "cid": 301,
+        "source_hash": "h" * 64,
+        "effects": [
+            {
+                "label": "1",
+                "kind": "quick",
+                "mandatory": False,
+                "timing": {"phases": ["main"], "phase_moment": "start"},
+                "choices": [
+                    {
+                        "events": [{"event": "summoning", "subject": {"ref": "cards"}}],
+                        "actions": [
+                            {"verb": "negate_effect", "object": {"ref": "triggering_card"}}
+                        ],
+                    },
+                    {
+                        "events": [{"event": "damage_calculation"}],
+                        "restrictions": [
+                            {
+                                "who": "opponent",
+                                "kind": "cannot",
+                                "action": "direct_attack",
+                                "duration": "turns",
+                                "turns": 2,
+                                "turns_of": "opponent",
+                            }
+                        ],
+                    },
+                ],
+                "actions": [
+                    {"verb": "negate_effect", "targets": True},
+                    {
+                        "verb": "destroy",
+                        "sequence": "also",
+                        "condition": {
+                            "kind": "cards_exist",
+                            "subject": {"filter": {"op": "card_type", "values": ["trap"]}},
+                        },
+                    },
+                    {
+                        "verb": "negate_effect",
+                        "object": {"ref": "cards", "spot": "this_column"},
+                        "condition": {
+                            "kind": "self_state",
+                            "subject": {
+                                "ref": "self",
+                                "filter": {"op": "state", "value": "activated_from_set"},
+                            },
+                        },
+                    },
+                    {
+                        "verb": "return_to_deck",
+                        "deck_position": "bottom",
+                        "count": {"min": 1, "max": None, "per": {"of": "excess"}},
+                    },
+                ],
+                "conditions": [
+                    {
+                        "kind": "quantity",
+                        "quantity": {"of": "cards", "subject": {"zones": ["hand"]}},
+                        "than": {"of": "cards", "subject": {"controller": "opponent"}},
+                        "offset": 6,
+                        "compare": "more",
+                    }
+                ],
+                "frequencies": [{"scope": "per_attack"}],
+            }
+        ],
+    }
+    doc = CardEffectIR.model_validate(data)
+    assert CardEffectIR.model_validate(doc.dump()) == doc
+    labels = [row[2] for row in project(doc).events]
+    assert labels == [0, 1]  # both option triggers become event rows
+
+
+def test_option_trigger_is_searchable() -> None:
+    repo = InMemoryIRRepository(
+        [monster(302, "架空の宣告竜", {"効果", "シンクロ"}, "光属性", "ドラゴン族", level=8)]
+    )
+    doc = CardEffectIR.model_validate(
+        {
+            "cid": 302,
+            "source_hash": "h" * 64,
+            "effects": [
+                {
+                    "label": "1",
+                    "kind": "quick",
+                    "choices": [{"events": [{"event": "summoning", "subject": {"ref": "cards"}}]}],
+                }
+            ],
+        }
+    )
+    repo.save_ir(doc, status="extracted", extractor_version="v", model="m")
+    query = RoleQuery.model_validate({"effect": {"event": {"event": "summoning"}}})
+    assert [h.card_name for h in IRIndex.load(repo).search(query)] == ["架空の宣告竜"]
+
+
+def test_choice_costs_are_costs_and_control_until_round_trips() -> None:
+    doc = CardEffectIR.model_validate(
+        {
+            "cid": 303,
+            "source_hash": "h" * 64,
+            "summon": {
+                "alt_procedures": [
+                    {
+                        "method": "tribute_summon",
+                        "to_field": "tributes_controller",
+                        "control_until": "next_turn_end_phase",
+                    }
+                ]
+            },
+            "effects": [
+                {
+                    "label": "1",
+                    "kind": "ignition",
+                    "choices": [
+                        {
+                            "costs": [{"verb": "send_to_gy", "from_zones": ["extra_deck"]}],
+                            "actions": [{"verb": "destroy", "targets": True}],
+                        },
+                        {
+                            "actions": [
+                                {
+                                    "verb": "special_summon",
+                                    "from_zones": ["gy"],
+                                    "controller": "either",
+                                    "to_controller": "self",
+                                },
+                                {"verb": "take_control", "until": "end_phase"},
+                            ]
+                        },
+                    ],
+                }
+            ],
+        }
+    )
+    assert CardEffectIR.model_validate(doc.dump()) == doc
+    roles = [(row[3], row[4]) for row in project(doc).actions]
+    assert ("cost", "send_to_gy") in roles
+    repo = InMemoryIRRepository([monster(303, "架空の選択", {"効果"}, "光属性", "天使族", level=4)])
+    repo.save_ir(doc, status="extracted", extractor_version="v", model="m")
+    query = RoleQuery.model_validate(
+        {"effect": {"action": {"role": "cost", "verb": "send_to_gy", "from_zones": ["extra_deck"]}}}
+    )
+    assert [h.card_name for h in IRIndex.load(repo).search(query)] == ["架空の選択"]
+
+
+def test_round_trip_of_delayed_random_and_material_actions() -> None:
+    """Shapes of 《PSYフレームギア》, 《マルチャミー・プルリア》 and 《I：Pマスカレーナ》."""
+    actions: list[dict[str, Any]] = [
+        {"verb": "special_summon", "ignore_summon_conditions": True},
+        {"verb": "banish", "object": {"ref": "previous_object"}, "at": "end_phase"},
+        {"verb": "return_to_deck", "random": True, "deck_position": "bottom"},
+        {"verb": "banish", "position": "face_down"},
+        {"verb": "change_atk_def", "stat": "atk", "until": "turn_end"},
+        {
+            "verb": "link_summon",
+            "material_from": ["monster_zone"],
+            "material_includes": {"op": "state", "value": "this_card"},
+        },
+    ]
+    doc = CardEffectIR.model_validate(
+        {
+            "cid": 304,
+            "source_hash": "h" * 64,
+            "effects": [{"label": "1", "kind": "quick", "actions": actions}],
+        }
+    )
+    assert CardEffectIR.model_validate(doc.dump()) == doc

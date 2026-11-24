@@ -12,7 +12,7 @@ from typing import Any
 from pydantic import BaseModel, ValidationError
 
 from ocg_card_db.ir.extractor import BatchItem, describe
-from ocg_card_db.ir.model import Action, CardEffectIR, Effect, Span, iter_effects
+from ocg_card_db.ir.model import Action, CardEffectIR, Effect, Span, effect_events, iter_effects
 from ocg_card_db.ir.pipeline import extractor_version, preprocess_card
 from ocg_card_db.ir.repository import EvalRun, IRRepository
 
@@ -117,12 +117,15 @@ def _dump(model: BaseModel | None) -> Any:
 
 def _all_actions(effect: Effect) -> list[tuple[str, Action]]:
     rows = [("cost", a) for a in effect.costs] + [("action", a) for a in effect.actions]
+    rows += [("cost", a) for c in effect.choices for a in c.costs]
     return rows + [("choice", a) for c in effect.choices for a in c.actions]
 
 
 def _filters(effect: Effect) -> Counter[str]:
     found: Counter[str] = Counter()
-    subjects = [a.object for _, a in _all_actions(effect)] + [e.subject for e in effect.events]
+    subjects = [a.object for _, a in _all_actions(effect)] + [
+        e.subject for e in effect_events(effect)
+    ]
     subjects += [c.subject for c in effect.conditions if c.subject]
     for subject in subjects:
         if subject.filter is not None:
@@ -141,7 +144,7 @@ def effect_component(effect: Effect | None, component: str) -> Any:
     if component == "frequency":
         return sorted((f.scope, f.count, tuple(sorted(f.shared_with))) for f in effect.frequencies)
     if component == "events":
-        return sorted({(str(e.event), e.subject.ref) for e in effect.events})
+        return sorted({(str(e.event), e.subject.ref) for e in effect_events(effect)})
     if component == "actions":
         return sorted(
             Counter(

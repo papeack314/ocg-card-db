@@ -112,7 +112,13 @@ class EventType(StrEnum):
     EFFECT_RESOLVING = "effect_resolving"
     ATTACK_DECLARED = "attack_declared"
     BATTLE_DAMAGE = "battle_damage"
+    DAMAGE_STEP_START = "damage_step_start"
+    BEFORE_DAMAGE_CALCULATION = "before_damage_calculation"
+    DAMAGE_CALCULATION = "damage_calculation"
+    AFTER_DAMAGE_CALCULATION = "after_damage_calculation"
     DAMAGE_STEP_END = "damage_step_end"
+    BATTLE_PHASE_END = "battle_phase_end"
+    SUMMONING = "summoning"
     PHASE = "phase"
 
 
@@ -240,7 +246,13 @@ EVENT_LABELS: Mapping[EventType, str] = {
     EventType.EFFECT_RESOLVING: "効果の処理時",
     EventType.ATTACK_DECLARED: "攻撃宣言した",
     EventType.BATTLE_DAMAGE: "戦闘ダメージを与えた・受けた",
+    EventType.DAMAGE_STEP_START: "ダメージステップ開始時",
+    EventType.BEFORE_DAMAGE_CALCULATION: "ダメージ計算前",
+    EventType.DAMAGE_CALCULATION: "ダメージ計算時",
+    EventType.AFTER_DAMAGE_CALCULATION: "ダメージ計算後",
     EventType.DAMAGE_STEP_END: "ダメージステップ終了時",
+    EventType.BATTLE_PHASE_END: "バトルフェイズ終了時",
+    EventType.SUMMONING: "召喚・特殊召喚する際",
     EventType.PHASE: "フェイズになった",
 }
 

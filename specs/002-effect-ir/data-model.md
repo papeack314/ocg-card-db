@@ -264,13 +264,32 @@ phase                   (params.phase: standby / main / battle / end)
 (`iter_effects` が入れ子の効果も順に返す)。《鎖龍蛇－スカルデット》《幻獄神メディクリウス》
 《レイズ・ムーンの天 シエロ－ノーモアベット》の ① がこの形になる。
 
-### 1.16 前文の規則
+### 1.16 全件抽出で見つかった不足への追加 (IR v2)
+
+| 項目 | 内容 | 例 |
+|---|---|---|
+| イベント | `damage_step_start` / `before_damage_calculation` / `damage_calculation` / `after_damage_calculation` / `battle_phase_end`、`summoning` (召喚・特殊召喚する際) | 《クリスタルウィング・シンクロ・ドラゴン》《拮抗勝負》《コズミック・ブレイザー・ドラゴン》 |
+| `Choice.events` / `restrictions` / `lingering` | ●ごとのきっかけ・制約・一定期間の効果 | コズミック・ブレイザー、《レイズ・ムーンの朔 スクイーズ》 |
+| `Action.condition` | 処理時に確かめる、その処理だけの条件 (「〜場合、さらに」) | 《聖王の粉砕》《霆王の閃光》 |
+| `Condition.than` / `offset` / `compare` / `negate` | 2つの数の比較、否定の条件。`Quantity.of = excess` でその差 | 《マルチャミー・プルリア》 |
+| `Subject.spot`、`Action.to_spot`、`Modifier.to_spot` | このカードの縦列・リンク先 | 《無限泡影》《トロイメア・ゴブリン》 |
+| `Subject.ref = handled_by_this` | このカードの効果で特殊召喚・装備したカード | 《ヒステリック・パーティー》 |
+| `Action.position` / `deck_position`、`Procedure.position` / `to_field` | 表示形式、デッキの上・下、リリースしたモンスターのコントローラーの場 | 《アマゾネス訓練生》《ラーの翼神竜－球体形》 |
+| `Effect.mandatory` / `activator` | 強制効果か、発動するプレイヤー | 《ハーピィズペット幻竜》《ハーピィの狩場》 |
+| 回数・期間 | `per_phase` / `per_attack`、`Timing.phase_moment`、`Restriction.duration = turns` (`turns`, `turns_of`)、Protection の `next_turn_end` | 《誘惑の鏡壁》《械刀婪魔皇断》《ハーピィ・レディ３》 |
+| 数 | `total_atk` / `total_original_atk` / `total_level`、`operation = multiply` | 《赤き竜 ケッツァーコアトル》 |
+| 期限・後で行う処理 | `Action.until` (`turn_end` 「ターン終了時まで」、`end_phase`、`next_turn_end_phase` など。コントロールの一時的な移動にも使う)、`Action.at` (「このターンのエンドフェイズに〜する」)、`Procedure.control_until` | 《心変わり》《エフェクト・ヴェーラー》《PSYフレームギア・γ》《ラーの翼神竜－球体形》 |
+| 処理の細部 | `to_controller` (移動先の持ち主)、`random`、`ignore_summon_conditions`、`position: face_down`、召喚する処理の素材 `material_from` / `material_includes` | 《The Fallen ＆ The Virtuous》《マルチャミー・プルリア》《幻魔の扉》《拮抗勝負》《I：Pマスカレーナ》 |
+| `Choice.costs` | ●ごとのコスト | 《The Fallen ＆ The Virtuous》 |
+| その他 | 制約の `direct_attack` / `add_to_hand_except_draw` / `select`、置き換えの `destroyed_by_effect` / `cost`、`Lingering.modifiers`、状態 `set_before_setters_next_turn` / `activated_from_set` | 《S：Pリトルナイト》《魔封じの芳香》《絶境なる獄神域－ヴィライア》 |
+
+### 1.17 前文の規則
 
 ①より前にある規則の行のうち、召喚条件・回数制限・別名以外のもの (「このカードは融合・X・L召喚の素材にできない」、
 「表側表示で1枚しか存在できない」) は、ラベル `"0"`・種類 `rule` の効果に制約・ルールの変更として持たせる。
 処理やきっかけを持たない場合に限り、自動検証は前処理の効果の区切りにない `"0"` を許す。
 
-### 1.17 Unsupported
+### 1.18 Unsupported
 
 `span` と `note` (なぜ表現できなかったか)。1件でもあれば要レビューとする (R9)。
 

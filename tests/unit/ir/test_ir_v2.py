@@ -1,0 +1,313 @@
+"""IR v2: several frequency limits, granted effects, modifiers, quantities (fictional cards)."""
+
+from typing import Any
+
+from ocg_card_db.ir.evaluate import Comparison, compare, effect_component
+from ocg_card_db.ir.model import CardEffectIR, iter_effects, json_schema
+from ocg_card_db.ir.query import IRIndex, PartRef, RoleQuery
+from ocg_card_db.ir.repository import InMemoryIRRepository, project
+from tests.unit.ir.scenario import monster
+
+LINKED = {"op": "state", "value": "linked"}
+
+# Shapes of 《ファイアウォール・ドラゴン》①, 《幻獄神メディクリウス》①, 《四花繚乱の霊使い》①,
+# 《アマゾネス女帝》, 《冥王結界波》 and 《世海龍ジーランティス》 on fictional cards.
+IRS: dict[int, dict[str, Any]] = {
+    101: {
+        "summon": {"normal_summonable": False, "materials": {"method": "link", "min": 2}},
+        "effects": [
+            {
+                "label": "1",
+                "kind": "quick",
+                "frequencies": [{"scope": "name_per_turn"}, {"scope": "while_face_up_once"}],
+                "timing": {"turn": "either"},
+                "actions": [
+                    {
+                        "verb": "return_to_hand",
+                        "from_zones": ["field", "gy"],
+                        "controller": "either",
+                        "targets": True,
+                        "count": {"min": 1, "max": None},
+                        "per": {"of": "co_linked_monsters"},
+                    }
+                ],
+            }
+        ],
+    },
+    102: {
+        "summon": {"normal_summonable": False, "materials": {"method": "link", "min": 2}},
+        "effects": [
+            {
+                "label": "1",
+                "kind": "continuous",
+                "grants": [
+                    {
+                        "condition": {
+                            "kind": "quantity",
+                            "quantity": {"of": "linked_monsters"},
+                            "count": {"min": 1, "max": None},
+                        },
+                        "effects": [
+                            {
+                                "label": "1.1",
+                                "kind": "ignition",
+                                "frequencies": [{"scope": "card_per_turn"}],
+                                "actions": [
+                                    {"verb": "negate_effect", "controller": "opponent"},
+                                    {
+                                        "verb": "change_atk_def",
+                                        "controller": "opponent",
+                                        "operation": "halve",
+                                    },
+                                ],
+                            }
+                        ],
+                    },
+                    {
+                        "condition": {
+                            "kind": "quantity",
+                            "quantity": {"of": "linked_monsters"},
+                            "count": {"min": 3, "max": 3},
+                        },
+                        "effects": [
+                            {
+                                "label": "1.3",
+                                "kind": "quick",
+                                "timing": {"turn": "opponent"},
+                                "actions": [
+                                    {
+                                        "verb": "banish",
+                                        "from_zones": ["field"],
+                                        "controller": "either",
+                                    }
+                                ],
+                            }
+                        ],
+                    },
+                ],
+            }
+        ],
+    },
+    103: {
+        "summon": {"normal_summonable": False, "materials": {"method": "link", "min": 2}},
+        "effects": [
+            {
+                "label": "1",
+                "kind": "continuous",
+                "actions": [
+                    {
+                        "verb": "change_atk_def",
+                        "object": {"ref": "self"},
+                        "amount": 300,
+                        "operation": "increase",
+                        "per": {
+                            "of": "distinct_attributes",
+                            "subject": {"ref": "cards", "zones": ["monster_zone"]},
+                        },
+                    }
+                ],
+                "modifiers": [{"kind": "piercing", "subject": {"ref": "cards", "filter": LINKED}}],
+            }
+        ],
+    },
+    104: {
+        "effects": [
+            {
+                "label": "0",
+                "kind": "ignition",
+                "modifiers": [
+                    {
+                        "kind": "damage_zero",
+                        "damage_to": "opponent",
+                        "damage_type": "any",
+                        "duration": "this_turn",
+                    }
+                ],
+            }
+        ]
+    },
+    105: {
+        "summon": {"normal_summonable": False, "materials": {"method": "link", "min": 2}},
+        "effects": [
+            {
+                "label": "0",
+                "kind": "rule",
+                "modifiers": [{"kind": "unique_on_field", "count": 1}],
+                "restrictions": [
+                    {
+                        "who": "both",
+                        "kind": "cannot",
+                        "action": "use_as_material",
+                        "subject": {"ref": "self"},
+                        "material_for": ["fusion", "xyz"],
+                        "duration": "permanent",
+                    }
+                ],
+            }
+        ],
+    },
+}
+
+CARDS = [
+    monster(101, "架空防壁竜", {"効果", "リンク"}, "光属性", "サイバース族", link=4),
+    monster(102, "架空獄神", {"効果", "リンク"}, "光属性", "天使族", link=4),
+    monster(103, "架空霊使い", {"効果", "リンク"}, "光属性", "魔法使い族", link=3),
+    monster(104, "架空結界", {"効果"}, "闇属性", "悪魔族", level=4),
+    monster(105, "架空海龍", {"効果", "リンク"}, "水属性", "海竜族", link=4),
+]
+
+
+def ir(cid: int) -> CardEffectIR:
+    return CardEffectIR.model_validate({"cid": cid, "source_hash": "h" * 64, **IRS[cid]})
+
+
+def index() -> IRIndex:
+    repo = InMemoryIRRepository(CARDS)
+    for cid in IRS:
+        repo.save_ir(ir(cid), status="extracted", extractor_version="v", model="m")
+    return IRIndex.load(repo)
+
+
+def hits(effect: dict[str, Any]) -> list[tuple[str, str | None]]:
+    found = index().search(RoleQuery.model_validate({"effect": effect}))
+    return sorted((h.card_name, h.effect_label) for h in found)
+
+
+def test_round_trip_keeps_new_parts() -> None:
+    for cid in IRS:
+        doc = ir(cid)
+        assert CardEffectIR.model_validate(doc.dump()) == doc
+
+
+def test_both_frequency_limits_are_kept_and_searchable() -> None:
+    effect = ir(101).effects[0]
+    assert [f.scope for f in effect.frequencies] == ["name_per_turn", "while_face_up_once"]
+    assert hits({"frequency": "while_face_up_once"}) == [("架空防壁竜", "1")]
+    assert hits({"frequency": "name_per_turn"}) == [("架空防壁竜", "1")]
+
+
+def test_granted_effects_are_searched_and_projected() -> None:
+    assert [e.label for e in iter_effects(ir(102).effects)] == ["1", "1.1", "1.3"]
+    assert hits({"action": {"verb": "banish"}}) == [("架空獄神", "1.3")]
+    labels = [row[1] for row in project(ir(102)).effects]
+    assert labels == ["1", "1.1", "1.3"]
+
+
+def test_modifiers_are_searchable() -> None:
+    assert hits({"modifier": {"kind": "piercing"}}) == [("架空霊使い", "1")]
+    assert hits({"modifier": {"kind": "damage_zero", "damage_to": "opponent"}}) == [
+        ("架空結界", "0")
+    ]
+    assert hits({"modifier": {"kind": "unique_on_field"}}) == [("架空海龍", "0")]
+
+
+def test_frequency_component_compares_every_limit() -> None:
+    gold = ir(101)
+    got = gold.model_copy(deep=True)
+    got.effects[0].frequencies = got.effects[0].frequencies[:1]
+    assert effect_component(gold.effects[0], "frequency") != effect_component(
+        got.effects[0], "frequency"
+    )
+    comp = Comparison()
+    compare(gold, got, "架空防壁竜", comp)
+    assert comp.metrics()["frequency"] == 0.0
+
+
+def test_granted_effects_are_compared() -> None:
+    gold = ir(102)
+    got = gold.model_copy(deep=True)
+    got.effects[0].grants.pop()
+    comp = Comparison()
+    compare(gold, got, "架空獄神", comp)
+    assert comp.metrics()["effects"] == 0.0
+
+
+def test_schema_has_new_parts() -> None:
+    defs = json_schema()["$defs"]
+    assert {"Grant", "Modifier", "Quantity"} <= set(defs)
+    assert "frequencies" in defs["Effect"]["properties"]
+    assert "frequency" not in defs["Effect"]["properties"]
+
+
+HAND_TRAP = {
+    "effects": [
+        {
+            "label": "1",
+            "kind": "quick",
+            "zones": ["hand"],
+            "events": [
+                {
+                    "event": "effect_activated",
+                    "subject": {
+                        "ref": "triggering_effect",
+                        "includes_any": [
+                            {"verb": "add_to_hand", "from_zones": ["deck"]},
+                            {"verb": "special_summon", "from_zones": ["deck"]},
+                        ],
+                    },
+                }
+            ],
+            "actions": [{"verb": "negate_effect", "object": {"ref": "triggering_effect"}}],
+        }
+    ]
+}
+RESOLVING = {
+    "effects": [
+        {
+            "label": "1",
+            "kind": "continuous",
+            "events": [
+                {
+                    "event": "effect_resolving",
+                    "subject": {
+                        "ref": "triggering_effect",
+                        "controller": "opponent",
+                        "includes_any": [{"verb": "add_to_hand", "from_zones": ["deck"]}],
+                    },
+                }
+            ],
+            "actions": [
+                {
+                    "verb": "change_effect",
+                    "object": {"ref": "triggering_effect"},
+                    "optional": True,
+                    "replaced_with": [{"verb": "draw", "amount": 1}],
+                }
+            ],
+        }
+    ]
+}
+SEARCHER = {
+    "effects": [
+        {
+            "label": "1",
+            "kind": "ignition",
+            "actions": [{"verb": "add_to_hand", "from_zones": ["deck"]}],
+        },
+        {
+            "label": "2",
+            "kind": "ignition",
+            "actions": [{"verb": "add_to_hand", "from_zones": ["gy"]}],
+        },
+    ]
+}
+
+
+def responder_index() -> IRIndex:
+    cards = [
+        monster(201, "架空うらら", {"効果", "チューナー"}, "炎属性", "アンデット族", level=3),
+        monster(202, "架空の天", {"効果", "エクシーズ"}, "光属性", "天使族", rank=7),
+        monster(203, "架空サーチャー", {"効果"}, "地属性", "戦士族", level=4),
+    ]
+    repo = InMemoryIRRepository(cards)
+    for cid, data in ((201, HAND_TRAP), (202, RESOLVING), (203, SEARCHER)):
+        doc = CardEffectIR.model_validate({"cid": cid, "source_hash": "h" * 64, **data})
+        repo.save_ir(doc, status="extracted", extractor_version="v", model="m")
+    return IRIndex.load(repo)
+
+
+def test_responders_match_what_the_effect_contains() -> None:
+    idx = responder_index()
+    deck_search = idx.responders_to(PartRef(203, "1", "effect"))
+    assert sorted(h.card_name for h in deck_search) == ["架空うらら", "架空の天"]
+    assert idx.responders_to(PartRef(203, "2", "effect")) == []

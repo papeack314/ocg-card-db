@@ -83,7 +83,8 @@ description: "Task list for 002 Effect IR"
 - [X] T027 [US1] CLI の単体テスト: 引数の解釈、`--dry-run` で抽出器を呼ばないこと、確認で No を選ぶと何もしないこと、終了コード。`tests/unit/ir/test_cli_extract.py`
 - [X] T028 [US1] (人) quickstart 手順3・4 を実行する: 3枚 (死者蘇生、ドラグニティロード－ゲオルギアス、業神－不知火) を実際の `claude -p` で抽出し、ゲオルギアスの効果表現が US1 シナリオ5 を満たすこと、再実行で呼び出しが0回であることを確認する。1回あたりの実測 (所要時間・トークン・換算額) を記録し、見込みを更新する
 - [X] T029 [US1] (人) パイロット集合の全件を抽出し (quickstart 手順5)、要レビューの理由の内訳を確認して、T022 の指示と T007 の前処理を改善する。改善後に `--reextract all-unreviewed` で再抽出する
-- [ ] T029a [US1] (人) IR v2 (回数制限のリスト、付与する効果、ルールの変更、数) で全件を `--reextract all-unreviewed` で再抽出し、`unsupported` の残りを確認する。汎用カードの記述は「表現できない」のまま残さない (research.md の運用者の指摘)
+- [X] T029a [US1] (人) IR v2 (回数制限のリスト、付与する効果、ルールの変更、数) で全件を `--reextract all-unreviewed` で再抽出し、`unsupported` の残りを確認する。汎用カードの記述は「表現できない」のまま残さない (research.md の運用者の指摘)
+  - **2026-11-25 打ち切り**: 全件抽出を2回行ったが、語彙の不足を後追いで見つけて抽出し直す進め方は収束しなかった (research R15)。残りの作業は Phase 9 に置き換える
 
 **Checkpoint**: パイロット集合の効果表現が格納され、状態と件数を確認できる (SC-001, SC-002, SC-004, SC-007, SC-008)
 
@@ -168,7 +169,7 @@ description: "Task list for 002 Effect IR"
 
 - [X] T048 [US5] レビューの書き出し・読み込みを実装する (research R10)。`src/ocg_card_db/ir/review.py`
 - [X] T049 [US5] `ir review export` と `ir review import [--as-gold]` を実装する (書き出し時に元テキストと理由を画面に表示)。`src/ocg_card_db/ir/cli.py`
-- [ ] T050 [US5] (人) 正解データ約200枚を作成する: 評価ケースのカードとテーマの主要カードを優先し、抽出結果を下書きにして修正し、`ir review import --as-gold` で `evals/effect_ir/gold/` に書き出す
+- [ ] T050 [US5] (人) 正解データ約200枚を作成する (2026-11-25: まず T070 の見本30枚を作り、見本で抽出方法を固めてから広げる): 評価ケースのカードとテーマの主要カードを優先し、抽出結果を下書きにして修正し、`ir review import --as-gold` で `evals/effect_ir/gold/` に書き出す
 
 **Checkpoint**: 要レビューのカードを解消でき、正解データがそろう
 
@@ -189,6 +190,38 @@ description: "Task list for 002 Effect IR"
 
 ---
 
+## Phase 9: 全カードに実行できるプロセス (方針の転換 2026-11-25)
+
+**Purpose**: 全カード (14,408枚) に実行できる抽出のプロセスを組み立て、パイロット集合で検証する (spec FR-050〜FR-057、SC-009〜SC-013、research R15、plan「方針の転換」)
+
+**Independent Test**: 全カードの棚卸しがモデルを呼ばずに終わり、型ごとの出現枚数と当たらない文が出る。語彙の型を1つ変えると、その型を含むカードだけが再抽出の対象になる。上限額を指定した抽出が、中断からの再開を含めて確認なしに進み、回ごとの実績が報告される
+
+### Tests for Phase 9
+
+- [ ] T060 [P] 棚卸しのテスト (架空の短い文): 効果の区切りから文への分割、目録の型の付与 (1つの文に複数の型)、どの型にも当たらない文の頻度順の集計、出力ファイルにカードテキストの文章を含めないこと。`tests/unit/ir/test_inventory.py`
+- [ ] T061 [P] 影響範囲の再抽出のテスト (偽の抽出器とインメモリのリポジトリ): `--reextract patterns --pattern X` の対象が型 X を含むカードだけであること、確認済みのカードは対象にしないこと (SC-012)。`tests/unit/ir/test_pipeline.py`
+- [ ] T062 [P] 上限額での実行のテスト: 上限額に達する前に止まること、利用枠の上限で止まった後に待って再開すること、回ごとの実績と累計の集計、全カードの見込みの計算。`tests/unit/ir/test_pipeline.py`、`tests/unit/ir/test_cli_extract.py`
+- [ ] T063 [P] 受け皿のテスト: `annotations` だけのカードが要レビューにならないこと、網羅率に数えること、検索・照合で判定不能として扱うこと。`tests/unit/ir/test_validate.py`、`tests/unit/ir/test_query_search.py`
+
+### Implementation for Phase 9
+
+- [ ] T064 目録の初版を作る: これまでの未対応の記述と処理のメモ書き (約220件) と、語彙の各項目から、表現の型 (名前、正規表現、対応する効果表現の要素) を起こす。カードテキストの文章は含めない。`src/ocg_card_db/ir/catalog.yaml`
+- [ ] T065 棚卸しを実装し、`ir inventory` (型ごとの出現枚数、どの型にも当たらない文の頻度順の一覧。一覧はリポジトリの外に書き出す) を加える (FR-050)。`src/ocg_card_db/ir/inventory.py`、`src/ocg_card_db/ir/cli.py`
+- [ ] T066 (人) 全カードの棚卸しを実行し、当たらない文を頻度順に見て目録を補う。当たらない文が5%以下になるまで繰り返す (SC-013。モデルは呼ばない)
+- [ ] T067 (人) 語彙を固定する: 型ごとに「項目で持つ」か「タグで持つ」かを決める (FR-051、FR-052a。基準は plan「語彙の固定の基準」、候補は research R15「受け皿の形と線引き」)。これまでに追加した項目も見直し、使われないものは受け皿に移して指示とスキーマを短くする。IR の版を上げ、data-model.md と指示を更新する。`src/ocg_card_db/ir/model.py`、`src/ocg_card_db/ir/prompts/extract.md`
+- [ ] T068 受け皿 `Effect.annotations` を実装する: 効果ごとの型付きのタグ (目録の型の名前と元テキストの範囲)。目録にない型は未対応の記述にする。検証では要レビューの理由にせず、網羅率に数える。検索・照合では判定不能な部分のある効果として示す (FR-052)。`src/ocg_card_db/ir/model.py`、`validate.py`、`query.py`
+- [ ] T069 カードごとの型を `ir_card_patterns` に記録し、`ir extract --reextract patterns --pattern ...` を加える (FR-053)。`src/ocg_card_db/ir/schema.sql`、`repository.py`、`pipeline.py`、`cli.py`
+- [ ] T070 `ir extract --budget <換算額>` を加える: 上限の範囲で分割して実行し、利用枠の上限では待って自動で再開する。回ごとの処理枚数・成功・要レビュー・失敗・換算額と累計を表示し、記録する。`--dry-run` で全カードの見込みも示す (FR-055〜FR-057)。`src/ocg_card_db/ir/pipeline.py`、`cli.py`、`repository.py`
+- [ ] T071 (人) 正解データの見本を作る: 型の偏りを考えて汎用カード中心に30枚程度を選び、抽出結果を下書きに修正して `ir review import --as-gold` で保存する (FR-054)
+- [ ] T072 (人) 見本で抽出方法を比べる: 指示の版、モデル (例: 既定のモデルと、より安いモデル) ごとの一致率と換算額を記録する (SC-011)
+- [ ] T073 (人) パイロット集合を上限額を指定して抽出し、完了の条件 (SC-005、SC-009〜SC-013) を確認する。満たさない構成要素は、語彙ではなく指示か見本を直す (語彙を変える場合は T069 の影響範囲の再抽出を使う)
+- [ ] T074 (人) 全カードの見込み (FR-057) を添えて、全カードの抽出を運用者に諮る
+- [ ] T075 品質ゲートを実行する: `uv run ruff format`、`uv run ruff check`、`uv run mypy`、`uv run pytest` (憲章 II)
+
+**Checkpoint**: 全カードに実行できるプロセスがそろい、パイロット集合で完了の条件を満たす
+
+---
+
 ## Dependencies & Execution Order
 
 ### Phase Dependencies
@@ -201,10 +234,13 @@ description: "Task list for 002 Effect IR"
 - **US4 (Phase 6)**: US3 の T039・T040 (述語木と索引) の後
 - **US5 (Phase 7)**: Foundational の後。実際のレビューには US1 の抽出結果が必要
 - **Polish (Phase 8)**: T051〜T053 は US2・US3・US4 の後。T054 は T050 の後
+- **Phase 9 (方針の転換)**: T060〜T063 のテストを先に書く。T064 → T065 → T066 → T067 (棚卸しから語彙の固定まで、モデルを呼ばない)。T068〜T070 は T067 と並行できる。T071・T072 は T067〜T070 の後。T073 は T071・T072 の後、T074 は T073 の後
 
 ### 人の作業を含むタスクの順序
 
 T021 (汎用カードの確定) → T028 (3枚で実測) → T029 (全件抽出と改善) → T050 (正解データ) → T054 (受け入れ確認)
+
+2026-11-25 以降: T066 (棚卸しの確認) → T067 (語彙の固定) → T071 (見本30枚) → T072 (抽出方法の比較) → T073 (パイロットの抽出と完了の条件) → T074 (全カードの判断)
 
 ### Within Each User Story
 

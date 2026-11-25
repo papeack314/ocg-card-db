@@ -351,7 +351,7 @@ failed ──再抽出──→ extracted / needs_review / failed
 `Effect.activator` / `choice_mode`、制約の `declare` / `select`、`EventSpec.excluding`、トークンの `atk` / `defense`。
 対象の条件の「元々の」は `FStat.original` で持つ。
 
-以下の表のうち、`ir_card_patterns` と `ir_extraction_runs` は予定。
+以下の表はすべて実装済み (`ir_card_patterns` は `ir inventory --save` で、`ir_extraction_runs` は `ir extract --budget` で書き込む)。
 
 全カードに実行できるプロセスのために、次を加える (research R15、plan「方針の転換」、tasks Phase 9)。
 

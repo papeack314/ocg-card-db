@@ -141,3 +141,23 @@ CREATE TABLE IF NOT EXISTS ir_extraction_calls (
         'success', 'schema_error', 'cid_mismatch', 'rate_limited', 'overloaded', 'error'))
 );
 CREATE INDEX IF NOT EXISTS ir_extraction_calls_model_idx ON ir_extraction_calls (model, started_at);
+
+-- Phase 9 (research R15): expression types per card, for re-extracting only affected cards.
+CREATE TABLE IF NOT EXISTS ir_card_patterns (
+    cid             integer NOT NULL REFERENCES cards (cid) ON DELETE CASCADE,
+    pattern         text NOT NULL,
+    count           integer NOT NULL,
+    catalog_version smallint NOT NULL,
+    PRIMARY KEY (cid, pattern)
+);
+CREATE INDEX IF NOT EXISTS ir_card_patterns_pattern_idx ON ir_card_patterns (pattern);
+
+-- Phase 9: budgeted extraction runs and their rounds.
+CREATE TABLE IF NOT EXISTS ir_extraction_runs (
+    run_id      text PRIMARY KEY,
+    started_at  timestamptz NOT NULL DEFAULT now(),
+    finished_at timestamptz,
+    budget      numeric(10, 2),
+    stop_reason text,
+    rounds      jsonb NOT NULL DEFAULT '[]'::jsonb
+);

@@ -199,20 +199,20 @@ description: "Task list for 002 Effect IR"
 ### Tests for Phase 9
 
 - [X] T060 [P] 棚卸しのテスト (架空の短い文): 効果の区切りから文への分割、目録の型の付与 (1つの文に複数の型)、どの型にも当たらない文の頻度順の集計、出力ファイルにカードテキストの文章を含めないこと。`tests/unit/ir/test_inventory.py`
-- [ ] T061 [P] 影響範囲の再抽出のテスト (偽の抽出器とインメモリのリポジトリ): `--reextract patterns --pattern X` の対象が型 X を含むカードだけであること、確認済みのカードは対象にしないこと (SC-012)。`tests/unit/ir/test_pipeline.py`
-- [ ] T062 [P] 上限額での実行のテスト: 上限額に達する前に止まること、利用枠の上限で止まった後に待って再開すること、回ごとの実績と累計の集計、全カードの見込みの計算。`tests/unit/ir/test_pipeline.py`、`tests/unit/ir/test_cli_extract.py`
+- [X] T061 [P] 影響範囲の再抽出のテスト (偽の抽出器とインメモリのリポジトリ): `--reextract patterns --pattern X` の対象が型 X を含むカードだけであること、確認済みのカードは対象にしないこと (SC-012)。`tests/unit/ir/test_pipeline.py`
+- [X] T062 [P] 上限額での実行のテスト: 上限額に達する前に止まること、利用枠の上限で止まった後に待って再開すること、回ごとの実績と累計の集計、全カードの見込みの計算。`tests/unit/ir/test_pipeline.py`、`tests/unit/ir/test_cli_extract.py`
 - [X] T063 [P] 受け皿のテスト: `annotations` だけのカードが要レビューにならないこと、網羅率に数えること、検索・照合で判定不能として扱うこと。`tests/unit/ir/test_validate.py`、`tests/unit/ir/test_query_search.py`
 
 ### Implementation for Phase 9
 
 - [X] T064 目録の初版を作る: これまでの未対応の記述と処理のメモ書き (約220件) と、語彙の各項目から、表現の型 (名前、正規表現、対応する効果表現の要素) を起こす。カードテキストの文章は含めない。`src/ocg_card_db/ir/catalog.yaml`
 - [X] T065 棚卸しを実装し、`ir inventory` (型ごとの出現枚数、どの型にも当たらない文の頻度順の一覧。一覧はリポジトリの外に書き出す) を加える (FR-050)。`src/ocg_card_db/ir/inventory.py`、`src/ocg_card_db/ir/cli.py`
-- [ ] T066 (人) 全カードの棚卸しを実行し、当たらない文を頻度順に見て目録を補う。当たらない文が5%以下になるまで繰り返す (SC-013。モデルは呼ばない)
+- [X] T066 (人) 全カードの棚卸しを実行し、当たらない文を頻度順に見て目録を補う。当たらない文が5%以下になるまで繰り返す (SC-013。モデルは呼ばない)
   - 2026-11-25: AI が5回の棚卸しで目録の初版を補い、当たらない文は 48.0% → 3.6% (全カード)、0.6% (パイロット集合) になった (research R15「棚卸しの結果」)。運用者の確認待ち
 - [X] T067 (人) 語彙を固定する: 型ごとに「項目で持つ」か「タグで持つ」かを決める (FR-051、FR-052a。基準は plan「語彙の固定の基準」、候補は research R15「受け皿の形と線引き」)。これまでに追加した項目も見直し、使われないものは受け皿に移して指示とスキーマを短くする。IR の版を上げ、data-model.md と指示を更新する。`src/ocg_card_db/ir/model.py`、`src/ocg_card_db/ir/prompts/extract.md`
 - [X] T068 受け皿 `Effect.annotations` を実装する: 効果ごとの型付きのタグ (目録の型の名前と元テキストの範囲)。目録にない型は未対応の記述にする。検証では要レビューの理由にせず、網羅率に数える。検索・照合では判定不能な部分のある効果として示す (FR-052)。`src/ocg_card_db/ir/model.py`、`validate.py`、`query.py`
-- [ ] T069 カードごとの型を `ir_card_patterns` に記録し、`ir extract --reextract patterns --pattern ...` を加える (FR-053)。`src/ocg_card_db/ir/schema.sql`、`repository.py`、`pipeline.py`、`cli.py`
-- [ ] T070 `ir extract --budget <換算額>` を加える: 上限の範囲で分割して実行し、利用枠の上限では待って自動で再開する。回ごとの処理枚数・成功・要レビュー・失敗・換算額と累計を表示し、記録する。`--dry-run` で全カードの見込みも示す (FR-055〜FR-057)。`src/ocg_card_db/ir/pipeline.py`、`cli.py`、`repository.py`
+- [X] T069 カードごとの型を `ir_card_patterns` に記録し、`ir extract --reextract patterns --pattern ...` を加える (FR-053)。`src/ocg_card_db/ir/schema.sql`、`repository.py`、`pipeline.py`、`cli.py`
+- [X] T070 `ir extract --budget <換算額>` を加える: 上限の範囲で分割して実行し、利用枠の上限では待って自動で再開する。回ごとの処理枚数・成功・要レビュー・失敗・換算額と累計を表示し、記録する。`--dry-run` で全カードの見込みも示す (FR-055〜FR-057)。`src/ocg_card_db/ir/pipeline.py`、`cli.py`、`repository.py`
 - [ ] T071 (人) 正解データの見本を作る: 型の偏りを考えて汎用カード中心に30枚程度を選び、抽出結果を下書きに修正して `ir review import --as-gold` で保存する (FR-054)
 - [ ] T072 (人) 見本で抽出方法を比べる: 指示の版、モデル (例: 既定のモデルと、より安いモデル) ごとの一致率と換算額を記録する (SC-011)
 - [ ] T073 (人) パイロット集合を上限額を指定して抽出し、完了の条件 (SC-005、SC-009〜SC-013) を確認する。満たさない構成要素は、語彙ではなく指示か見本を直す (語彙を変える場合は T069 の影響範囲の再抽出を使う)

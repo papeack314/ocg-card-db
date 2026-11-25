@@ -49,10 +49,27 @@ def add_ir_parser(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     ex.add_argument("--concurrency", type=_positive_int, default=2, help="同時に実行する呼び出し数")
     ex.add_argument(
         "--reextract",
-        choices=("changed", "all-unreviewed"),
+        choices=("changed", "all-unreviewed", "patterns"),
         default="changed",
-        help="再抽出の対象 (既定 changed)",
+        help="再抽出の対象 (既定 changed。patterns は --pattern の型を含むカードだけ)",
     )
+    ex.add_argument(
+        "--pattern",
+        action="append",
+        default=[],
+        help="--reextract patterns の型の名前 (目録の name。複数指定可。先に ir inventory --save)",
+    )
+    ex.add_argument(
+        "--budget",
+        type=float,
+        default=None,
+        help="利用枠の換算額の上限 (指定すると確認なしで、回に分けて自律的に実行する)",
+    )
+    ex.add_argument("--round-calls", type=_positive_int, default=10, help="1回あたりの呼び出し数")
+    ex.add_argument(
+        "--wait-minutes", type=float, default=30.0, help="利用枠の上限で止まったときに待つ分数"
+    )
+    ex.add_argument("--max-waits", type=int, default=16, help="待って再開する回数の上限")
     ex.add_argument("--yes", action="store_true", help="実行前の確認を省略する")
     ex.add_argument("--dry-run", action="store_true", help="対象と見込みだけを表示する")
     ex.add_argument("--no-progress", action="store_true", help="進捗バーを表示しない")
@@ -118,6 +135,11 @@ def add_ir_parser(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
         help="書き出し先 (カードテキストを含むので、リポジトリの外を指定する)",
     )
     inv.add_argument("--top", type=_positive_int, default=500, help="言い回しの一覧の件数")
+    inv.add_argument(
+        "--save",
+        action="store_true",
+        help="カードごとの型を DB に記録する (影響範囲の再抽出に使う。全カードのときだけ)",
+    )
 
 
 def connect(database_url: str) -> tuple[psycopg.Connection[tuple[object, ...]], IRRepository]:

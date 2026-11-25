@@ -3,7 +3,7 @@
 import argparse
 import sys
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from rich.console import Console
@@ -11,8 +11,17 @@ from rich.progress import BarColumn, MofNCompleteColumn, Progress, TextColumn, T
 
 from ocg_card_db.ir.extractor import ClaudeCliExtractor, Extractor
 from ocg_card_db.ir.pilot import PilotError, load_pilot, resolve, resolve_names
-from ocg_card_db.ir.pipeline import Pipeline, RunResult, estimate, known_names, plan
-from ocg_card_db.ir.repository import CardRecord, IRRepository
+from ocg_card_db.ir.pipeline import (
+    Pipeline,
+    Plan,
+    RunResult,
+    estimate,
+    known_names,
+    plan,
+    preprocess_card,
+    run_budgeted,
+)
+from ocg_card_db.ir.repository import CardRecord, IRRepository, RunRound
 
 EXIT_OK = 0
 EXIT_ERROR = 1
@@ -92,22 +101,65 @@ def print_result(result: RunResult) -> None:
         )
 
 
+def _affected(args: argparse.Namespace, repo: IRRepository) -> set[int] | None:
+    """Cards with the expression types of ``--pattern`` (FR-053). Prints problems, None on error."""
+    from ocg_card_db.ir.inventory import Catalog
+
+    if args.reextract != "patterns":
+        if args.pattern:
+            err("エラー: --pattern は --reextract patterns と一緒に指定してください")
+            return None
+        return set()
+    if not args.pattern:
+        err("エラー: --reextract patterns には --pattern (目録の型の名前) が必要です")
+        return None
+    names = {p.name for p in Catalog.load().patterns}
+    unknown = [p for p in args.pattern if p not in names]
+    if unknown:
+        err(f"エラー: 目録にない型の名前です: {', '.join(unknown)}")
+        return None
+    affected = repo.cards_with_patterns(args.pattern)
+    if not affected:
+        err("注意: 該当するカードがありません (ir inventory --save を実行済みか確認してください)")
+    return affected
+
+
+def _estimate_line(n: int, args: argparse.Namespace, repo: IRRepository) -> str:
+    est = estimate(n, args.batch_size, args.concurrency, repo.recent_calls(args.model))
+    basis = "実績の平均" if est.measured else "推定 (実績なし)"
+    cost = f"、利用枠の換算 約 ${est.cost_usd_equiv:.2f}" if est.cost_usd_equiv is not None else ""
+    return f"呼び出し {est.calls} 回・{_minutes(est.seconds)}{cost} [{basis}]"
+
+
 def run_extract(args: argparse.Namespace, repo: IRRepository) -> int:
     all_cards = repo.load_cards()
     cards = select_cards(args, all_cards)
     if cards is None:
         return EXIT_USAGE
-    work = plan(cards, repo.stored([c.cid for c in cards]), mode=args.reextract)
-    est = estimate(len(work.llm), args.batch_size, args.concurrency, repo.recent_calls(args.model))
-    basis = "実績の平均" if est.measured else "推定 (実績なし)"
-    cost = f"、利用枠の換算 約 ${est.cost_usd_equiv:.2f}" if est.cost_usd_equiv is not None else ""
+    affected = _affected(args, repo)
+    if affected is None:
+        return EXIT_USAGE
+
+    def replan() -> Plan:
+        return plan(
+            cards, repo.stored([c.cid for c in cards]), mode=args.reextract, affected=affected
+        )
+
+    work = replan()
     print(
         f"対象: {work.total} 枚 (抽出 {len(work.llm)} 枚 / 効果なしのため規則のみ"
         f" {len(work.rules_only)} 枚 / 変更なし {len(work.unchanged)} 枚)、"
-        f"見込み: 呼び出し {est.calls} 回・{_minutes(est.seconds)}{cost} [{basis}]"
+        f"見込み: {_estimate_line(len(work.llm), args, repo)}"
     )
     if args.dry_run:
+        with_effects = sum(1 for c in all_cards if preprocess_card(c).has_effects)
+        print(
+            f"参考: 全カード {len(all_cards)} 枚 (効果のあるカード {with_effects} 枚) を抽出する"
+            f"見込み: {_estimate_line(with_effects, args, repo)}"
+        )
         return EXIT_OK
+    if args.budget is not None:
+        return _run_with_budget(args, repo, all_cards, replan)
     if work.llm and not args.yes and not _confirm("続行しますか? [y/N] "):
         print("中止しました")
         return EXIT_OK
@@ -159,8 +211,19 @@ def run_inventory(args: argparse.Namespace, repo: IRRepository) -> int:
         cards: Sequence[CardRecord] = selected
     else:
         cards = all_cards
+    if args.save and (args.pilot_only or args.card):
+        err("エラー: --save は全カードを対象にしたときだけ使えます (他のカードの記録が消えるため)")
+        return EXIT_USAGE
     result = inventory(cards, catalog)
     summary, details = write_report(result, catalog, args.out, top=args.top)
+    if args.save:
+        repo.save_card_patterns(
+            {cid: dict(c) for cid, c in result.card_patterns.items()}, catalog.version
+        )
+        print(
+            f"カードごとの型を記録しました ({len(result.card_patterns)} 枚、"
+            f"目録の版 {catalog.version})"
+        )
     print(
         f"棚卸し: {result.cards} 枚・{result.sentences} 文 (目録の版 {catalog.version})、"
         f"どの型にも当たらない文 {result.unmatched} 文 ({result.unmatched_rate:.1%})"
@@ -184,6 +247,56 @@ def run_inventory(args: argparse.Namespace, repo: IRRepository) -> int:
         print(f"  {f.cards:6d}  {f.fragment}")
     print(f"集計: {summary}\n言い回しの一覧 (カードテキストを含む): {details}")
     return EXIT_OK
+
+
+def _run_with_budget(
+    args: argparse.Namespace,
+    repo: IRRepository,
+    all_cards: Sequence[CardRecord],
+    replan: Callable[[], Plan],
+) -> int:
+    """Run in rounds within ``--budget`` without asking, resuming after usage limits (FR-055)."""
+    recent = [c for c in repo.recent_calls(args.model) if c.outcome == "success"]
+    costs = [c.cost_usd_equiv for c in recent if c.cost_usd_equiv is not None]
+    per_call = sum(costs) / len(costs) if costs else 0.25
+    print(
+        f"上限 ${args.budget:.2f} の範囲で実行します (1回あたり 約 ${per_call:.2f}、"
+        f"{args.round_calls} 回ずつ。利用枠の上限では {args.wait_minutes:g} 分待って再開)"
+    )
+    print("回  処理  成功  要レビュー  失敗  呼び出し  換算額   累計")
+
+    def report(r: RunRound) -> None:
+        note = f"  ({r.note})" if r.note else ""
+        print(
+            f"{r.index:>2}  {r.processed:>4}  {r.extracted:>4}  {r.needs_review:>10}  {r.failed:>4}"
+            f"  {r.calls:>8}  ${r.cost_usd_equiv:>6.2f}  ${r.total_cost_usd_equiv:>6.2f}{note}",
+            flush=True,
+        )
+
+    extractor = make_extractor(args.model, load_examples(repo, args.gold, args.examples))
+    pipeline = Pipeline(repo, extractor, known_names(all_cards))
+    result = run_budgeted(
+        pipeline,
+        replan,
+        budget=args.budget,
+        cost_per_call=per_call,
+        batch_size=args.batch_size,
+        concurrency=args.concurrency,
+        round_calls=args.round_calls,
+        wait_seconds=args.wait_minutes * 60,
+        max_waits=args.max_waits,
+        report=report,
+    )
+    reason = {
+        None: "完了",
+        "budget": "上限額に達したため停止",
+        "waits_exhausted": "待って再開する回数の上限に達したため停止",
+    }.get(result.stop_reason, f"停止 ({result.stop_reason})")
+    print(
+        f"{reason}: 累計 ${result.total_cost:.2f}、残り {result.remaining} 枚"
+        f" (実行 {result.run_id})"
+    )
+    return EXIT_OK if result.stop_reason is None else EXIT_STOPPED
 
 
 def run_status(args: argparse.Namespace, repo: IRRepository) -> int:

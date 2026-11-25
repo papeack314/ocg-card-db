@@ -19,7 +19,9 @@
 
 ```text
 ocg-card-db ir extract [--pilot PATH] [--card NAME ...] [--model NAME] [--batch-size N]
-                       [--concurrency N] [--reextract {changed,all-unreviewed}] [--yes] [--dry-run]
+                       [--concurrency N] [--reextract {changed,all-unreviewed,patterns}]
+                       [--pattern NAME ...] [--budget USD] [--round-calls N] [--wait-minutes M]
+                       [--max-waits N] [--yes] [--dry-run]
 ```
 
 | オプション | 既定 | 説明 |
@@ -29,7 +31,12 @@ ocg-card-db ir extract [--pilot PATH] [--card NAME ...] [--model NAME] [--batch-
 | `--model NAME` | `opus` | `claude -p` に渡すモデル名 |
 | `--batch-size N` | 5 | 1回の呼び出しで処理するカード数 |
 | `--concurrency N` | 2 | 同時に実行する呼び出しの数 |
-| `--reextract` | `changed` | `changed`: 未抽出・テキスト変更・失敗のカードのみ。`all-unreviewed`: 確認済み以外すべて (抽出方法を変えたとき) |
+| `--reextract` | `changed` | `changed`: 未抽出・テキスト変更・失敗のカードのみ。`all-unreviewed`: 確認済み以外すべて (抽出方法を変えたとき)。`patterns`: `--pattern` の型を含むカードだけ (語彙の版を変えたとき。FR-053) |
+| `--pattern NAME` | なし | `--reextract patterns` の型の名前 (目録の `name`、複数指定可)。先に `ir inventory --save` でカードごとの型を記録しておく |
+| `--budget USD` | なし | 利用枠の換算額の上限。指定すると確認なしで、`--round-calls` 回ずつの回に分けて自律的に実行する (FR-055)。各回の前に、直近の実績の平均で残りの上限に収まるかを確かめる |
+| `--round-calls N` | 10 | 1回あたりの呼び出し数 (`--budget` のとき) |
+| `--wait-minutes M` | 30 | 利用枠の上限・過負荷で止まったとき、待ってから残りで再開するまでの分数 (`--budget` のとき) |
+| `--max-waits N` | 16 | 待って再開する回数の上限 (`--budget` のとき) |
 | `--yes` | なし | 実行前の確認を省略する |
 | `--dry-run` | なし | 対象と見込みを表示して終了する (言語モデルを呼ばない) |
 
@@ -42,6 +49,10 @@ ocg-card-db ir extract [--pilot PATH] [--card NAME ...] [--model NAME] [--batch-
 3. 進捗バー (処理済み件数/全体) を表示しながら抽出する (FR-004)。カードごとに結果を即時に格納する (FR-006)。
 4. 利用枠の上限・過負荷を検出したら、新しい呼び出しを止め、実行中の呼び出しの結果を格納してから終了コード4で終わる (FR-008)。
 5. 最後に、成功・要レビュー・失敗・対象外 (変更なしで飛ばした) の件数を表示する。
+6. `--dry-run` では、全カード (効果のあるカード) を抽出する場合の見込みも表示する (FR-057)。
+7. `--budget` のときは、回ごとに処理枚数・成功・要レビュー・失敗・呼び出し数・換算額・累計を1行ずつ表示し、
+   `ir_extraction_runs` に記録する (FR-056)。上限額に達した、または待つ回数の上限に達したら終了コード4で終わり、
+   残りの枚数を表示する。同じコマンドを再実行すると残りから続ける。
 
 **出力例**
 
@@ -51,6 +62,22 @@ ocg-card-db ir extract [--pilot PATH] [--card NAME ...] [--model NAME] [--batch-
 抽出中 ━━━━━━━━━━━━━━━━━━━━ 382/382
 完了: 成功 301 / 要レビュー 68 / 失敗 2 / 変更なし 0 (11 枚は規則のみ)
 ```
+
+## `ir inventory`
+
+言語モデルを呼ばずに、カードテキストを表現の型の目録 (`src/ocg_card_db/ir/catalog.yaml`) に照らして棚卸しする (FR-050)。
+
+```text
+ocg-card-db ir inventory [--catalog PATH] [--pilot-only | --card NAME ...] [--out DIR] [--top N] [--save]
+```
+
+| オプション | 既定 | 説明 |
+|---|---|---|
+| `--catalog PATH` | 同梱の目録 | 表現の型の目録 |
+| `--pilot-only` / `--card` | 全カード | パイロット集合だけ、または指定カードだけを対象にする |
+| `--out DIR` | `~/.cache/ocg-card-db/inventory` | 集計 (`summary.json`、カードテキストを含まない) と当たらない言い回しの一覧 (`fragments.tsv`、カードテキストを含む) の書き出し先。リポジトリの外を指定する |
+| `--top N` | 500 | 言い回しの一覧の件数 |
+| `--save` | なし | カードごとの型を `ir_card_patterns` に記録する (全カードのときだけ。`--reextract patterns` に使う) |
 
 ## `ir status`
 

@@ -109,3 +109,33 @@ def test_stopped_exit_code(
     args = parse("extract", "--card", "架空1", "--yes", "--gold", str(tmp_path))
     assert commands.run_extract(args, repo) == 4  # type: ignore[arg-type]
     assert repo.stored() == {}
+
+
+def test_patterns_mode_needs_known_pattern_names(
+    repo: InMemoryIRRepository, fake: FakeExtractor, capsys: pytest.CaptureFixture[str]
+) -> None:
+    run = commands.run_extract
+    assert run(parse("extract", "--card", "架空1", "--reextract", "patterns"), repo) == 2  # type: ignore[arg-type]
+    assert "--pattern" in capsys.readouterr().err
+    argv = ("extract", "--card", "架空1", "--reextract", "patterns", "--pattern", "nope")
+    assert run(parse(*argv), repo) == 2  # type: ignore[arg-type]
+    assert "nope" in capsys.readouterr().err
+    assert run(parse("extract", "--card", "架空1", "--pattern", "draw"), repo) == 2  # type: ignore[arg-type]
+
+
+def test_budget_runs_without_asking_and_reports_rounds(
+    repo: InMemoryIRRepository,
+    fake: FakeExtractor,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    def never(_prompt: str) -> str:
+        raise AssertionError("must not ask")
+
+    monkeypatch.setattr("builtins.input", never)
+    argv = ("extract", "--card", "架空1", "--card", "架空2", "--budget", "5", "--batch-size", "1")
+    code = commands.run_extract(parse(*argv), repo)  # type: ignore[arg-type]
+    out = capsys.readouterr().out
+    assert code == 0 and fake.calls == 2
+    assert "回  処理" in out and "完了" in out
+    assert len(repo.extraction_runs) == 1

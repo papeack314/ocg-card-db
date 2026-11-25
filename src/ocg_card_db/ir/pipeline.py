@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import time
 import uuid
 from collections.abc import Callable, Iterable, Sequence
 from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
@@ -11,14 +12,14 @@ from typing import Literal
 from ocg_card_db.ir.extractor import BatchItem, Extractor, ExtractResult, load_template
 from ocg_card_db.ir.model import IR_VERSION, json_schema
 from ocg_card_db.ir.preprocess import CardInput, Preprocessed, preprocess
-from ocg_card_db.ir.repository import CallRecord, CardRecord, IRRepository, StoredIR
+from ocg_card_db.ir.repository import CallRecord, CardRecord, IRRepository, RunRound, StoredIR
 from ocg_card_db.ir.validate import KnownNames, finalize, rules_only
 from ocg_card_db.repository import RepositoryError
 
 PREPROCESS_VERSION = "4"
 DEFAULT_SECONDS_PER_CALL = 60.0
 
-ReextractMode = Literal["changed", "all-unreviewed"]
+ReextractMode = Literal["changed", "all-unreviewed", "patterns"]
 
 
 def extractor_version() -> str:
@@ -42,12 +43,19 @@ def to_input(card: CardRecord) -> CardInput:
 
 
 def needs_extraction(
-    card: CardRecord, stored: StoredIR | None, mode: ReextractMode, version: str
+    card: CardRecord,
+    stored: StoredIR | None,
+    mode: ReextractMode,
+    version: str,
+    affected: frozenset[int] = frozenset(),
 ) -> bool:
+    """``patterns``: re-extract the cards whose text has a changed expression type (FR-053)."""
     if stored is None or stored.source_hash != card.content_hash or stored.status == "failed":
         return True
     if stored.status == "reviewed":
         return False
+    if mode == "patterns":
+        return card.cid in affected
     return mode == "all-unreviewed" and stored.extractor_version != version
 
 
@@ -73,13 +81,15 @@ def plan(
     *,
     mode: ReextractMode = "changed",
     version: str | None = None,
+    affected: Iterable[int] = (),
 ) -> Plan:
     version = version or extractor_version()
+    hit = frozenset(affected)
     llm: list[BatchItem] = []
     rules: list[BatchItem] = []
     unchanged: list[int] = []
     for card in cards:
-        if not needs_extraction(card, stored.get(card.cid), mode, version):
+        if not needs_extraction(card, stored.get(card.cid), mode, version, hit):
             unchanged.append(card.cid)
             continue
         item = BatchItem(card, preprocess(to_input(card)))
@@ -119,6 +129,7 @@ class RunResult:
     rules_only: int = 0
     unchanged: int = 0
     calls: int = 0
+    cost_usd_equiv: float = 0.0
     stopped: bool = False
     stop_reason: str | None = None
     failures: list[tuple[int, str]] = field(default_factory=list)
@@ -157,6 +168,7 @@ class Pipeline:
 
     def _store(self, batch: list[BatchItem], res: ExtractResult, result: RunResult) -> None:
         result.calls += 1
+        result.cost_usd_equiv += res.cost_usd_equiv or 0.0
         self.repo.add_call(
             CallRecord(
                 run_id=result.run_id,
@@ -256,6 +268,91 @@ class Pipeline:
                 if result.stopped:
                     pending_batches.clear()
         return result
+
+
+# ---------------------------------------------------------------- budgeted runs (FR-055, FR-056)
+
+STOP_ON_LIMIT = ("rate_limited", "overloaded")
+
+
+@dataclass
+class BudgetedResult:
+    run_id: str
+    rounds: list[RunRound] = field(default_factory=list)
+    total_cost: float = 0.0
+    stop_reason: str | None = None
+    """None when every planned card was handled; budget, waits_exhausted, or an error outcome."""
+    remaining: int = 0
+
+
+def run_budgeted(
+    pipeline: Pipeline,
+    replan: Callable[[], Plan],
+    *,
+    budget: float,
+    cost_per_call: float,
+    batch_size: int = 5,
+    concurrency: int = 2,
+    round_calls: int = 10,
+    wait_seconds: float = 1800.0,
+    max_waits: int = 16,
+    sleep: Callable[[float], None] = time.sleep,
+    report: Callable[[RunRound], None] = lambda _r: None,
+) -> BudgetedResult:
+    """Extract in rounds within ``budget`` (cost equivalent), resuming after usage limits.
+
+    Before each round the remaining budget is checked against ``cost_per_call`` (the average of
+    recent calls); a round is cut short so that its estimate fits. When a round stops on a usage
+    limit or overload, wait ``wait_seconds`` and plan again from what is stored, so finished
+    cards are not extracted twice. Every round is reported and recorded.
+    """
+    run_id = uuid.uuid4().hex[:12]
+    out = BudgetedResult(run_id)
+    waits = 0
+    while True:
+        work = replan()
+        if not (work.llm or work.rules_only):
+            break
+        allowed = int((budget - out.total_cost) // cost_per_call) if cost_per_call > 0 else 10**9
+        calls = min(round_calls, allowed)
+        if calls <= 0 and work.llm:
+            out.stop_reason = "budget"
+            break
+        chunk = Plan(work.llm[: max(calls, 0) * batch_size], work.rules_only, ())
+        result = pipeline.run(chunk, batch_size=batch_size, concurrency=concurrency)
+        out.total_cost += result.cost_usd_equiv
+        handled = result.extracted + result.needs_review + result.failed + result.rules_only
+        rnd = RunRound(
+            len(out.rounds) + 1,
+            handled,
+            result.extracted,
+            result.needs_review,
+            result.failed,
+            result.calls,
+            round(result.cost_usd_equiv, 4),
+            round(out.total_cost, 4),
+            result.stop_reason or "",
+        )
+        out.rounds.append(rnd)
+        report(rnd)
+        pipeline.repo.save_extraction_run(
+            run_id, budget=budget, rounds=out.rounds, stop_reason=None, finished=False
+        )
+        if result.stopped:
+            if result.stop_reason not in STOP_ON_LIMIT:
+                out.stop_reason = result.stop_reason
+                break
+            if waits >= max_waits:
+                out.stop_reason = "waits_exhausted"
+                break
+            waits += 1
+            sleep(wait_seconds)
+    left = replan()
+    out.remaining = len(left.llm) + len(left.rules_only)
+    pipeline.repo.save_extraction_run(
+        run_id, budget=budget, rounds=out.rounds, stop_reason=out.stop_reason, finished=True
+    )
+    return out
 
 
 def known_names(cards: Iterable[CardRecord]) -> KnownNames:

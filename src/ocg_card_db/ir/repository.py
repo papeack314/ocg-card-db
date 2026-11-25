@@ -2,7 +2,7 @@
 
 import json
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from importlib import resources
 from typing import Any, Literal, Protocol
@@ -79,6 +79,21 @@ class EvalRun:
     run_at: datetime | None = None
 
 
+@dataclass(frozen=True, slots=True)
+class RunRound:
+    """One round of a budgeted extraction run (spec FR-056)."""
+
+    index: int
+    processed: int
+    extracted: int
+    needs_review: int
+    failed: int
+    calls: int
+    cost_usd_equiv: float
+    total_cost_usd_equiv: float
+    note: str = ""
+
+
 class ReviewedOverwriteError(RepositoryError):
     """Raised when an extraction would overwrite a reviewed IR of unchanged text."""
 
@@ -118,6 +133,22 @@ class IRRepository(Protocol):
     def save_eval_run(self, run: EvalRun) -> None: ...
 
     def last_eval_run(self) -> EvalRun | None: ...
+
+    def save_card_patterns(self, patterns: dict[int, dict[str, int]], catalog_version: int) -> None:
+        """Replace the expression types recorded per card (FR-053)."""
+        ...
+
+    def cards_with_patterns(self, names: Iterable[str]) -> set[int]: ...
+
+    def save_extraction_run(
+        self,
+        run_id: str,
+        *,
+        budget: float | None,
+        rounds: Sequence[RunRound],
+        stop_reason: str | None,
+        finished: bool,
+    ) -> None: ...
 
 
 # ---------------------------------------------------------------- projections
@@ -492,6 +523,45 @@ class PostgresIRRepository:
             ),
         )
 
+    def save_card_patterns(self, patterns: dict[int, dict[str, int]], catalog_version: int) -> None:
+        rows = [
+            (cid, name, count, catalog_version)
+            for cid, counts in patterns.items()
+            for name, count in counts.items()
+        ]
+        try:
+            with self._conn.transaction(), self._conn.cursor() as cur:
+                cur.execute("DELETE FROM ir_card_patterns")
+                cur.executemany("INSERT INTO ir_card_patterns VALUES (%s, %s, %s, %s)", rows)
+        except psycopg.Error as exc:
+            raise RepositoryError(f"カードごとの型の保存に失敗しました: {exc}") from exc
+
+    def cards_with_patterns(self, names: Iterable[str]) -> set[int]:
+        rows = self._conn.execute(
+            "SELECT DISTINCT cid FROM ir_card_patterns WHERE pattern = ANY(%s)", (list(names),)
+        ).fetchall()
+        return {int(r[0]) for r in rows}
+
+    def save_extraction_run(
+        self,
+        run_id: str,
+        *,
+        budget: float | None,
+        rounds: Sequence[RunRound],
+        stop_reason: str | None,
+        finished: bool,
+    ) -> None:
+        self._conn.execute(
+            """
+            INSERT INTO ir_extraction_runs (run_id, budget, stop_reason, rounds, finished_at)
+            VALUES (%s, %s, %s, %s, CASE WHEN %s THEN now() END)
+            ON CONFLICT (run_id) DO UPDATE SET
+                stop_reason = EXCLUDED.stop_reason, rounds = EXCLUDED.rounds,
+                finished_at = EXCLUDED.finished_at
+            """,
+            (run_id, budget, stop_reason, Jsonb([asdict(r) for r in rounds]), finished),
+        )
+
     def last_eval_run(self) -> EvalRun | None:
         row = self._conn.execute(
             "SELECT extractor_version, model, metrics, mismatches, cases, run_at"
@@ -521,6 +591,8 @@ class InMemoryIRRepository:
         self.projections: dict[int, Projection] = {}
         self.calls: list[CallRecord] = []
         self.eval_runs: list[EvalRun] = []
+        self.card_patterns: dict[int, dict[str, int]] = {}
+        self.extraction_runs: dict[str, dict[str, Any]] = {}
         self.schema_applied = False
 
     def apply_schema(self) -> None:
@@ -589,3 +661,26 @@ class InMemoryIRRepository:
 
     def last_eval_run(self) -> EvalRun | None:
         return self.eval_runs[-1] if self.eval_runs else None
+
+    def save_card_patterns(self, patterns: dict[int, dict[str, int]], catalog_version: int) -> None:
+        self.card_patterns = {cid: dict(counts) for cid, counts in patterns.items()}
+
+    def cards_with_patterns(self, names: Iterable[str]) -> set[int]:
+        wanted = set(names)
+        return {cid for cid, counts in self.card_patterns.items() if wanted & counts.keys()}
+
+    def save_extraction_run(
+        self,
+        run_id: str,
+        *,
+        budget: float | None,
+        rounds: Sequence[RunRound],
+        stop_reason: str | None,
+        finished: bool,
+    ) -> None:
+        self.extraction_runs[run_id] = {
+            "budget": budget,
+            "rounds": list(rounds),
+            "stop_reason": stop_reason,
+            "finished": finished,
+        }

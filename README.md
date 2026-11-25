@@ -71,6 +71,10 @@ uv run ocg-card-db ir review import /tmp/ir-review/*.json --as-gold   # 確認�
 
 uv run ocg-card-db ir eval --strict            # 正解データ (evals/effect_ir/gold) と評価ケースで評価
 
+uv run ocg-card-db ir inventory --save         # 表現の型を棚卸しし、カードごとの型を記録 (モデルは呼ばない)
+uv run ocg-card-db ir extract --reextract patterns --pattern pay_lp --dry-run  # その型を含むカードだけ
+uv run ocg-card-db ir extract --budget 10       # 換算 $10 の範囲で、確認なしで回に分けて実行 (利用枠の上限では待って再開)
+
 uv run ocg-card-db ir search query.yaml        # 役割検索 (形式は contracts/query-api.md)
 uv run ocg-card-db ir match --card "業神－不知火" --effect 2 --part event --direction producers
 ```

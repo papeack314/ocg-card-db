@@ -155,6 +155,11 @@ def _catalog_tags() -> frozenset[str]:
     return Catalog.load().tags
 
 
+def _is_procedure_segment(seg: Any, pre: Preprocessed) -> bool:
+    text = pre.slice(seg.range)
+    return "発動" not in text and "特殊召喚できる" in text
+
+
 def _is_preamble_rule(effect: Effect) -> bool:
     return (
         effect.label == "0"
@@ -223,6 +228,10 @@ def check(body: CardBody, pre: Preprocessed, known: KnownNames) -> list[str]:
     if "0" not in expected and any(_is_preamble_rule(e) for e in body.effects):
         # Rule lines before ① (「このカードは融合・X・L召喚の素材にできない」) as a "0" rule effect.
         expected = ("0", *expected)
+    if body.summon.alt_procedures:
+        # 「①：〜場合、このカードは手札から特殊召喚できる」 is a summon procedure, not an effect.
+        procedures = {seg.label for seg in pre.segments if _is_procedure_segment(seg, pre)}
+        expected = tuple(x for x in expected if x not in procedures or x in labels)
     if sorted(set(labels)) != sorted(expected):
         reasons.append(f"effect_labels_mismatch: expected {list(expected)} got {labels}")
 

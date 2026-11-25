@@ -356,3 +356,19 @@ def test_free_text_escapes_need_review() -> None:
     assert "unsupported_condition_other" in reasons
     assert "unknown_tag: made_up_tag" in reasons
     assert not any("random" in r for r in reasons)
+
+
+def test_numbered_summon_procedure_is_not_a_missing_effect() -> None:
+    """「①：〜場合、このカードは手札から特殊召喚できる」 is a procedure (パンクラトプス型)."""
+    text = (
+        "①：相手フィールドのモンスターの数が自分より多い場合、このカードは手札から特殊召喚できる。\n"
+        "②：自分は１枚ドローする。"
+    )
+    pre = preprocess(CardInput(12, "架空の格闘家", text, monster_types=frozenset({"効果"})))
+    data = {
+        "cid": 12,
+        "summon": {"alt_procedures": [{"from_zones": ["hand"]}]},
+        "effects": [{"label": "2", "kind": "ignition", "actions": [{"verb": "draw"}]}],
+    }
+    result = finalize(CardBody.model_validate(data), pre, "h" * 64, KNOWN)
+    assert not any(r.startswith("effect_labels_mismatch") for r in result.reasons), result.reasons

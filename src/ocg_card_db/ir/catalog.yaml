@@ -2,7 +2,7 @@
 # Patterns are matched on normalized sentences: quoted names are 「X」 and numbers are Ｎ.
 # kind: field (an Effect IR field), tag (kept as Effect.annotations), glue (no meaning of its own).
 # No card text is kept here; patterns are generic phrasings only.
-version: 5
+version: 6
 patterns:
   # ---------------------------------------------------------------- frequency (preprocess rules)
   - {name: name_per_turn, kind: field, element: Frequency.scope=name_per_turn, regex: "このカード名の(?:[①-⑳P]+の)?(?:モンスター効果|ペンデュラム効果|P効果|効果|カード)?(?:は|を)?(?:それぞれ)?Ｎターンに(?:Ｎ度|Ｎ枚)(?:、いずれかＮつ)?しか(?:使用|発動)でき(?:ない|ず)"}
@@ -313,4 +313,8 @@ patterns:
   - {name: activator_words, kind: tag, tag: activator, element: Effect, regex: "(?:召喚|特殊召喚)したプレイヤーは"}
   - {name: repeat_lock_words, kind: tag, tag: repeat_lock, element: Restriction, regex: "再び(?:宣言|選択)できない|(?:ために|際に)?同じ(?:カード名|属性|種族)(?:の(?:カード|モンスター))?を(?:宣言|除外|選択)できない|同じ(?:カード名|属性|種族)の(?:カード|モンスター)は(?:除外|宣言|選択)できない"}
   - {name: event_excluding_words, kind: tag, tag: event_excluding, element: EventSpec, regex: "ドロー以外の方法で"}
+  - {name: turn_offset_words, kind: tag, tag: turn_offset, element: Condition, regex: "(?:次|前)のターン(?:に|の)?"}
+  - {name: state_before_words, kind: tag, tag: state_before_activation, element: Filter.state, regex: "発動する前から"}
+  - {name: event_group_words, kind: tag, tag: event_group, element: EventSpec, regex: "同時に(?:P|ペンデュラム)?召喚された|Ｎ体(?:以上)?が同時に"}
+  - {name: event_this_turn_words, kind: field, element: Condition.kind=event_this_turn, regex: "(?:戦闘を行った|リリースされた|特殊召喚した|特殊召喚された|召喚した|破壊された)ターン"}
   - {name: token_stats_words, kind: tag, tag: token_stats, element: Token, regex: "攻／守Ｎ|攻Ｎ／守Ｎ"}

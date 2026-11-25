@@ -397,6 +397,7 @@ class Condition(IRModel):
         "activated_this_turn",
         "summoned_this_turn",
         "previous_action_done",
+        "event_this_turn",
         "turn",
         "phase",
         "lp",
@@ -413,12 +414,18 @@ class Condition(IRModel):
             "(「召喚・特殊召喚したターン」; "
             "use the state filter for the method, e.g. pendulum_summoned); "
             "previous_action_done: the previous action of this effect was done "
-            "(「この効果でモンスターを破壊した場合、さらに〜」, put on that later action)."
+            "(「この効果でモンスターを破壊した場合、さらに〜」, put on that later action); "
+            "event_this_turn: `event` happened this turn (「Xモンスターが戦闘を行ったターン」 "
+            "「自分のモンスターがリリースされたターン」; "
+            "「前のターンに」 adds the tag turn_offset)."
         )
     )
     subject: Subject | None = None
     count: Count | None = None
     quantity: Quantity | None = None
+    event: EventSpec | None = Field(
+        default=None, description="kind event_this_turn: the event that must have happened."
+    )
     than: Quantity | None = Field(
         default=None,
         description=(
@@ -605,6 +612,20 @@ class Action(IRModel):
             "verb declare: what is declared; what may be declared goes to `object.filter` "
             "(「「X」Lモンスターのカード名を宣言」), the range to `count` "
             "(「１から４までの任意のレベルを宣言」 → min 1, max 4)."
+        ),
+    )
+    as_filter: Filter | None = Field(
+        default=None,
+        description=(
+            "verb treat_as: what the object is treated as (「チューナーとして扱う」 → monster_type "
+            "[tuner]; 「永続罠カード扱いとして」 → spell_trap_type [continuous] "
+            "with card_type [trap])."
+        ),
+    )
+    as_declared: Literal["attribute", "race", "level", "name", "type"] | None = Field(
+        default=None,
+        description=(
+            "treat_as / change: it becomes the declared one (「宣言した属性になる」 → attribute)."
         ),
     )
     treated_as_summon: Literal["fusion", "synchro", "xyz", "link", "ritual", "pendulum"] | None = (

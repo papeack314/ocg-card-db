@@ -98,7 +98,8 @@ goes to `name_aliases`, not to a separate effect.
   `of: materials_used`. 「光属性モンスターを素材としてX召喚している場合」 → `summoned_with_material` with the
   material filter in `subject`; 「自分フィールドのモンスターのみを素材としてL召喚していた場合」 →
   `summoned_with_material` with `subject.zones: [field]`. 「このターン、〜の効果を発動している場合」 →
-  `activated_this_turn`. Comparisons of two numbers use `than` + `offset` + `compare`:
+  `activated_this_turn`; 「Xモンスターが戦闘を行ったターン」「自分のモンスターがリリースされたターン」 →
+  `event_this_turn` with `event` (the turn before: add the tag `turn_offset`). Comparisons of two numbers use `than` + `offset` + `compare`:
   「自分の手札の数が相手フィールドのカードの数＋６より多い場合、その差の数だけ〜」 → quantity (hand cards),
   `than` (opponent's field cards), `offset: 6`, `compare: more`, and the action's `count.per: {of: excess}`.
   「〜でなければ」「〜場合を除き」 → `negate: true`.
@@ -134,6 +135,11 @@ goes to `name_aliases`, not to a separate effect.
   → add_to_hand with alternatives [special_summon]; 「手札かEXデッキに戻す」); `token` for the token's name,
   level, race and attribute (「「X」（植物族・炎・星１・攻／守０）」); `from_top` for 「デッキの上からカードを３枚」;
   `material_to` for 「素材を除外して融合召喚する」.
+  「〜として扱う」 is verb `treat_as` with `as_filter` (「このターン、チューナーとして扱う」 → `{op: monster_type,
+  values: [tuner]}` with `until`; 「永続罠カード扱いとして魔法＆罠ゾーンに置く」 → place, and treat_as with
+  as_filter continuous trap); 「宣言した属性になる」 → treat_as with `as_declared: attribute`.
+  「このカードの上に重ねてX召喚扱いとして特殊召喚する」 → special_summon, `treated_as_summon: xyz`,
+  `material_includes: {op: state, value: this_card}`.
   「表側表示の〜に限る」 conditions on objects go to the filter (`state face_up`).
   Temporary control: 「コントロールをエンドフェイズまで得る」 → take_control, `until: end_phase`;
   「次のターンのエンドフェイズに元々の持ち主に戻る」 → `until: next_turn_end_phase` (for a summon procedure
@@ -275,7 +281,8 @@ effect's `annotations` for each such part, and keep everything else as fields. U
 - `choice_mode`: 「以下の効果を適用する」 (every option whose condition holds) or 「〜まで選んで」
 - `chooser`: someone other than the activating player chooses (「相手が選んだ」)
 - `random`: 「ランダムに」
-- `stat_multiply` / `stat_swap` / `original_value`: 「３倍にする」 / 「入れ替える」 / 「元々の攻撃力を〜にする」
+- `stat_multiply` / `stat_swap` / `original_value`: 「３倍にする」 / 「入れ替える」 / 「元々の〜」 in actions and
+  conditions (「元々の攻撃力を〜にする」「元々の属性」)
 - `quantity_detail`: sums, maxima, LP differences and damage values (「元々の攻撃力を合計した数値」「LPの差」)
 - `count_detail`: 「３枚か６枚」「数＋１」「３枚につき１枚」
 - `zone_spot`: places other than this card's link zone (「同じ縦列」「中央のメインモンスターゾーン」「位置を入れ替える」)
@@ -283,7 +290,10 @@ effect's `annotations` for each such part, and keep everything else as fields. U
 - `look` / `copy_effects`: 「確認する」「めくる」 / 「同名カードとして扱い、同じ効果を得る」
 - `activator`: 「召喚したプレイヤーは〜」 (the player who caused the event activates it)
 - `repeat_lock`: 「再び宣言できない」「同じ属性のモンスターは除外できない」
-- `event_excluding`: 「ドロー以外の方法で」 in an event
+- `event_excluding`: 「ドロー以外の方法で」「ドローフェイズ以外で」 in an event
+- `turn_offset`: 「次のターン」「前のターン」 in a condition about what happened
+- `state_before_activation`: 「発動する前から表側表示で存在していた」
+- `event_group`: several cards in one event (「元々のレベルが異なるモンスター２体が同時にP召喚された」)
 - `token_stats`: the token's ATK/DEF
 - `pendulum_scale`, `link_marker`, `chain_position` (チェーン２以降 など), `random_game_mechanic` (コイントス・サイコロ),
   `win_condition`, `lose` (「〜を失う」)

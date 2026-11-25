@@ -2,7 +2,7 @@
 # Patterns are matched on normalized sentences: quoted names are 「X」 and numbers are Ｎ.
 # kind: field (an Effect IR field), tag (kept as Effect.annotations), glue (no meaning of its own).
 # No card text is kept here; patterns are generic phrasings only.
-version: 4
+version: 5
 patterns:
   # ---------------------------------------------------------------- frequency (preprocess rules)
   - {name: name_per_turn, kind: field, element: Frequency.scope=name_per_turn, regex: "このカード名の(?:[①-⑳P]+の)?(?:モンスター効果|ペンデュラム効果|P効果|効果|カード)?(?:は|を)?(?:それぞれ)?Ｎターンに(?:Ｎ度|Ｎ枚)(?:、いずれかＮつ)?しか(?:使用|発動)でき(?:ない|ず)"}
@@ -75,7 +75,7 @@ patterns:
   - {name: cond_controls_none, kind: field, element: Condition.kind=cards_not_exist, regex: "(?:モンスター|カード)が存在しない場合"}
   - {name: cond_while, kind: field, element: Restriction.duration=while_condition, regex: "(?:存在する|表側表示で存在する|装備している|ある|いる)限り"}
   - {name: cond_equipped, kind: field, element: Condition.kind=self_equipped_with, regex: "装備している(?:場合|限り)?|装備されている(?:場合|限り)?"}
-  - {name: cond_lp, kind: field, element: Condition.kind=lp, regex: "LPが(?:Ｎ以下|Ｎ以上|相手より少ない|相手より多い)"}
+  - {name: cond_lp, kind: field, element: Condition.kind=lp, regex: "LP(?:が|は)(?:Ｎ(?:ポイント)?(?:以下|以上|未満)|相手より(?:Ｎ(?:ポイント)?以上)?(?:少ない|多い)|Ｎ)"}
   - {name: cond_count, kind: field, element: Condition.kind=quantity, regex: "(?:の数|の種類)(?:が|は)?Ｎ(?:体|枚|種類|つ)?以上|Ｎ(?:体|枚|種類)以上(?:存在する|ある)"}
   - {name: cond_compare, kind: field, element: Condition.than, regex: "(?:より|＋Ｎより)(?:多い|少ない)"}
   - {name: cond_summoned_this_turn, kind: field, element: Condition.kind=summoned_this_turn, regex: "(?:召喚・特殊召喚|特殊召喚|召喚)したターン"}
@@ -84,8 +84,8 @@ patterns:
   - {name: cond_if, kind: glue, regex: "場合(?:、|に|は|、さらに)?"}
   # ---------------------------------------------------------------- costs and actions
   - {name: cost_marker, kind: field, element: Effect.costs, regex: "(?:して|し)発動できる|して発動する|をコストとして"}
-  - {name: pay_lp, kind: field, element: Action.verb=pay_lp, regex: "(?:Ｎ|半分の)?LP(?:を)?(?:半分)?払(?:って|い|う)"}
-  - {name: gain_lp, kind: field, element: Action.verb=gain_lp, regex: "LPを?(?:Ｎ)?回復する|LP(?:を|が)Ｎ回復"}
+  - {name: pay_lp, kind: field, element: Action.verb=pay_lp, regex: "(?:Ｎ|半分の)?LP(?:を)?(?:半分)?払(?:って|い|う|わ|え|った)|払(?:った|う)LP"}
+  - {name: gain_lp, kind: field, element: Action.verb=gain_lp, regex: "LP(?:を|が)?(?:Ｎ)?回復"}
   - {name: damage, kind: field, element: Action.verb=damage, regex: "(?:Ｎ|その数値分|その数値|元々の攻撃力分の|攻撃力分の)?(?:の)?ダメージを与える"}
   - {name: special_summon, kind: field, element: Action.verb=special_summon, regex: "特殊召喚(?:する|し|できる|して)"}
   - {name: normal_summon_action, kind: field, element: Action.verb=normal_summon, regex: "召喚する|召喚できる|通常召喚"}
@@ -234,11 +234,10 @@ patterns:
   - {name: stem_operation, kind: field, element: Action.operation, regex: "(?:の)?半分(?:に|の)?|(?:の)?倍に|替え(?:る|て)?"}
   - {name: stem_apply, kind: glue, regex: "適用(?:する|され)?"}
   # ---------------------------------------------------------------- old life point wording
-  - {name: old_life_pay, kind: field, element: Action.verb=pay_lp, regex: "(?:Ｎ)?ライフポイントを払(?:う|って|い)"}
-  - {name: old_life_gain, kind: field, element: Action.verb=gain_lp, regex: "(?:Ｎ)?ライフポイント(?:を)?回復|LPが回復"}
-  - {name: old_life_damage, kind: field, element: Action.verb=damage, regex: "ライフに(?:Ｎポイントの)?(?:戦闘)?(?:ダメージ)?(?:を与える)?"}
-  - {name: lp_set, kind: field, element: Action.verb=damage, regex: "LP(?:を|が)?Ｎに"}
-  - {name: cond_lp_half, kind: field, element: Condition.kind=lp, regex: "LPが"}
+  - {name: lp_damage, kind: field, element: Action.verb=damage, regex: "LPに(?:Ｎポイントの)?(?:戦闘)?(?:ダメージ)?(?:を与える)?"}
+  - {name: lp_set, kind: field, element: Action.verb=damage (LP becomes N), regex: "LP(?:を|が)?Ｎに"}
+  - {name: maintenance_cost, kind: field, element: Effect.costs (維持コスト), regex: "払わなければならない|払わずに|払(?:えば|わなければ)"}
+  - {name: lp_word, kind: field, element: LP (condition / cost / damage), regex: "LP(?:が|を|は|の)?"}
   - {name: old_extra_deck, kind: field, element: Zone=extra_deck, regex: "エクストラデッキ"}
   - {name: old_named, kind: field, element: Filter.archetype, regex: "という名のついた|と名のついた|名が記"}
   # ---------------------------------------------------------------- rare mechanics kept as tags

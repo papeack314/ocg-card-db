@@ -32,6 +32,10 @@ MIN_REST = 3
 
 _QUOTED = re.compile(r"「[^「」]*(?:「[^「」]*」[^「」]*)*」")
 _NUMBER = re.compile(r"[０-９0-9]+")
+_SYNONYMS = (
+    # Old wordings with the same rule meaning as the current ones.
+    (re.compile(r"ライフポイント|ライフ(?=に|を|が|の|は)"), "LP"),
+)
 _LETTERS = str.maketrans(
     # Full-width A-Z (U+FF21..U+FF3A) and a-z (U+FF41..U+FF5A) to ASCII.
     {chr(c): chr(c - 0xFEE0) for c in [*range(0xFF21, 0xFF3B), *range(0xFF41, 0xFF5B)]}
@@ -113,9 +117,13 @@ class Sentence:
 def normalize_fragment(text: str) -> str:
     """Hide card names and numbers: 「架空竜」を３体 → 「X」をＮ体.
 
-    Full-width Latin letters become ASCII before numbers become the full-width Ｎ marker.
+    Full-width Latin letters become ASCII before numbers become the full-width Ｎ marker, and old
+    wordings become the current ones (ライフポイント → LP).
     """
-    return _NUMBER.sub("Ｎ", _QUOTED.sub("「X」", text).translate(_LETTERS))
+    text = _QUOTED.sub("「X」", text).translate(_LETTERS)
+    for pattern, current in _SYNONYMS:
+        text = pattern.sub(current, text)
+    return _NUMBER.sub("Ｎ", text)
 
 
 def sentences(card: CardRecord) -> list[Sentence]:

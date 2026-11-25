@@ -156,3 +156,18 @@ def test_prompt_lists_exactly_the_catalog_tags() -> None:
         for name in re.findall(r"`(\w+)`", line.split(":")[0])
     }
     assert listed == Catalog.load().tags
+
+
+def test_old_life_point_wording_reads_as_lp() -> None:
+    assert normalize_fragment("５００ライフポイントを払う") == "ＮLPを払う"
+    assert (
+        normalize_fragment("相手ライフに１０００ポイントのダメージ")
+        == "相手LPにＮポイントのダメージ"
+    )
+    catalog = Catalog.load()
+    for text in (
+        "自分のライフポイントが４０００以下の場合。",
+        "５００ライフポイントを払わなければならない。",
+    ):
+        names, rest = match_sentence(text, catalog)
+        assert rest == [], (text, names, rest)

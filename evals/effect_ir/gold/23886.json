@@ -237,25 +237,28 @@
     },
     {
       "label": "2",
-      "kind": "quick",
+      "kind": "trigger",
       "zones": [
         "spell_trap_zone"
       ],
       "on_card_activation": false,
-      "frequencies": [
-        {
-          "scope": "card_per_turn",
-          "count": 1,
-          "shared_with": []
-        }
-      ],
+      "frequencies": [],
       "timing": {
         "turn": "either",
         "phases": [
           "standby"
         ]
       },
-      "events": [],
+      "events": [
+        {
+          "event": "phase",
+          "subject": {
+            "ref": "self",
+            "zones": [],
+            "includes_any": []
+          }
+        }
+      ],
       "conditions": [],
       "costs": [],
       "actions": [

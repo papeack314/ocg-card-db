@@ -4,12 +4,12 @@ from pathlib import Path
 from typing import Any
 
 from ocg_card_db.ir.evaluate import Comparison, compare, effect_component
-from ocg_card_db.ir.model import CardEffectIR, Effect
+from ocg_card_db.ir.model import ArchetypeLink, CardEffectIR, Effect
 
 GOLD: dict[str, Any] = {
     "cid": 1,
     "source_hash": "a" * 64,
-    "archetypes": [{"name": "架空", "relation": "name_contains"}],
+    "archetypes": [{"name": "架空", "relation": "treated_as"}],
     "summon": {"materials": {"method": "link", "min": 2, "span": {"start": 0, "end": 3}}},
     "effects": [
         {
@@ -156,3 +156,43 @@ def test_fresh_evaluate_keeps_stored_irs_and_hides_own_answer(tmp_path: Path) ->
             assert not any(f"cid {cid}:" in e for e in examples)  # no card sees its own answer
     assert all(row.status == "reviewed" for row in repo.stored().values())
     assert len(repo.calls) == 2
+
+
+def test_equivalent_wordings_compare_equal() -> None:
+    """research R11 (2026-11-25): implied parts and redundant 「モンスター」 are not mismatches."""
+    from ocg_card_db.ir.evaluate import canonical, canonical_materials
+
+    monster = {"op": "card_type", "values": ["monster"]}
+    light = {"op": "attribute", "values": ["光属性"]}
+    assert canonical({"op": "and", "args": [light, monster]}) == canonical(light)
+    assert canonical({"op": "unknown", "note": "a"}) == canonical({"op": "unknown", "note": "b"})
+    plain = {"method": "link", "slots": [{"filter": monster, "count": {"min": 2, "max": None}}]}
+    assert canonical_materials(plain) == canonical_materials(
+        {"method": "link", "min": 2, "slots": []}
+    )
+    synchro = {
+        "method": "synchro",
+        "slots": [{"count": {"min": 1, "max": 1}}, {"count": {"min": 2, "max": None}}],
+    }
+    assert canonical_materials(synchro)["min"] == 3
+    a = Effect.model_validate(
+        {"label": "1", "kind": "quick", "costs": [{"verb": "discard", "from_zones": ["hand"]}]}
+    )
+    b = Effect.model_validate(
+        {
+            "label": "1",
+            "kind": "quick",
+            "costs": [{"verb": "discard", "object": {"zones": ["hand"]}, "to_zone": "gy"}],
+        }
+    )
+    assert effect_component(a, "actions") == effect_component(b, "actions")
+
+
+def test_name_contains_is_not_compared() -> None:
+    """It is derived from the card name at query time (research R11, 2026-11-25)."""
+    gold = ir(copy.deepcopy(GOLD))
+    got = gold.model_copy(deep=True)
+    got.archetypes.append(ArchetypeLink(name="架空の別名", relation="name_contains"))
+    comp = Comparison()
+    compare(gold, got, "架空", comp)
+    assert comp.metrics()["archetypes"] == 1.0

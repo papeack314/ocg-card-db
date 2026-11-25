@@ -11,7 +11,9 @@ Trust those facts; use the same effect labels as the segments ("1", "2", "P1", "
 Give exactly one effect per segment label: several sentences of one segment (for example an
 unnumbered old card) belong to the same effect. Rule lines before ① that are not summon conditions,
 frequency lines or aliases (「このカードは融合・X・L召喚の素材にできない」, 「自分フィールドに表側表示で１枚しか存在
-できない」) go to one extra effect with label "0" and kind `rule`, holding only restrictions / modifiers. A name alias such as 「このカードのカード名は「X」として扱う」
+できない」) go to one extra effect with label "0" and kind `rule`, holding only restrictions / modifiers.
+A restriction that comes with activating the card (「このカードを発動するターン、自分は〜できない」) belongs to
+the effect that is activated (usually "1"), not to "0". A name alias such as 「このカードのカード名は「X」として扱う」
 goes to `name_aliases`, not to a separate effect.
 
 ## Card level
@@ -37,13 +39,16 @@ goes to `name_aliases`, not to a separate effect.
   Normal summon procedures go here too: 「リリースなしで召喚できる」 → method `normal_summon_without_tribute`
   (with its conditions); 「３体をリリースして召喚」「相手フィールドのモンスターをリリースして召喚できる」 →
   method `tribute_summon` with the tributes as `costs` (verb release, controller, zones).
-- `archetypes`: 「このカード名はルール上「X」カードとしても扱う」 → relation `treated_as`.
+- `archetypes`: 「このカード名はルール上「X」カードとしても扱う」 → relation `treated_as`. `name_contains` may be
+  left out: it is derived from the card name.
 - `name_aliases`: 「このカードのカード名は、フィールド・墓地に存在する限り「X」として扱う」.
 
 ## Effects
 
 - `kind`: `ignition` (起動効果: 「発動できる」 with no trigger), `trigger` (誘発効果: 「〜した場合/時に発動できる/発動する」),
-  `quick` (誘発即時効果 or effects usable in the opponent's turn: 「相手が〜した時」, 「自分・相手ターンに」),
+  `quick` (誘発即時効果 or effects usable in the opponent's turn: 「相手が〜を発動した時」 responding to an
+  activation, 「自分・相手ターンに」). The same kinds apply to spell and trap effects: 「自分が戦闘ダメージを受けた
+  時に発動できる」 is `trigger`.
   `continuous` (永続効果: no activation, e.g. 「〜限り、…できない」), `rule` (rule text such as name aliases).
   Effects activated at a point of a phase (「自分・相手のスタンバイフェイズに発動できる」「エンドフェイズに発動する」
   「バトルフェイズ開始時に発動できる」) are `trigger` with event `phase` and the phase in `timing.phases`, even

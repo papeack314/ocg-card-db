@@ -7,7 +7,12 @@
     "once_per_turn": false,
     "alt_procedures": []
   },
-  "archetypes": [],
+  "archetypes": [
+    {
+      "name": "ハーピィ",
+      "relation": "name_contains"
+    }
+  ],
   "name_aliases": [],
   "effects": [
     {

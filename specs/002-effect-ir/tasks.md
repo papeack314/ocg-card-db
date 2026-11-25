@@ -214,7 +214,7 @@ description: "Task list for 002 Effect IR"
 - [X] T069 カードごとの型を `ir_card_patterns` に記録し、`ir extract --reextract patterns --pattern ...` を加える (FR-053)。`src/ocg_card_db/ir/schema.sql`、`repository.py`、`pipeline.py`、`cli.py`
 - [X] T070 `ir extract --budget <換算額>` を加える: 上限の範囲で分割して実行し、利用枠の上限では待って自動で再開する。回ごとの処理枚数・成功・要レビュー・失敗・換算額と累計を表示し、記録する。`--dry-run` で全カードの見込みも示す (FR-055〜FR-057)。`src/ocg_card_db/ir/pipeline.py`、`cli.py`、`repository.py`
 - [X] T071 (人) 正解データの見本を作る: 型の偏りを考えて汎用カード中心に30枚程度を選び、抽出結果を下書きに修正して `ir review import --as-gold` で保存する (FR-054)
-- [ ] T072 (人) 見本で抽出方法を比べる: 指示の版、モデル (例: 既定のモデルと、より安いモデル) ごとの一致率と換算額を記録する (SC-011)
+- [X] T072 (人) 見本で抽出方法を比べる: 指示の版、モデル (例: 既定のモデルと、より安いモデル) ごとの一致率と換算額を記録する (SC-011)
 - [ ] T073 (人) パイロット集合を上限額を指定して抽出し、完了の条件 (SC-005、SC-009〜SC-013) を確認する。満たさない構成要素は、語彙ではなく指示か見本を直す (語彙を変える場合は T069 の影響範囲の再抽出を使う)
 - [ ] T074 (人) 全カードの見込み (FR-057) を添えて、全カードの抽出を運用者に諮る
 - [ ] T075 品質ゲートを実行する: `uv run ruff format`、`uv run ruff check`、`uv run mypy`、`uv run pytest` (憲章 II)

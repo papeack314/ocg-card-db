@@ -15,6 +15,7 @@ from ocg_card_db.ir.extractor import BatchItem, Extractor, describe
 from ocg_card_db.ir.model import Action, CardEffectIR, Effect, Span, effect_events, iter_effects
 from ocg_card_db.ir.pipeline import extractor_version, preprocess_card
 from ocg_card_db.ir.repository import EvalRun, IRRepository
+from ocg_card_db.ir.vocab import Verb, Zone
 
 COMPONENTS = (
     "effects",
@@ -94,10 +95,30 @@ def _strip_spans(data: Any) -> Any:
     return data
 
 
+_MONSTER_ONLY_OPS = {"attribute", "race", "level", "rank", "link", "atk", "def", "monster_type"}
+_IS_MONSTER = {"op": "card_type", "values": ["monster"]}
+
+
 def canonical(data: Any) -> Any:
-    """Order-insensitive form: and/or args and value lists are sorted."""
+    """Order-insensitive form that also merges equivalent wordings (research R11, 2026-11-25).
+
+    and/or args and value lists are sorted; ``original: false`` is dropped; unknown filters compare
+    equal whatever their note says; 「モンスター」 next to a condition only monsters have
+    (attribute, race, level, ...) is dropped.
+    """
     if isinstance(data, dict):
         out = {k: canonical(v) for k, v in data.items() if k != "span"}
+        if out.get("original") is False:
+            del out["original"]
+        if out.get("op") == "unknown":
+            return {"op": "unknown"}
+        if out.get("op") == "and" and isinstance(out.get("args"), list):
+            args = out["args"]
+            if any(a.get("op") in _MONSTER_ONLY_OPS for a in args if isinstance(a, dict)):
+                args = [a for a in args if a != _IS_MONSTER]
+            if len(args) == 1:
+                return args[0]
+            out["args"] = args
         if out.get("op") in ("and", "or") and isinstance(out.get("args"), list):
             out["args"] = sorted(out["args"], key=lambda a: json.dumps(a, sort_keys=True))
         if isinstance(out.get("values"), list):
@@ -106,6 +127,37 @@ def canonical(data: Any) -> Any:
     if isinstance(data, list):
         return [canonical(v) for v in data]
     return data
+
+
+def canonical_materials(data: dict[str, Any] | None) -> Any:
+    """Material specs that say the same thing compare equal.
+
+    「モンスター」 as a slot filter says nothing (materials are monsters); a single plain slot
+    「モンスター２体以上」 is the same as min 2 without slots; min/max are derived from the slots
+    when they are not given.
+    """
+    if data is None:
+        return None
+    m = canonical(data)
+    slots = []
+    for slot in m.get("slots", []):
+        slot = dict(slot)
+        if slot.get("filter") in (None, _IS_MONSTER):
+            slot.pop("filter", None)
+        slots.append(slot)
+    if len(slots) == 1 and "filter" not in slots[0]:
+        count = slots[0].get("count", {"min": 1, "max": 1})
+        if count.get("max") is None:
+            if m.get("min") is None:
+                m["min"] = count.get("min")
+            slots = []
+    if slots and m.get("min") is None:
+        m["min"] = sum(s.get("count", {}).get("min", 1) for s in slots)
+    if slots and m.get("max") is None:
+        maxes = [s.get("count", {}).get("max", 1) for s in slots]
+        m["max"] = None if any(x is None for x in maxes) else sum(maxes)
+    m["slots"] = slots
+    return m
 
 
 def _key(data: Any) -> str:
@@ -121,6 +173,31 @@ def _all_actions(effect: Effect) -> list[tuple[str, Action]]:
     rows += [("cost", a) for c in effect.choices for a in c.costs]
     rows += [("choice", a) for c in effect.choices for a in c.actions]
     return rows + [(role, alt) for role, a in list(rows) for alt in a.alternatives]
+
+
+_SUMMON_FROM_EXTRA = {
+    Verb.FUSION_SUMMON,
+    Verb.SYNCHRO_SUMMON,
+    Verb.XYZ_SUMMON,
+    Verb.LINK_SUMMON,
+}
+
+
+def _action_key(role: str, a: Action) -> tuple[str, str, tuple[str, ...], str | None]:
+    """Verb and movement, with implied parts filled in (research R11, 2026-11-25).
+
+    Options are actions; the source falls back to the object's zones; zones on the field are
+    「フィールド」; the destination falls back to the verb's default (捨てる → 墓地).
+    """
+    from ocg_card_db.ir.query import DEFAULT_TO_ZONE
+    from ocg_card_db.ir.vocab import FIELD_ZONES
+
+    zones = a.from_zones or a.object.zones
+    if not zones and a.verb in _SUMMON_FROM_EXTRA:
+        zones = [Zone.EXTRA_DECK]
+    source = sorted({"field" if z in FIELD_ZONES else str(z) for z in zones})
+    to_zone = a.to_zone or DEFAULT_TO_ZONE.get(a.verb)
+    return ("action" if role == "choice" else role, str(a.verb), tuple(source), to_zone)
 
 
 def _filters(effect: Effect) -> Counter[str]:
@@ -148,12 +225,7 @@ def effect_component(effect: Effect | None, component: str) -> Any:
     if component == "events":
         return sorted({(str(e.event), e.subject.ref) for e in effect_events(effect)})
     if component == "actions":
-        return sorted(
-            Counter(
-                (role, str(a.verb), tuple(sorted(str(z) for z in a.from_zones)), a.to_zone)
-                for role, a in _all_actions(effect)
-            ).items()
-        )
+        return sorted(Counter(_action_key(role, a) for role, a in _all_actions(effect)).items())
     if component == "filters":
         return sorted(_filters(effect).items())
     if component == "restrictions":
@@ -231,11 +303,16 @@ def compare(gold: CardEffectIR, got: CardEffectIR | None, name: str, comp: Compa
             g = effect_component(effect, component)
             o = effect_component(other, component)
             comp.add(component, g == o, effect=label, gold=g, got=o, **base)
-    g_mat = _key(_strip_spans(_dump(gold.summon.materials)))
-    o_mat = _key(_strip_spans(_dump(got.summon.materials))) if got else None
+    g_mat = _key(canonical_materials(_dump(gold.summon.materials)))
+    o_mat = _key(canonical_materials(_dump(got.summon.materials))) if got else None
     comp.add("materials", g_mat == o_mat, gold=g_mat, got=o_mat, **base)
-    g_arch = sorted((a.name, a.relation) for a in gold.archetypes)
-    o_arch = sorted((a.name, a.relation) for a in got.archetypes) if got else None
+    # name_contains is derived from the card name at query time (CardFacts.in_archetype).
+    g_arch = sorted((a.name, a.relation) for a in gold.archetypes if a.relation != "name_contains")
+    o_arch = (
+        sorted((a.name, a.relation) for a in got.archetypes if a.relation != "name_contains")
+        if got
+        else None
+    )
     comp.add("archetypes", g_arch == o_arch, gold=g_arch, got=o_arch, **base)
 
 
@@ -323,6 +400,7 @@ class FreshResult:
     cost_usd_equiv: float = 0.0
     seconds: float = 0.0
     failed: list[str] = field(default_factory=list)
+    extracted: dict[int, CardEffectIR] = field(default_factory=dict)
 
 
 def fresh_evaluate(
@@ -374,6 +452,8 @@ def fresh_evaluate(
             row = stored.get(entry.ir.cid)
             if row is None or row.ir is None:
                 out.failed.append(cards[entry.ir.cid].name)
+            else:
+                out.extracted[entry.ir.cid] = row.ir
             compare(entry.ir, row.ir if row else None, cards[entry.ir.cid].name, out.comparison)
     return out
 
@@ -402,6 +482,10 @@ def _run_fresh(args: argparse.Namespace, repo: IRRepository, gold: Sequence[Gold
         batch_size=args.batch_size,
         concurrency=args.concurrency,
     )
+    if args.save_dir is not None:
+        for ir in result.extracted.values():
+            write_gold(ir, args.save_dir)
+        print(f"抽出し直した結果を保存しました: {args.save_dir} ({len(result.extracted)} 枚)")
     metrics = result.comparison.metrics()
     repo.save_eval_run(
         EvalRun(
@@ -442,6 +526,36 @@ def _run_fresh(args: argparse.Namespace, repo: IRRepository, gold: Sequence[Gold
     return 0
 
 
+def _print_metrics(comp: Comparison) -> None:
+    metrics = comp.metrics()
+    for component in COMPONENTS:
+        if component in metrics:
+            print(
+                f"  {component:<13} {metrics[component] * 100:5.1f}%"
+                f"  ({comp.hits[component]}/{comp.totals[component]})"
+            )
+
+
+def _run_compare_dir(
+    args: argparse.Namespace, repo: IRRepository, gold: Sequence[GoldEntry]
+) -> int:
+    """``ir eval --compare-dir DIR``: compare saved extraction results again, without calls."""
+    try:
+        saved = {e.ir.cid: e.ir for e in load_gold(args.compare_dir)}
+    except GoldError as exc:
+        print(f"エラー: {exc}", file=sys.stderr)
+        return 2
+    cards = {c.cid: c for c in repo.load_cards([g.ir.cid for g in gold])}
+    comp = Comparison()
+    for entry in gold:
+        compare(entry.ir, saved.get(entry.ir.cid), cards[entry.ir.cid].name, comp)
+    print(f"保存した結果 ({args.compare_dir}) を正解データ {len(gold)} 枚と比べます")
+    _print_metrics(comp)
+    if args.json:
+        print(json.dumps(comp.mismatches, ensure_ascii=False, indent=2))
+    return 0
+
+
 def _format_delta(now: float, before: float | None) -> str:
     if before is None:
         return ""
@@ -457,6 +571,8 @@ def run_eval(args: argparse.Namespace, repo: IRRepository) -> int:
         return 2
     if args.fresh:
         return _run_fresh(args, repo, gold)
+    if args.compare_dir is not None:
+        return _run_compare_dir(args, repo, gold)
     comp, warnings = evaluate(gold, repo)
     for warning in warnings:
         print(f"警告: {warning}", file=sys.stderr)

@@ -113,6 +113,15 @@ def add_ir_parser(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     ev.add_argument("--batch-size", type=_positive_int, default=5)
     ev.add_argument("--concurrency", type=_positive_int, default=2)
     ev.add_argument("--yes", action="store_true", help="--fresh の実行前の確認を省略する")
+    ev.add_argument(
+        "--save-dir", type=Path, default=None, help="--fresh で抽出し直した結果の保存先"
+    )
+    ev.add_argument(
+        "--compare-dir",
+        type=Path,
+        default=None,
+        help="保存した抽出結果を正解データと比べ直す (呼び出しなし)",
+    )
 
     se = cmds.add_parser("search", help="役割でカードを検索する")
     se.add_argument("query", help="クエリの YAML/JSON ファイル、または JSON 文字列")

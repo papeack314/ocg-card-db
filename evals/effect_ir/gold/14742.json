@@ -1,0 +1,142 @@
+{
+  "cid": 14742,
+  "summon": {
+    "normal_summonable": true,
+    "special_summonable": true,
+    "special_only_by": [],
+    "once_per_turn": false,
+    "alt_procedures": []
+  },
+  "archetypes": [],
+  "name_aliases": [],
+  "effects": [
+    {
+      "label": "0",
+      "kind": "rule",
+      "zones": [],
+      "on_card_activation": false,
+      "frequencies": [],
+      "events": [],
+      "conditions": [],
+      "costs": [],
+      "actions": [],
+      "choices": [],
+      "restrictions": [
+        {
+          "who": "both",
+          "kind": "cannot",
+          "action": "activate",
+          "material_for": [],
+          "filter": {
+            "op": "card_type",
+            "values": [
+              "monster"
+            ]
+          },
+          "from_zones": [],
+          "in_response_to": {
+            "ref": "self",
+            "zones": [],
+            "includes_any": []
+          },
+          "duration": "this_chain",
+          "span": {
+            "source": "text",
+            "start": 0,
+            "end": 28
+          }
+        }
+      ],
+      "protections": [],
+      "replacements": [],
+      "lingering": [],
+      "modifiers": [],
+      "grants": [],
+      "annotations": []
+    },
+    {
+      "label": "1",
+      "kind": "ignition",
+      "zones": [
+        "hand",
+        "spell_trap_zone"
+      ],
+      "on_card_activation": false,
+      "frequencies": [],
+      "events": [],
+      "conditions": [],
+      "costs": [],
+      "actions": [
+        {
+          "verb": "negate_effect",
+          "object": {
+            "ref": "cards",
+            "filter": {
+              "op": "state",
+              "value": "face_up"
+            },
+            "controller": "opponent",
+            "zones": [
+              "monster_zone"
+            ],
+            "includes_any": []
+          },
+          "from_zones": [],
+          "controller": "self",
+          "count": {
+            "min": 0,
+            "max": null
+          },
+          "targets": false,
+          "optional": false,
+          "ignore_summon_conditions": false,
+          "material_from": [],
+          "alternatives": [],
+          "until": "turn_end",
+          "group_any_of": [],
+          "replaced_with": [],
+          "span": {
+            "source": "text",
+            "start": 31,
+            "end": 70
+          }
+        }
+      ],
+      "choices": [],
+      "restrictions": [],
+      "protections": [],
+      "replacements": [],
+      "lingering": [],
+      "modifiers": [
+        {
+          "kind": "damage_zero",
+          "subject": {
+            "ref": "self",
+            "zones": [],
+            "includes_any": []
+          },
+          "damage_to": "opponent",
+          "damage_type": "any",
+          "conditions": [],
+          "duration": "this_turn",
+          "span": {
+            "source": "text",
+            "start": 70,
+            "end": 107
+          }
+        }
+      ],
+      "grants": [],
+      "annotations": [],
+      "span": {
+        "source": "text",
+        "start": 29,
+        "end": 107
+      }
+    }
+  ],
+  "activation_permits": [],
+  "unsupported": [],
+  "ir_version": 3,
+  "source_hash": "30d9efa24f95f8ca1ae0f6104b769a2babaca5ee350b952d3a50fa21a5866fff"
+}

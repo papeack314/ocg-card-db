@@ -45,6 +45,10 @@ goes to `name_aliases`, not to a separate effect.
 - `kind`: `ignition` (起動効果: 「発動できる」 with no trigger), `trigger` (誘発効果: 「〜した場合/時に発動できる/発動する」),
   `quick` (誘発即時効果 or effects usable in the opponent's turn: 「相手が〜した時」, 「自分・相手ターンに」),
   `continuous` (永続効果: no activation, e.g. 「〜限り、…できない」), `rule` (rule text such as name aliases).
+  Effects activated at a point of a phase (「自分・相手のスタンバイフェイズに発動できる」「エンドフェイズに発動する」
+  「バトルフェイズ開始時に発動できる」) are `trigger` with event `phase` and the phase in `timing.phases`, even
+  when both players' turns are allowed. Effects usable during the whole main phase (「自分・相手のメインフェイズに
+  発動できる」) are `quick`.
 - `zones`: where the effect works (monster_zone, hand, gy, banished, pendulum_zone, spell_trap_zone, field_zone, ...).
 - `frequencies`: a list with **every** limit that applies, from the rule facts and the effect text:
   `name_per_turn` for 「このカード名の…１ターンに１度」, `card_per_turn` for 「１ターンに１度、」 inside the effect,

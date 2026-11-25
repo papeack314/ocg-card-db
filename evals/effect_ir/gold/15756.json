@@ -1,0 +1,221 @@
+{
+  "cid": 15756,
+  "summon": {
+    "normal_summonable": true,
+    "special_summonable": true,
+    "special_only_by": [],
+    "once_per_turn": false,
+    "alt_procedures": []
+  },
+  "archetypes": [],
+  "name_aliases": [],
+  "effects": [
+    {
+      "label": "1",
+      "kind": "ignition",
+      "zones": [
+        "hand",
+        "spell_trap_zone"
+      ],
+      "on_card_activation": false,
+      "frequencies": [
+        {
+          "scope": "name_per_turn",
+          "count": 1,
+          "shared_with": []
+        }
+      ],
+      "events": [],
+      "conditions": [],
+      "costs": [
+        {
+          "verb": "banish",
+          "object": {
+            "ref": "cards",
+            "zones": [
+              "extra_deck"
+            ],
+            "includes_any": []
+          },
+          "from_zones": [
+            "extra_deck"
+          ],
+          "to_zone": "banished",
+          "controller": "self",
+          "count": {
+            "min": 3,
+            "max": 6
+          },
+          "targets": false,
+          "optional": false,
+          "position": "face_down",
+          "ignore_summon_conditions": false,
+          "material_from": [],
+          "alternatives": [],
+          "group_any_of": [],
+          "replaced_with": [],
+          "span": {
+            "source": "text",
+            "start": 61,
+            "end": 84
+          }
+        }
+      ],
+      "actions": [
+        {
+          "verb": "reveal",
+          "object": {
+            "ref": "cards",
+            "zones": [
+              "deck"
+            ],
+            "includes_any": []
+          },
+          "from_zones": [
+            "deck"
+          ],
+          "controller": "self",
+          "count": {
+            "min": 1,
+            "max": null,
+            "per": {
+              "of": "previous_count"
+            }
+          },
+          "targets": false,
+          "optional": false,
+          "ignore_summon_conditions": false,
+          "material_from": [],
+          "alternatives": [],
+          "group_any_of": [],
+          "replaced_with": [],
+          "span": {
+            "source": "text",
+            "start": 90,
+            "end": 114
+          }
+        },
+        {
+          "verb": "add_to_hand",
+          "object": {
+            "ref": "previous_object",
+            "zones": [],
+            "includes_any": []
+          },
+          "from_zones": [],
+          "to_zone": "hand",
+          "controller": "self",
+          "count": {
+            "min": 1,
+            "max": 1
+          },
+          "targets": false,
+          "optional": false,
+          "ignore_summon_conditions": false,
+          "material_from": [],
+          "alternatives": [],
+          "group_any_of": [],
+          "replaced_with": [],
+          "span": {
+            "source": "text",
+            "start": 115,
+            "end": 131
+          }
+        },
+        {
+          "verb": "return_to_deck",
+          "object": {
+            "ref": "previous_object",
+            "zones": [],
+            "includes_any": []
+          },
+          "from_zones": [],
+          "controller": "self",
+          "count": {
+            "min": 0,
+            "max": null
+          },
+          "targets": false,
+          "optional": false,
+          "ignore_summon_conditions": false,
+          "material_from": [],
+          "deck_position": "any_order_bottom",
+          "alternatives": [],
+          "group_any_of": [],
+          "replaced_with": [],
+          "span": {
+            "source": "text",
+            "start": 132,
+            "end": 154
+          }
+        }
+      ],
+      "choices": [],
+      "restrictions": [
+        {
+          "who": "self",
+          "kind": "cannot",
+          "action": "draw",
+          "material_for": [],
+          "from_zones": [],
+          "duration": "this_turn",
+          "span": {
+            "source": "text",
+            "start": 26,
+            "end": 58
+          }
+        }
+      ],
+      "protections": [],
+      "replacements": [],
+      "lingering": [],
+      "modifiers": [
+        {
+          "kind": "damage_halve",
+          "subject": {
+            "ref": "self",
+            "zones": [],
+            "includes_any": []
+          },
+          "damage_to": "opponent",
+          "damage_type": "any",
+          "conditions": [],
+          "duration": "this_turn",
+          "span": {
+            "source": "text",
+            "start": 154,
+            "end": 192
+          }
+        }
+      ],
+      "grants": [],
+      "annotations": [
+        {
+          "pattern": "count_detail",
+          "span": {
+            "source": "text",
+            "start": 71,
+            "end": 76
+          }
+        },
+        {
+          "pattern": "look",
+          "span": {
+            "source": "text",
+            "start": 111,
+            "end": 114
+          }
+        }
+      ],
+      "span": {
+        "source": "text",
+        "start": 59,
+        "end": 192
+      }
+    }
+  ],
+  "activation_permits": [],
+  "unsupported": [],
+  "ir_version": 3,
+  "source_hash": "f1cb9e08ef561a6614582fdb6320740989e6d9aee3fe55663c2f478340863ed8"
+}

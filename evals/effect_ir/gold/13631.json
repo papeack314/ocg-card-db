@@ -1,0 +1,195 @@
+{
+  "cid": 13631,
+  "summon": {
+    "normal_summonable": true,
+    "special_summonable": true,
+    "special_only_by": [],
+    "once_per_turn": false,
+    "alt_procedures": []
+  },
+  "archetypes": [],
+  "name_aliases": [],
+  "effects": [
+    {
+      "label": "1",
+      "kind": "quick",
+      "zones": [
+        "spell_trap_zone"
+      ],
+      "on_card_activation": false,
+      "frequencies": [],
+      "events": [],
+      "conditions": [],
+      "costs": [],
+      "actions": [
+        {
+          "verb": "negate_effect",
+          "object": {
+            "ref": "cards",
+            "filter": {
+              "op": "state",
+              "value": "face_up"
+            },
+            "controller": "opponent",
+            "zones": [
+              "monster_zone"
+            ],
+            "includes_any": []
+          },
+          "from_zones": [],
+          "controller": "self",
+          "count": {
+            "min": 1,
+            "max": 1
+          },
+          "targets": true,
+          "optional": false,
+          "ignore_summon_conditions": false,
+          "material_from": [],
+          "alternatives": [],
+          "until": "turn_end",
+          "group_any_of": [],
+          "replaced_with": [],
+          "span": {
+            "source": "text",
+            "start": 72,
+            "end": 96
+          }
+        },
+        {
+          "verb": "negate_effect",
+          "object": {
+            "ref": "cards",
+            "filter": {
+              "op": "and",
+              "args": [
+                {
+                  "op": "card_type",
+                  "values": [
+                    "spell",
+                    "trap"
+                  ]
+                },
+                {
+                  "op": "not",
+                  "arg": {
+                    "op": "state",
+                    "value": "this_card"
+                  }
+                }
+              ]
+            },
+            "controller": "either",
+            "zones": [
+              "spell_trap_zone"
+            ],
+            "includes_any": []
+          },
+          "from_zones": [],
+          "controller": "self",
+          "count": {
+            "min": 0,
+            "max": null
+          },
+          "targets": false,
+          "optional": false,
+          "sequence": "also",
+          "condition": {
+            "kind": "self_state",
+            "subject": {
+              "ref": "self",
+              "filter": {
+                "op": "state",
+                "value": "face_down"
+              },
+              "zones": [],
+              "includes_any": []
+            },
+            "offset": 0,
+            "negate": false,
+            "span": {
+              "source": "text",
+              "start": 97,
+              "end": 117
+            }
+          },
+          "ignore_summon_conditions": false,
+          "material_from": [],
+          "alternatives": [],
+          "until": "turn_end",
+          "group_any_of": [],
+          "replaced_with": [],
+          "span": {
+            "source": "text",
+            "start": 118,
+            "end": 158
+          }
+        }
+      ],
+      "choices": [],
+      "restrictions": [],
+      "protections": [],
+      "replacements": [],
+      "lingering": [],
+      "modifiers": [],
+      "grants": [],
+      "annotations": [
+        {
+          "pattern": "set_timing",
+          "span": {
+            "source": "text",
+            "start": 97,
+            "end": 117
+          }
+        },
+        {
+          "pattern": "zone_spot",
+          "span": {
+            "source": "text",
+            "start": 128,
+            "end": 138
+          }
+        }
+      ],
+      "span": {
+        "source": "text",
+        "start": 39,
+        "end": 159
+      }
+    }
+  ],
+  "activation_permits": [
+    {
+      "where": "hand",
+      "conditions": [
+        {
+          "kind": "cards_not_exist",
+          "subject": {
+            "ref": "cards",
+            "controller": "self",
+            "zones": [
+              "field"
+            ],
+            "includes_any": []
+          },
+          "offset": 0,
+          "negate": false,
+          "span": {
+            "source": "text",
+            "start": 0,
+            "end": 19
+          }
+        }
+      ],
+      "costs": [],
+      "span": {
+        "source": "text",
+        "start": 0,
+        "end": 38
+      }
+    }
+  ],
+  "unsupported": [],
+  "ir_version": 3,
+  "source_hash": "b6ed97ffc50007215d4d2404a92e147aff3d7a575bc0f58543c1ba42bfd1d464"
+}

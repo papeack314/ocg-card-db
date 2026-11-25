@@ -1,0 +1,242 @@
+{
+  "cid": 17655,
+  "summon": {
+    "normal_summonable": true,
+    "special_summonable": true,
+    "special_only_by": [],
+    "once_per_turn": false,
+    "alt_procedures": []
+  },
+  "archetypes": [],
+  "name_aliases": [],
+  "effects": [
+    {
+      "label": "1",
+      "kind": "ignition",
+      "zones": [
+        "spell_trap_zone"
+      ],
+      "on_card_activation": true,
+      "frequencies": [],
+      "events": [],
+      "conditions": [],
+      "costs": [],
+      "actions": [
+        {
+          "verb": "add_to_hand",
+          "object": {
+            "ref": "cards",
+            "filter": {
+              "op": "and",
+              "args": [
+                {
+                  "op": "archetype",
+                  "name": "アマゾネス"
+                },
+                {
+                  "op": "card_type",
+                  "values": [
+                    "monster"
+                  ]
+                }
+              ]
+            },
+            "zones": [],
+            "includes_any": []
+          },
+          "from_zones": [
+            "deck"
+          ],
+          "to_zone": "hand",
+          "controller": "self",
+          "count": {
+            "min": 1,
+            "max": 1
+          },
+          "targets": false,
+          "optional": true,
+          "ignore_summon_conditions": false,
+          "material_from": [],
+          "alternatives": [
+            {
+              "verb": "place",
+              "object": {
+                "ref": "cards",
+                "filter": {
+                  "op": "and",
+                  "args": [
+                    {
+                      "op": "archetype",
+                      "name": "アマゾネス"
+                    },
+                    {
+                      "op": "monster_type",
+                      "values": [
+                        "pendulum"
+                      ]
+                    }
+                  ]
+                },
+                "zones": [],
+                "includes_any": []
+              },
+              "from_zones": [
+                "deck"
+              ],
+              "to_zone": "pendulum_zone",
+              "controller": "self",
+              "count": {
+                "min": 1,
+                "max": 1
+              },
+              "targets": false,
+              "optional": false,
+              "ignore_summon_conditions": false,
+              "material_from": [],
+              "alternatives": [],
+              "group_any_of": [],
+              "replaced_with": []
+            }
+          ],
+          "group_any_of": [],
+          "replaced_with": [],
+          "span": {
+            "source": "text",
+            "start": 48,
+            "end": 111
+          }
+        }
+      ],
+      "choices": [],
+      "restrictions": [],
+      "protections": [],
+      "replacements": [],
+      "lingering": [],
+      "modifiers": [],
+      "grants": [],
+      "annotations": [],
+      "span": {
+        "source": "text",
+        "start": 28,
+        "end": 112
+      }
+    },
+    {
+      "label": "2",
+      "kind": "trigger",
+      "zones": [
+        "spell_trap_zone"
+      ],
+      "on_card_activation": false,
+      "mandatory": false,
+      "frequencies": [
+        {
+          "scope": "name_per_turn",
+          "count": 1,
+          "shared_with": []
+        }
+      ],
+      "events": [
+        {
+          "event": "battle_damage",
+          "subject": {
+            "ref": "player",
+            "controller": "self",
+            "zones": [],
+            "includes_any": []
+          }
+        }
+      ],
+      "conditions": [
+        {
+          "kind": "cards_exist",
+          "subject": {
+            "ref": "cards",
+            "filter": {
+              "op": "and",
+              "args": [
+                {
+                  "op": "archetype",
+                  "name": "アマゾネス"
+                },
+                {
+                  "op": "card_type",
+                  "values": [
+                    "monster"
+                  ]
+                }
+              ]
+            },
+            "controller": "self",
+            "zones": [
+              "field"
+            ],
+            "includes_any": []
+          },
+          "offset": 0,
+          "negate": false,
+          "span": {
+            "source": "text",
+            "start": 114,
+            "end": 141
+          }
+        }
+      ],
+      "costs": [],
+      "actions": [
+        {
+          "verb": "gain_lp",
+          "object": {
+            "ref": "cards",
+            "zones": [],
+            "includes_any": []
+          },
+          "from_zones": [],
+          "controller": "self",
+          "count": {
+            "min": 1,
+            "max": 1
+          },
+          "targets": false,
+          "optional": false,
+          "ignore_summon_conditions": false,
+          "material_from": [],
+          "alternatives": [],
+          "group_any_of": [],
+          "replaced_with": [],
+          "span": {
+            "source": "text",
+            "start": 163,
+            "end": 186
+          }
+        }
+      ],
+      "choices": [],
+      "restrictions": [],
+      "protections": [],
+      "replacements": [],
+      "lingering": [],
+      "modifiers": [],
+      "grants": [],
+      "annotations": [
+        {
+          "pattern": "quantity_detail",
+          "span": {
+            "source": "text",
+            "start": 163,
+            "end": 176
+          }
+        }
+      ],
+      "span": {
+        "source": "text",
+        "start": 112,
+        "end": 187
+      }
+    }
+  ],
+  "activation_permits": [],
+  "unsupported": [],
+  "ir_version": 3,
+  "source_hash": "3f144c911166a5ea90625220f470b5e99b7044b7ed9455f8857030609d36d012"
+}

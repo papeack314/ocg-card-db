@@ -1,0 +1,224 @@
+{
+  "cid": 13082,
+  "summon": {
+    "normal_summonable": false,
+    "special_summonable": true,
+    "special_only_by": [],
+    "once_per_turn": false,
+    "materials": {
+      "method": "link",
+      "min": 2,
+      "slots": [
+        {
+          "filter": {
+            "op": "card_type",
+            "values": [
+              "monster"
+            ]
+          },
+          "count": {
+            "min": 2,
+            "max": null
+          }
+        }
+      ],
+      "group": [],
+      "extra_sources": [],
+      "only_from_zones": [],
+      "span": {
+        "source": "text",
+        "start": 0,
+        "end": 9
+      }
+    },
+    "alt_procedures": []
+  },
+  "archetypes": [],
+  "name_aliases": [],
+  "effects": [
+    {
+      "label": "1",
+      "kind": "quick",
+      "zones": [
+        "monster_zone"
+      ],
+      "on_card_activation": false,
+      "frequencies": [
+        {
+          "scope": "name_per_turn",
+          "count": 1,
+          "shared_with": []
+        },
+        {
+          "scope": "while_face_up_once",
+          "count": 1,
+          "shared_with": []
+        }
+      ],
+      "timing": {
+        "turn": "either",
+        "phases": []
+      },
+      "events": [],
+      "conditions": [],
+      "costs": [],
+      "actions": [
+        {
+          "verb": "return_to_hand",
+          "object": {
+            "ref": "cards",
+            "filter": {
+              "op": "card_type",
+              "values": [
+                "monster"
+              ]
+            },
+            "controller": "either",
+            "zones": [
+              "monster_zone",
+              "gy"
+            ],
+            "includes_any": []
+          },
+          "from_zones": [
+            "monster_zone",
+            "gy"
+          ],
+          "to_zone": "hand",
+          "controller": "either",
+          "count": {
+            "min": 1,
+            "max": null,
+            "per": {
+              "of": "co_linked_monsters"
+            }
+          },
+          "targets": true,
+          "optional": false,
+          "ignore_summon_conditions": false,
+          "material_from": [],
+          "alternatives": [],
+          "group_any_of": [],
+          "replaced_with": [],
+          "span": {
+            "source": "text",
+            "start": 140,
+            "end": 153
+          }
+        }
+      ],
+      "choices": [],
+      "restrictions": [],
+      "protections": [],
+      "replacements": [],
+      "lingering": [],
+      "modifiers": [],
+      "grants": [],
+      "annotations": [],
+      "span": {
+        "source": "text",
+        "start": 44,
+        "end": 154
+      }
+    },
+    {
+      "label": "2",
+      "kind": "trigger",
+      "zones": [
+        "monster_zone"
+      ],
+      "on_card_activation": false,
+      "mandatory": false,
+      "frequencies": [
+        {
+          "scope": "name_per_turn",
+          "count": 1,
+          "shared_with": []
+        }
+      ],
+      "events": [
+        {
+          "event": "destroyed",
+          "subject": {
+            "ref": "cards",
+            "filter": {
+              "op": "state",
+              "value": "in_this_link_zone"
+            },
+            "zones": [],
+            "includes_any": []
+          },
+          "cause": "battle"
+        },
+        {
+          "event": "sent_to_gy",
+          "subject": {
+            "ref": "cards",
+            "filter": {
+              "op": "state",
+              "value": "in_this_link_zone"
+            },
+            "zones": [],
+            "includes_any": []
+          }
+        }
+      ],
+      "conditions": [],
+      "costs": [],
+      "actions": [
+        {
+          "verb": "special_summon",
+          "object": {
+            "ref": "cards",
+            "filter": {
+              "op": "race",
+              "values": [
+                "サイバース族"
+              ]
+            },
+            "zones": [],
+            "includes_any": []
+          },
+          "from_zones": [
+            "hand"
+          ],
+          "to_zone": "monster_zone",
+          "controller": "self",
+          "count": {
+            "min": 1,
+            "max": 1
+          },
+          "targets": false,
+          "optional": false,
+          "ignore_summon_conditions": false,
+          "material_from": [],
+          "alternatives": [],
+          "group_any_of": [],
+          "replaced_with": [],
+          "span": {
+            "source": "text",
+            "start": 204,
+            "end": 228
+          }
+        }
+      ],
+      "choices": [],
+      "restrictions": [],
+      "protections": [],
+      "replacements": [],
+      "lingering": [],
+      "modifiers": [],
+      "grants": [],
+      "annotations": [],
+      "span": {
+        "source": "text",
+        "start": 155,
+        "end": 229
+      }
+    }
+  ],
+  "activation_permits": [],
+  "unsupported": [],
+  "ir_version": 3,
+  "source_hash": "98decf0f8b80a43c2ab4816e151a5201f30b94014c496307ea82d549cecff242"
+}

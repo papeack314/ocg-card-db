@@ -1,0 +1,256 @@
+{
+  "cid": 12870,
+  "summon": {
+    "normal_summonable": false,
+    "special_summonable": true,
+    "special_only_by": [],
+    "once_per_turn": false,
+    "materials": {
+      "method": "fusion",
+      "slots": [
+        {
+          "filter": {
+            "op": "monster_type",
+            "values": [
+              "fusion"
+            ]
+          },
+          "count": {
+            "min": 1,
+            "max": 1
+          }
+        },
+        {
+          "filter": {
+            "op": "attribute",
+            "values": [
+              "闇属性"
+            ]
+          },
+          "count": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      ],
+      "group": [],
+      "extra_sources": [],
+      "only_from_zones": [],
+      "span": {
+        "source": "text",
+        "start": 0,
+        "end": 16
+      }
+    },
+    "alt_procedures": []
+  },
+  "archetypes": [],
+  "name_aliases": [],
+  "effects": [
+    {
+      "label": "1",
+      "kind": "ignition",
+      "zones": [
+        "monster_zone"
+      ],
+      "on_card_activation": false,
+      "frequencies": [
+        {
+          "scope": "card_per_turn",
+          "count": 1,
+          "shared_with": []
+        }
+      ],
+      "timing": {
+        "phases": [],
+        "opponent_turn_if": []
+      },
+      "events": [],
+      "conditions": [],
+      "costs": [],
+      "actions": [
+        {
+          "verb": "place_counter",
+          "object": {
+            "ref": "cards",
+            "filter": {
+              "op": "state",
+              "value": "face_up"
+            },
+            "controller": "opponent",
+            "zones": [
+              "monster_zone"
+            ],
+            "includes_any": []
+          },
+          "from_zones": [],
+          "controller": "self",
+          "count": {
+            "min": 1,
+            "max": 1
+          },
+          "targets": true,
+          "optional": false,
+          "amount": 1,
+          "ignore_summon_conditions": false,
+          "material_from": [],
+          "alternatives": [],
+          "counter": "捕食カウンター",
+          "group_any_of": [],
+          "replaced_with": [],
+          "span": {
+            "source": "text",
+            "start": 58,
+            "end": 78
+          }
+        },
+        {
+          "verb": "change_level",
+          "object": {
+            "ref": "cards",
+            "filter": {
+              "op": "and",
+              "args": [
+                {
+                  "op": "level",
+                  "min": 2,
+                  "original": false
+                },
+                {
+                  "op": "unknown",
+                  "note": "has a predator counter"
+                }
+              ]
+            },
+            "zones": [],
+            "includes_any": []
+          },
+          "from_zones": [],
+          "controller": "self",
+          "count": {
+            "min": 1,
+            "max": 1
+          },
+          "targets": false,
+          "optional": false,
+          "amount": 1,
+          "operation": "set",
+          "ignore_summon_conditions": false,
+          "material_from": [],
+          "alternatives": [],
+          "group_any_of": [],
+          "replaced_with": [],
+          "span": {
+            "source": "text",
+            "start": 79,
+            "end": 112
+          }
+        }
+      ],
+      "choices": [],
+      "restrictions": [],
+      "protections": [],
+      "replacements": [],
+      "lingering": [],
+      "modifiers": [],
+      "grants": [],
+      "annotations": [],
+      "span": {
+        "source": "text",
+        "start": 17,
+        "end": 131
+      }
+    },
+    {
+      "label": "2",
+      "kind": "continuous",
+      "zones": [
+        "monster_zone"
+      ],
+      "on_card_activation": false,
+      "frequencies": [],
+      "events": [],
+      "conditions": [
+        {
+          "kind": "self_state",
+          "subject": {
+            "ref": "self",
+            "zones": [
+              "monster_zone"
+            ],
+            "includes_any": []
+          },
+          "offset": 0,
+          "negate": false,
+          "span": {
+            "source": "text",
+            "start": 133,
+            "end": 154
+          }
+        }
+      ],
+      "costs": [],
+      "actions": [
+        {
+          "verb": "negate_effect",
+          "object": {
+            "ref": "triggering_effect",
+            "filter": {
+              "op": "and",
+              "args": [
+                {
+                  "op": "card_type",
+                  "values": [
+                    "monster"
+                  ]
+                },
+                {
+                  "op": "unknown",
+                  "note": "monster with a predator counter"
+                }
+              ]
+            },
+            "controller": "opponent",
+            "zones": [],
+            "includes_any": []
+          },
+          "from_zones": [],
+          "controller": "self",
+          "count": {
+            "min": 1,
+            "max": 1
+          },
+          "targets": false,
+          "optional": false,
+          "ignore_summon_conditions": false,
+          "material_from": [],
+          "alternatives": [],
+          "group_any_of": [],
+          "replaced_with": [],
+          "span": {
+            "source": "text",
+            "start": 155,
+            "end": 192
+          }
+        }
+      ],
+      "choices": [],
+      "restrictions": [],
+      "protections": [],
+      "replacements": [],
+      "lingering": [],
+      "modifiers": [],
+      "grants": [],
+      "annotations": [],
+      "span": {
+        "source": "text",
+        "start": 131,
+        "end": 193
+      }
+    }
+  ],
+  "activation_permits": [],
+  "unsupported": [],
+  "ir_version": 3,
+  "source_hash": "98043f21edf93d471fc9574559b85ae8b474aef930e6c610677e9bd0889480ea"
+}

@@ -1,0 +1,238 @@
+{
+  "cid": 14168,
+  "summon": {
+    "normal_summonable": true,
+    "special_summonable": true,
+    "special_only_by": [],
+    "once_per_turn": false,
+    "alt_procedures": []
+  },
+  "archetypes": [],
+  "name_aliases": [],
+  "effects": [
+    {
+      "label": "1",
+      "kind": "ignition",
+      "zones": [
+        "hand",
+        "spell_trap_zone"
+      ],
+      "on_card_activation": false,
+      "frequencies": [
+        {
+          "scope": "name_per_turn",
+          "count": 1,
+          "shared_with": []
+        }
+      ],
+      "events": [],
+      "conditions": [],
+      "costs": [],
+      "actions": [
+        {
+          "verb": "return_to_deck",
+          "object": {
+            "ref": "cards",
+            "filter": {
+              "op": "or",
+              "args": [
+                {
+                  "op": "name",
+                  "name": "ハーピィ・レディ"
+                },
+                {
+                  "op": "name",
+                  "name": "ハーピィ・レディ三姉妹"
+                }
+              ]
+            },
+            "controller": "self",
+            "zones": [
+              "gy"
+            ],
+            "includes_any": []
+          },
+          "from_zones": [
+            "gy"
+          ],
+          "to_zone": "deck",
+          "controller": "self",
+          "count": {
+            "min": 3,
+            "max": 3
+          },
+          "targets": true,
+          "optional": false,
+          "ignore_summon_conditions": false,
+          "material_from": [],
+          "deck_position": "shuffle",
+          "alternatives": [],
+          "group_any_of": [],
+          "replaced_with": [],
+          "span": {
+            "source": "text",
+            "start": 29,
+            "end": 99
+          }
+        },
+        {
+          "verb": "draw",
+          "object": {
+            "ref": "cards",
+            "zones": [],
+            "includes_any": []
+          },
+          "from_zones": [],
+          "controller": "self",
+          "count": {
+            "min": 1,
+            "max": 1
+          },
+          "targets": false,
+          "optional": false,
+          "sequence": "then",
+          "amount": 1,
+          "condition": {
+            "kind": "cards_exist",
+            "subject": {
+              "ref": "cards",
+              "filter": {
+                "op": "and",
+                "args": [
+                  {
+                    "op": "archetype",
+                    "name": "ハーピィ"
+                  },
+                  {
+                    "op": "level",
+                    "min": 5,
+                    "original": false
+                  }
+                ]
+              },
+              "controller": "self",
+              "zones": [
+                "monster_zone"
+              ],
+              "includes_any": []
+            },
+            "offset": 0,
+            "negate": true,
+            "span": {
+              "source": "text",
+              "start": 119,
+              "end": 159
+            }
+          },
+          "ignore_summon_conditions": false,
+          "material_from": [],
+          "alternatives": [],
+          "group_any_of": [],
+          "replaced_with": [],
+          "span": {
+            "source": "text",
+            "start": 99,
+            "end": 119
+          }
+        },
+        {
+          "verb": "draw",
+          "object": {
+            "ref": "cards",
+            "zones": [],
+            "includes_any": []
+          },
+          "from_zones": [],
+          "controller": "self",
+          "count": {
+            "min": 1,
+            "max": 1
+          },
+          "targets": false,
+          "optional": false,
+          "sequence": "then",
+          "amount": 2,
+          "condition": {
+            "kind": "cards_exist",
+            "subject": {
+              "ref": "cards",
+              "filter": {
+                "op": "and",
+                "args": [
+                  {
+                    "op": "archetype",
+                    "name": "ハーピィ"
+                  },
+                  {
+                    "op": "level",
+                    "min": 5,
+                    "original": false
+                  }
+                ]
+              },
+              "controller": "self",
+              "zones": [
+                "monster_zone"
+              ],
+              "includes_any": []
+            },
+            "offset": 0,
+            "negate": false,
+            "span": {
+              "source": "text",
+              "start": 119,
+              "end": 159
+            }
+          },
+          "ignore_summon_conditions": false,
+          "material_from": [],
+          "alternatives": [],
+          "group_any_of": [],
+          "replaced_with": [],
+          "span": {
+            "source": "text",
+            "start": 161,
+            "end": 174
+          }
+        }
+      ],
+      "choices": [],
+      "restrictions": [
+        {
+          "who": "self",
+          "kind": "only",
+          "action": "special_summon",
+          "material_for": [],
+          "filter": {
+            "op": "attribute",
+            "values": [
+              "風属性"
+            ]
+          },
+          "from_zones": [],
+          "duration": "this_turn",
+          "span": {
+            "source": "text",
+            "start": 175,
+            "end": 215
+          }
+        }
+      ],
+      "protections": [],
+      "replacements": [],
+      "lingering": [],
+      "modifiers": [],
+      "grants": [],
+      "annotations": [],
+      "span": {
+        "source": "text",
+        "start": 27,
+        "end": 215
+      }
+    }
+  ],
+  "activation_permits": [],
+  "unsupported": [],
+  "ir_version": 3,
+  "source_hash": "e3763c8f658c073d785d0c8d8a37cc9efa56ae4bacaac6ba098c408303333463"
+}

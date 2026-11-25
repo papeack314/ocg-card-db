@@ -1,0 +1,347 @@
+{
+  "cid": 20786,
+  "summon": {
+    "normal_summonable": false,
+    "special_summonable": true,
+    "special_only_by": [],
+    "once_per_turn": false,
+    "materials": {
+      "method": "link",
+      "min": 2,
+      "slots": [],
+      "group": [
+        {
+          "kind": "contains",
+          "filter": {
+            "op": "race",
+            "values": [
+              "悪魔族"
+            ]
+          },
+          "count": 1
+        }
+      ],
+      "extra_sources": [],
+      "only_from_zones": [],
+      "span": {
+        "source": "text",
+        "start": 0,
+        "end": 20
+      }
+    },
+    "alt_procedures": []
+  },
+  "archetypes": [],
+  "name_aliases": [],
+  "effects": [
+    {
+      "label": "1",
+      "kind": "quick",
+      "zones": [
+        "monster_zone"
+      ],
+      "on_card_activation": false,
+      "frequencies": [
+        {
+          "scope": "name_per_turn",
+          "count": 1,
+          "shared_with": []
+        }
+      ],
+      "timing": {
+        "turn": "either",
+        "phases": [
+          "main"
+        ]
+      },
+      "events": [],
+      "conditions": [],
+      "costs": [
+        {
+          "verb": "discard",
+          "object": {
+            "ref": "cards",
+            "zones": [],
+            "includes_any": []
+          },
+          "from_zones": [
+            "hand"
+          ],
+          "controller": "self",
+          "count": {
+            "min": 1,
+            "max": 1
+          },
+          "targets": false,
+          "optional": false,
+          "ignore_summon_conditions": false,
+          "material_from": [],
+          "alternatives": [],
+          "group_any_of": [],
+          "replaced_with": [],
+          "span": {
+            "source": "text",
+            "start": 72,
+            "end": 79
+          }
+        }
+      ],
+      "actions": [],
+      "choices": [
+        {
+          "costs": [],
+          "events": [],
+          "actions": [
+            {
+              "verb": "destroy",
+              "object": {
+                "ref": "cards",
+                "controller": "either",
+                "zones": [
+                  "field"
+                ],
+                "includes_any": []
+              },
+              "from_zones": [],
+              "controller": "self",
+              "count": {
+                "min": 1,
+                "max": 1
+              },
+              "targets": false,
+              "optional": false,
+              "ignore_summon_conditions": false,
+              "material_from": [],
+              "alternatives": [],
+              "group_any_of": [],
+              "replaced_with": [],
+              "span": {
+                "source": "text",
+                "start": 102,
+                "end": 118
+              }
+            }
+          ],
+          "restrictions": [],
+          "lingering": []
+        },
+        {
+          "costs": [],
+          "events": [],
+          "actions": [
+            {
+              "verb": "banish",
+              "object": {
+                "ref": "self",
+                "zones": [],
+                "includes_any": []
+              },
+              "from_zones": [],
+              "to_zone": "banished",
+              "controller": "self",
+              "count": {
+                "min": 1,
+                "max": 1
+              },
+              "targets": false,
+              "optional": false,
+              "ignore_summon_conditions": false,
+              "material_from": [],
+              "alternatives": [],
+              "until": "end_phase",
+              "group_any_of": [],
+              "replaced_with": [],
+              "span": {
+                "source": "text",
+                "start": 121,
+                "end": 139
+              }
+            },
+            {
+              "verb": "special_summon",
+              "object": {
+                "ref": "cards",
+                "filter": {
+                  "op": "attribute",
+                  "values": [
+                    "光属性",
+                    "闇属性"
+                  ]
+                },
+                "controller": "self",
+                "zones": [],
+                "includes_any": []
+              },
+              "from_zones": [
+                "gy"
+              ],
+              "to_zone": "monster_zone",
+              "controller": "self",
+              "count": {
+                "min": 1,
+                "max": 1
+              },
+              "targets": false,
+              "optional": false,
+              "ignore_summon_conditions": false,
+              "material_from": [],
+              "alternatives": [],
+              "group_any_of": [],
+              "replaced_with": [],
+              "span": {
+                "source": "text",
+                "start": 140,
+                "end": 166
+              }
+            }
+          ],
+          "restrictions": [],
+          "lingering": []
+        }
+      ],
+      "restrictions": [],
+      "protections": [],
+      "replacements": [],
+      "lingering": [],
+      "modifiers": [],
+      "grants": [],
+      "annotations": [],
+      "span": {
+        "source": "text",
+        "start": 55,
+        "end": 167
+      }
+    },
+    {
+      "label": "2",
+      "kind": "trigger",
+      "zones": [
+        "monster_zone"
+      ],
+      "on_card_activation": false,
+      "mandatory": false,
+      "frequencies": [
+        {
+          "scope": "name_per_turn",
+          "count": 1,
+          "shared_with": []
+        }
+      ],
+      "timing": {
+        "turn": "own",
+        "phases": [
+          "standby"
+        ]
+      },
+      "events": [
+        {
+          "event": "phase",
+          "subject": {
+            "ref": "self",
+            "zones": [],
+            "includes_any": []
+          }
+        }
+      ],
+      "conditions": [],
+      "costs": [],
+      "actions": [
+        {
+          "verb": "draw",
+          "object": {
+            "ref": "cards",
+            "zones": [],
+            "includes_any": []
+          },
+          "from_zones": [],
+          "controller": "self",
+          "count": {
+            "min": 1,
+            "max": 1
+          },
+          "targets": false,
+          "optional": false,
+          "amount": 1,
+          "ignore_summon_conditions": false,
+          "material_from": [],
+          "alternatives": [],
+          "group_any_of": [],
+          "per": {
+            "of": "distinct_races",
+            "subject": {
+              "ref": "cards",
+              "filter": {
+                "op": "card_type",
+                "values": [
+                  "monster"
+                ]
+              },
+              "controller": "self",
+              "zones": [
+                "gy"
+              ],
+              "includes_any": []
+            }
+          },
+          "replaced_with": [],
+          "span": {
+            "source": "text",
+            "start": 188,
+            "end": 217
+          }
+        },
+        {
+          "verb": "return_to_deck",
+          "object": {
+            "ref": "cards",
+            "zones": [],
+            "includes_any": []
+          },
+          "from_zones": [
+            "hand"
+          ],
+          "to_zone": "deck",
+          "controller": "self",
+          "count": {
+            "min": 1,
+            "max": null,
+            "per": {
+              "of": "previous_count"
+            }
+          },
+          "targets": false,
+          "optional": false,
+          "sequence": "then",
+          "ignore_summon_conditions": false,
+          "material_from": [],
+          "deck_position": "any_order_bottom",
+          "alternatives": [],
+          "group_any_of": [],
+          "replaced_with": [],
+          "span": {
+            "source": "text",
+            "start": 222,
+            "end": 253
+          }
+        }
+      ],
+      "choices": [],
+      "restrictions": [],
+      "protections": [],
+      "replacements": [],
+      "lingering": [],
+      "modifiers": [],
+      "grants": [],
+      "annotations": [],
+      "span": {
+        "source": "text",
+        "start": 168,
+        "end": 254
+      }
+    }
+  ],
+  "activation_permits": [],
+  "unsupported": [],
+  "ir_version": 3,
+  "source_hash": "4c7b3c78e8084832bbd95d7665e2c9daa7e3e8840d0e71e4740137f838821236"
+}

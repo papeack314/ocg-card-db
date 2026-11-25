@@ -4,14 +4,14 @@ import argparse
 import json
 import sys
 from collections import Counter
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Collection, Iterable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 from pydantic import BaseModel, ValidationError
 
-from ocg_card_db.ir.extractor import BatchItem, describe
+from ocg_card_db.ir.extractor import BatchItem, Extractor, describe
 from ocg_card_db.ir.model import Action, CardEffectIR, Effect, Span, effect_events, iter_effects
 from ocg_card_db.ir.pipeline import extractor_version, preprocess_card
 from ocg_card_db.ir.repository import EvalRun, IRRepository
@@ -279,8 +279,13 @@ def _with_quotes(ir: CardEffectIR, text: str, ptext: str | None) -> dict[str, An
     return data
 
 
-def build_examples(repo: IRRepository, gold_dir: Path, *, limit: int = 3) -> list[str]:
-    """Render up to ``limit`` gold cards as input/output pairs, using texts from the local DB."""
+def build_examples(
+    repo: IRRepository, gold_dir: Path, *, limit: int = 3, exclude: Collection[int] = ()
+) -> list[str]:
+    """Render up to ``limit`` gold cards as input/output pairs, using texts from the local DB.
+
+    ``exclude``: cards being evaluated must not be shown as examples.
+    """
     if limit <= 0:
         return []
     try:
@@ -289,7 +294,11 @@ def build_examples(repo: IRRepository, gold_dir: Path, *, limit: int = 3) -> lis
         return []
     cards = {c.cid: c for c in repo.load_cards([g.ir.cid for g in gold])}
     usable = [
-        g for g in gold if g.ir.cid in cards and cards[g.ir.cid].content_hash == g.ir.source_hash
+        g
+        for g in gold
+        if g.ir.cid in cards
+        and cards[g.ir.cid].content_hash == g.ir.source_hash
+        and g.ir.cid not in exclude
     ]
     # Prefer cards with more effects: they show more of the vocabulary.
     usable.sort(key=lambda g: (-len(g.ir.effects), g.ir.cid))
@@ -304,7 +313,133 @@ def build_examples(repo: IRRepository, gold_dir: Path, *, limit: int = 3) -> lis
     return examples
 
 
+# ---------------------------------------------------------------- fresh extraction (T072)
+
+
+@dataclass
+class FreshResult:
+    comparison: Comparison
+    calls: int = 0
+    cost_usd_equiv: float = 0.0
+    seconds: float = 0.0
+    failed: list[str] = field(default_factory=list)
+
+
+def fresh_evaluate(
+    repo: IRRepository,
+    gold: Sequence[GoldEntry],
+    gold_dir: Path,
+    make_extractor: Callable[[Sequence[str]], Extractor],
+    *,
+    examples: int = 3,
+    folds: int = 2,
+    batch_size: int = 5,
+    concurrency: int = 2,
+) -> FreshResult:
+    """Extract the gold cards again and compare, without touching the stored IRs.
+
+    The gold cards are split into ``folds``; each fold is extracted with few-shot examples taken
+    from the other folds only, so no card is shown its own answer. Results live in memory;
+    only the call records go to ``repo`` (they feed the per-model estimates).
+    """
+    from ocg_card_db.ir.pipeline import Pipeline, known_names, plan
+    from ocg_card_db.ir.repository import InMemoryIRRepository
+
+    cards = {c.cid: c for c in repo.load_cards([g.ir.cid for g in gold])}
+    usable = sorted(
+        (g for g in gold if g.ir.cid in cards and cards[g.ir.cid].content_hash == g.ir.source_hash),
+        key=lambda g: g.ir.cid,
+    )
+    out = FreshResult(Comparison())
+    all_cards = repo.load_cards()
+    known = known_names(all_cards)
+    for k in range(folds):
+        fold = [g for i, g in enumerate(usable) if i % folds == k]
+        if not fold:
+            continue
+        cids = {g.ir.cid for g in fold}
+        extractor = make_extractor(build_examples(repo, gold_dir, limit=examples, exclude=cids))
+        memory = InMemoryIRRepository([cards[c] for c in sorted(cids)])
+        work = plan(memory.load_cards(), {}, version="fresh")
+        Pipeline(memory, extractor, known, version="fresh").run(
+            work, batch_size=batch_size, concurrency=concurrency
+        )
+        for call in memory.calls:
+            repo.add_call(call)
+            out.calls += 1
+            out.cost_usd_equiv += call.cost_usd_equiv or 0.0
+            out.seconds += (call.duration_ms or 0) / 1000
+        stored = memory.stored()
+        for entry in fold:
+            row = stored.get(entry.ir.cid)
+            if row is None or row.ir is None:
+                out.failed.append(cards[entry.ir.cid].name)
+            compare(entry.ir, row.ir if row else None, cards[entry.ir.cid].name, out.comparison)
+    return out
+
+
 # ---------------------------------------------------------------- command
+
+
+def _run_fresh(args: argparse.Namespace, repo: IRRepository, gold: Sequence[GoldEntry]) -> int:
+    """``ir eval --fresh``: extract the gold cards again with ``--model`` and compare (T072)."""
+    from ocg_card_db.ir.commands import _confirm, _estimate_line, make_extractor
+
+    print(
+        f"正解データ {len(gold)} 枚を {args.model} で抽出し直して比べます"
+        "(2組に分け、見本は他方の組から)。"
+        f"見込み: {_estimate_line(len(gold), args, repo)}"
+    )
+    if not args.yes and not _confirm("続行しますか? [y/N] "):
+        print("中止しました")
+        return 0
+    result = fresh_evaluate(
+        repo,
+        gold,
+        args.gold,
+        lambda examples: make_extractor(args.model, examples),
+        examples=args.examples,
+        batch_size=args.batch_size,
+        concurrency=args.concurrency,
+    )
+    metrics = result.comparison.metrics()
+    repo.save_eval_run(
+        EvalRun(
+            extractor_version=f"{extractor_version()}-fresh",
+            model=args.model,
+            metrics=metrics,
+            mismatches=result.comparison.mismatches,
+        )
+    )
+    if args.json:
+        print(
+            json.dumps(
+                {
+                    "model": args.model,
+                    "metrics": metrics,
+                    "cost_usd_equiv": result.cost_usd_equiv,
+                    "calls": result.calls,
+                    "mismatches": result.comparison.mismatches,
+                },
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
+        return 0
+    comp = result.comparison
+    print(
+        f"モデル {args.model}: 呼び出し {result.calls} 回・換算 ${result.cost_usd_equiv:.2f}・"
+        f"合計 {result.seconds / 60:.1f} 分"
+    )
+    for component in COMPONENTS:
+        if component in metrics:
+            print(
+                f"  {component:<13} {metrics[component] * 100:5.1f}%"
+                f"  ({comp.hits[component]}/{comp.totals[component]})"
+            )
+    if result.failed:
+        print(f"  抽出できなかったカード: {', '.join(result.failed)}")
+    return 0
 
 
 def _format_delta(now: float, before: float | None) -> str:
@@ -320,6 +455,8 @@ def run_eval(args: argparse.Namespace, repo: IRRepository) -> int:
     except GoldError as exc:
         print(f"エラー: {exc}", file=sys.stderr)
         return 2
+    if args.fresh:
+        return _run_fresh(args, repo, gold)
     comp, warnings = evaluate(gold, repo)
     for warning in warnings:
         print(f"警告: {warning}", file=sys.stderr)

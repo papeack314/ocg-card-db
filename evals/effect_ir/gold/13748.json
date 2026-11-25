@@ -1,0 +1,290 @@
+{
+  "cid": 13748,
+  "summon": {
+    "normal_summonable": false,
+    "special_summonable": true,
+    "special_only_by": [],
+    "once_per_turn": false,
+    "materials": {
+      "method": "synchro",
+      "slots": [
+        {
+          "filter": {
+            "op": "and",
+            "args": [
+              {
+                "op": "archetype",
+                "name": "ドラグニティ"
+              },
+              {
+                "op": "monster_type",
+                "values": [
+                  "tuner"
+                ]
+              }
+            ]
+          },
+          "count": {
+            "min": 1,
+            "max": 1
+          }
+        },
+        {
+          "filter": {
+            "op": "not",
+            "arg": {
+              "op": "monster_type",
+              "values": [
+                "tuner"
+              ]
+            }
+          },
+          "count": {
+            "min": 1,
+            "max": null
+          }
+        }
+      ],
+      "group": [],
+      "extra_sources": [],
+      "only_from_zones": [],
+      "span": {
+        "source": "text",
+        "start": 0,
+        "end": 31
+      }
+    },
+    "alt_procedures": []
+  },
+  "archetypes": [
+    {
+      "name": "ドラグニティ",
+      "relation": "name_contains"
+    }
+  ],
+  "name_aliases": [],
+  "effects": [
+    {
+      "label": "1",
+      "kind": "trigger",
+      "zones": [
+        "monster_zone"
+      ],
+      "on_card_activation": false,
+      "mandatory": false,
+      "frequencies": [
+        {
+          "scope": "name_per_turn",
+          "count": 1,
+          "shared_with": []
+        }
+      ],
+      "events": [
+        {
+          "event": "special_summoned",
+          "subject": {
+            "ref": "self",
+            "zones": [],
+            "includes_any": []
+          }
+        }
+      ],
+      "conditions": [],
+      "costs": [],
+      "actions": [
+        {
+          "verb": "equip",
+          "object": {
+            "ref": "cards",
+            "filter": {
+              "op": "and",
+              "args": [
+                {
+                  "op": "archetype",
+                  "name": "ドラグニティ"
+                },
+                {
+                  "op": "card_type",
+                  "values": [
+                    "monster"
+                  ]
+                }
+              ]
+            },
+            "controller": "self",
+            "zones": [
+              "gy"
+            ],
+            "includes_any": []
+          },
+          "from_zones": [
+            "gy"
+          ],
+          "controller": "self",
+          "count": {
+            "min": 1,
+            "max": 1
+          },
+          "targets": true,
+          "optional": false,
+          "ignore_summon_conditions": false,
+          "material_from": [],
+          "equip_to": {
+            "ref": "self",
+            "zones": [],
+            "includes_any": []
+          },
+          "alternatives": [],
+          "group_any_of": [],
+          "replaced_with": [],
+          "span": {
+            "source": "text",
+            "start": 116,
+            "end": 144
+          }
+        }
+      ],
+      "choices": [],
+      "restrictions": [],
+      "protections": [],
+      "replacements": [],
+      "lingering": [],
+      "modifiers": [],
+      "grants": [],
+      "annotations": [],
+      "span": {
+        "source": "text",
+        "start": 66,
+        "end": 145
+      }
+    },
+    {
+      "label": "2",
+      "kind": "trigger",
+      "zones": [
+        "gy"
+      ],
+      "on_card_activation": false,
+      "mandatory": false,
+      "frequencies": [
+        {
+          "scope": "name_per_turn",
+          "count": 1,
+          "shared_with": []
+        }
+      ],
+      "events": [
+        {
+          "event": "sent_to_gy",
+          "subject": {
+            "ref": "self",
+            "zones": [],
+            "includes_any": []
+          }
+        }
+      ],
+      "conditions": [],
+      "costs": [],
+      "actions": [
+        {
+          "verb": "equip",
+          "object": {
+            "ref": "self",
+            "zones": [],
+            "includes_any": []
+          },
+          "from_zones": [
+            "gy"
+          ],
+          "controller": "self",
+          "count": {
+            "min": 1,
+            "max": 1
+          },
+          "targets": true,
+          "optional": false,
+          "ignore_summon_conditions": false,
+          "material_from": [],
+          "equip_to": {
+            "ref": "cards",
+            "filter": {
+              "op": "and",
+              "args": [
+                {
+                  "op": "archetype",
+                  "name": "ドラグニティ"
+                },
+                {
+                  "op": "card_type",
+                  "values": [
+                    "monster"
+                  ]
+                }
+              ]
+            },
+            "controller": "self",
+            "zones": [
+              "monster_zone"
+            ],
+            "includes_any": []
+          },
+          "alternatives": [],
+          "group_any_of": [],
+          "replaced_with": [],
+          "span": {
+            "source": "text",
+            "start": 199,
+            "end": 246
+          }
+        },
+        {
+          "verb": "change_atk_def",
+          "object": {
+            "ref": "previous_object",
+            "zones": [],
+            "includes_any": []
+          },
+          "from_zones": [],
+          "controller": "self",
+          "count": {
+            "min": 1,
+            "max": 1
+          },
+          "targets": false,
+          "optional": false,
+          "sequence": "also",
+          "amount": 1000,
+          "operation": "increase",
+          "ignore_summon_conditions": false,
+          "material_from": [],
+          "alternatives": [],
+          "stat": "both",
+          "group_any_of": [],
+          "replaced_with": [],
+          "span": {
+            "source": "text",
+            "start": 205,
+            "end": 219
+          }
+        }
+      ],
+      "choices": [],
+      "restrictions": [],
+      "protections": [],
+      "replacements": [],
+      "lingering": [],
+      "modifiers": [],
+      "grants": [],
+      "annotations": [],
+      "span": {
+        "source": "text",
+        "start": 146,
+        "end": 247
+      }
+    }
+  ],
+  "activation_permits": [],
+  "unsupported": [],
+  "ir_version": 3,
+  "source_hash": "eae65583853a37607289fc30add97e3595816db5510ba521f306c3350c4e78d7"
+}

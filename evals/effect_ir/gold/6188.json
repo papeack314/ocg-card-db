@@ -1,0 +1,76 @@
+{
+  "cid": 6188,
+  "summon": {
+    "normal_summonable": true,
+    "special_summonable": true,
+    "special_only_by": [],
+    "once_per_turn": false,
+    "alt_procedures": []
+  },
+  "archetypes": [],
+  "name_aliases": [
+    {
+      "name": "ハーピィ・レディ",
+      "zones": []
+    }
+  ],
+  "effects": [
+    {
+      "label": "0",
+      "kind": "continuous",
+      "zones": [
+        "monster_zone"
+      ],
+      "on_card_activation": false,
+      "frequencies": [],
+      "events": [],
+      "conditions": [],
+      "costs": [],
+      "actions": [],
+      "choices": [],
+      "restrictions": [
+        {
+          "who": "opponent",
+          "kind": "cannot",
+          "action": "attack",
+          "material_for": [],
+          "filter": {
+            "op": "unknown",
+            "note": "opponent monster that battled this card"
+          },
+          "from_zones": [],
+          "duration": "turns",
+          "span": {
+            "source": "text",
+            "start": 27,
+            "end": 74
+          }
+        }
+      ],
+      "protections": [],
+      "replacements": [],
+      "lingering": [],
+      "modifiers": [],
+      "grants": [],
+      "annotations": [
+        {
+          "pattern": "duration_counted_in_turns",
+          "span": {
+            "source": "text",
+            "start": 48,
+            "end": 63
+          }
+        }
+      ],
+      "span": {
+        "source": "text",
+        "start": 0,
+        "end": 75
+      }
+    }
+  ],
+  "activation_permits": [],
+  "unsupported": [],
+  "ir_version": 3,
+  "source_hash": "f9aea80d29ea928f2eaedfdb5c119297363f81ce22cd2e9fbf710559a2251802"
+}

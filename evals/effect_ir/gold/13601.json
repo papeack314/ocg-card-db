@@ -1,0 +1,286 @@
+{
+  "cid": 13601,
+  "summon": {
+    "normal_summonable": false,
+    "special_summonable": true,
+    "special_only_by": [],
+    "once_per_turn": false,
+    "materials": {
+      "method": "link",
+      "min": 2,
+      "slots": [],
+      "group": [
+        {
+          "kind": "all_different",
+          "property": "name"
+        }
+      ],
+      "extra_sources": [],
+      "only_from_zones": [],
+      "span": {
+        "source": "text",
+        "start": 0,
+        "end": 17
+      }
+    },
+    "alt_procedures": []
+  },
+  "archetypes": [
+    {
+      "name": "トロイメア",
+      "relation": "name_contains"
+    }
+  ],
+  "name_aliases": [],
+  "effects": [
+    {
+      "label": "1",
+      "kind": "trigger",
+      "zones": [
+        "monster_zone"
+      ],
+      "on_card_activation": false,
+      "mandatory": false,
+      "frequencies": [
+        {
+          "scope": "name_per_turn",
+          "count": 1,
+          "shared_with": []
+        }
+      ],
+      "events": [
+        {
+          "event": "link_summoned",
+          "subject": {
+            "ref": "self",
+            "zones": [],
+            "includes_any": []
+          }
+        }
+      ],
+      "conditions": [],
+      "costs": [
+        {
+          "verb": "discard",
+          "object": {
+            "ref": "cards",
+            "zones": [],
+            "includes_any": []
+          },
+          "from_zones": [
+            "hand"
+          ],
+          "controller": "self",
+          "count": {
+            "min": 1,
+            "max": 1
+          },
+          "targets": false,
+          "optional": false,
+          "ignore_summon_conditions": false,
+          "material_from": [],
+          "alternatives": [],
+          "group_any_of": [],
+          "replaced_with": [],
+          "span": {
+            "source": "text",
+            "start": 63,
+            "end": 70
+          }
+        }
+      ],
+      "actions": [
+        {
+          "verb": "return_to_deck",
+          "object": {
+            "ref": "cards",
+            "controller": "either",
+            "zones": [
+              "field"
+            ],
+            "includes_any": []
+          },
+          "from_zones": [],
+          "controller": "self",
+          "count": {
+            "min": 1,
+            "max": 1
+          },
+          "targets": true,
+          "optional": false,
+          "ignore_summon_conditions": false,
+          "material_from": [],
+          "alternatives": [],
+          "group_any_of": [],
+          "replaced_with": [],
+          "span": {
+            "source": "text",
+            "start": 94,
+            "end": 106
+          }
+        },
+        {
+          "verb": "draw",
+          "object": {
+            "ref": "cards",
+            "zones": [],
+            "includes_any": []
+          },
+          "from_zones": [],
+          "controller": "self",
+          "count": {
+            "min": 1,
+            "max": 1
+          },
+          "targets": false,
+          "optional": true,
+          "sequence": "also",
+          "amount": 1,
+          "condition": {
+            "kind": "self_state",
+            "subject": {
+              "ref": "self",
+              "filter": {
+                "op": "state",
+                "value": "co_linked"
+              },
+              "zones": [],
+              "includes_any": []
+            },
+            "offset": 0,
+            "negate": false,
+            "span": {
+              "source": "text",
+              "start": 107,
+              "end": 134
+            }
+          },
+          "ignore_summon_conditions": false,
+          "material_from": [],
+          "alternatives": [],
+          "group_any_of": [],
+          "replaced_with": [],
+          "span": {
+            "source": "text",
+            "start": 135,
+            "end": 149
+          }
+        }
+      ],
+      "choices": [],
+      "restrictions": [],
+      "protections": [],
+      "replacements": [],
+      "lingering": [],
+      "modifiers": [],
+      "grants": [],
+      "annotations": [],
+      "span": {
+        "source": "text",
+        "start": 47,
+        "end": 150
+      }
+    },
+    {
+      "label": "2",
+      "kind": "continuous",
+      "zones": [
+        "monster_zone"
+      ],
+      "on_card_activation": false,
+      "frequencies": [],
+      "events": [],
+      "conditions": [
+        {
+          "kind": "cards_exist",
+          "subject": {
+            "ref": "cards",
+            "filter": {
+              "op": "and",
+              "args": [
+                {
+                  "op": "archetype",
+                  "name": "トロイメア"
+                },
+                {
+                  "op": "state",
+                  "value": "co_linked"
+                }
+              ]
+            },
+            "zones": [
+              "monster_zone"
+            ],
+            "includes_any": []
+          },
+          "offset": 0,
+          "negate": false,
+          "span": {
+            "source": "text",
+            "start": 153,
+            "end": 180
+          }
+        }
+      ],
+      "costs": [],
+      "actions": [],
+      "choices": [],
+      "restrictions": [],
+      "protections": [],
+      "replacements": [],
+      "lingering": [],
+      "modifiers": [
+        {
+          "kind": "normal_draw_count",
+          "subject": {
+            "ref": "player",
+            "controller": "self",
+            "zones": [],
+            "includes_any": []
+          },
+          "per": {
+            "of": "distinct_names",
+            "subject": {
+              "ref": "cards",
+              "filter": {
+                "op": "and",
+                "args": [
+                  {
+                    "op": "archetype",
+                    "name": "トロイメア"
+                  },
+                  {
+                    "op": "state",
+                    "value": "co_linked"
+                  }
+                ]
+              },
+              "zones": [
+                "monster_zone"
+              ],
+              "includes_any": []
+            }
+          },
+          "conditions": [],
+          "duration": "while_on_field",
+          "span": {
+            "source": "text",
+            "start": 181,
+            "end": 224
+          }
+        }
+      ],
+      "grants": [],
+      "annotations": [],
+      "span": {
+        "source": "text",
+        "start": 151,
+        "end": 225
+      }
+    }
+  ],
+  "activation_permits": [],
+  "unsupported": [],
+  "ir_version": 3,
+  "source_hash": "65dc31d5c85416337554d27ac24af6a01a73226cedf7d2a435a3725b53becb63"
+}

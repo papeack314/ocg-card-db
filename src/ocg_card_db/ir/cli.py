@@ -103,6 +103,16 @@ def add_ir_parser(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     ev.add_argument("--cases", type=Path, default=DEFAULT_CASES)
     ev.add_argument("--strict", action="store_true", help="評価ケースが不合格なら終了コード5")
     ev.add_argument("--json", action="store_true")
+    ev.add_argument(
+        "--fresh",
+        action="store_true",
+        help="正解データのカードを --model で抽出し直して比べる (保存済みの結果は変えない)",
+    )
+    ev.add_argument("--model", default=DEFAULT_MODEL, help="--fresh で使うモデル")
+    ev.add_argument("--examples", type=int, default=3, help="--fresh の見本の数")
+    ev.add_argument("--batch-size", type=_positive_int, default=5)
+    ev.add_argument("--concurrency", type=_positive_int, default=2)
+    ev.add_argument("--yes", action="store_true", help="--fresh の実行前の確認を省略する")
 
     se = cmds.add_parser("search", help="役割でカードを検索する")
     se.add_argument("query", help="クエリの YAML/JSON ファイル、または JSON 文字列")

@@ -1,0 +1,194 @@
+{
+  "cid": 12950,
+  "summon": {
+    "normal_summonable": true,
+    "special_summonable": true,
+    "special_only_by": [],
+    "once_per_turn": false,
+    "alt_procedures": []
+  },
+  "archetypes": [],
+  "name_aliases": [],
+  "effects": [
+    {
+      "label": "1",
+      "kind": "quick",
+      "zones": [
+        "hand"
+      ],
+      "on_card_activation": false,
+      "frequencies": [
+        {
+          "scope": "name_per_turn",
+          "count": 1,
+          "shared_with": []
+        }
+      ],
+      "events": [
+        {
+          "event": "effect_activated",
+          "subject": {
+            "ref": "triggering_effect",
+            "filter": {
+              "op": "card_type",
+              "values": [
+                "spell",
+                "trap",
+                "monster"
+              ]
+            },
+            "zones": [],
+            "includes_any": [
+              {
+                "verb": "add_to_hand",
+                "object": {
+                  "ref": "cards",
+                  "zones": [],
+                  "includes_any": []
+                },
+                "from_zones": [
+                  "deck"
+                ],
+                "controller": "self",
+                "count": {
+                  "min": 1,
+                  "max": 1
+                },
+                "targets": false,
+                "optional": false,
+                "ignore_summon_conditions": false,
+                "material_from": [],
+                "alternatives": [],
+                "group_any_of": [],
+                "replaced_with": []
+              },
+              {
+                "verb": "special_summon",
+                "object": {
+                  "ref": "cards",
+                  "zones": [],
+                  "includes_any": []
+                },
+                "from_zones": [
+                  "deck"
+                ],
+                "controller": "self",
+                "count": {
+                  "min": 1,
+                  "max": 1
+                },
+                "targets": false,
+                "optional": false,
+                "ignore_summon_conditions": false,
+                "material_from": [],
+                "alternatives": [],
+                "group_any_of": [],
+                "replaced_with": []
+              },
+              {
+                "verb": "send_to_gy",
+                "object": {
+                  "ref": "cards",
+                  "zones": [],
+                  "includes_any": []
+                },
+                "from_zones": [
+                  "deck"
+                ],
+                "controller": "self",
+                "count": {
+                  "min": 1,
+                  "max": 1
+                },
+                "targets": false,
+                "optional": false,
+                "ignore_summon_conditions": false,
+                "material_from": [],
+                "alternatives": [],
+                "group_any_of": [],
+                "replaced_with": []
+              }
+            ]
+          },
+          "by": "any"
+        }
+      ],
+      "conditions": [],
+      "costs": [
+        {
+          "verb": "discard",
+          "object": {
+            "ref": "self",
+            "zones": [],
+            "includes_any": []
+          },
+          "from_zones": [
+            "hand"
+          ],
+          "controller": "self",
+          "count": {
+            "min": 1,
+            "max": 1
+          },
+          "targets": false,
+          "optional": false,
+          "ignore_summon_conditions": false,
+          "material_from": [],
+          "alternatives": [],
+          "group_any_of": [],
+          "replaced_with": [],
+          "span": {
+            "source": "text",
+            "start": 62,
+            "end": 75
+          }
+        }
+      ],
+      "actions": [
+        {
+          "verb": "negate_effect",
+          "object": {
+            "ref": "triggering_effect",
+            "zones": [],
+            "includes_any": []
+          },
+          "from_zones": [],
+          "controller": "self",
+          "count": {
+            "min": 1,
+            "max": 1
+          },
+          "targets": false,
+          "optional": false,
+          "ignore_summon_conditions": false,
+          "material_from": [],
+          "alternatives": [],
+          "group_any_of": [],
+          "replaced_with": [],
+          "span": {
+            "source": "text",
+            "start": 81,
+            "end": 91
+          }
+        }
+      ],
+      "choices": [],
+      "restrictions": [],
+      "protections": [],
+      "replacements": [],
+      "lingering": [],
+      "modifiers": [],
+      "grants": [],
+      "annotations": [],
+      "span": {
+        "source": "text",
+        "start": 27,
+        "end": 150
+      }
+    }
+  ],
+  "activation_permits": [],
+  "unsupported": [],
+  "ir_version": 3,
+  "source_hash": "7351517c90038fc08b01f326f7e0ccc0e268685f45310eb561b921965e39190b"
+}

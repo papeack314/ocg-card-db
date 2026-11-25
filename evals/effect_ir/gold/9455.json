@@ -1,0 +1,141 @@
+{
+  "cid": 9455,
+  "summon": {
+    "normal_summonable": true,
+    "special_summonable": true,
+    "special_only_by": [],
+    "once_per_turn": false,
+    "alt_procedures": []
+  },
+  "archetypes": [],
+  "name_aliases": [],
+  "effects": [
+    {
+      "label": "1",
+      "kind": "quick",
+      "zones": [
+        "hand"
+      ],
+      "on_card_activation": false,
+      "frequencies": [
+        {
+          "scope": "name_per_turn",
+          "count": 1,
+          "shared_with": []
+        }
+      ],
+      "timing": {
+        "turn": "either",
+        "phases": []
+      },
+      "events": [],
+      "conditions": [],
+      "costs": [
+        {
+          "verb": "send_to_gy",
+          "object": {
+            "ref": "self",
+            "zones": [],
+            "includes_any": []
+          },
+          "from_zones": [
+            "hand"
+          ],
+          "to_zone": "gy",
+          "controller": "self",
+          "count": {
+            "min": 1,
+            "max": 1
+          },
+          "targets": false,
+          "optional": false,
+          "ignore_summon_conditions": false,
+          "material_from": [],
+          "alternatives": [],
+          "group_any_of": [],
+          "replaced_with": [],
+          "span": {
+            "source": "text",
+            "start": 39,
+            "end": 55
+          }
+        }
+      ],
+      "actions": [],
+      "choices": [],
+      "restrictions": [],
+      "protections": [],
+      "replacements": [],
+      "lingering": [
+        {
+          "events": [
+            {
+              "event": "special_summoned",
+              "subject": {
+                "ref": "cards",
+                "filter": {
+                  "op": "card_type",
+                  "values": [
+                    "monster"
+                  ]
+                },
+                "controller": "opponent",
+                "zones": [],
+                "includes_any": []
+              },
+              "by": "opponent"
+            }
+          ],
+          "actions": [
+            {
+              "verb": "draw",
+              "object": {
+                "ref": "cards",
+                "zones": [],
+                "includes_any": []
+              },
+              "from_zones": [],
+              "controller": "self",
+              "count": {
+                "min": 1,
+                "max": 1
+              },
+              "targets": false,
+              "optional": false,
+              "amount": 1,
+              "ignore_summon_conditions": false,
+              "material_from": [],
+              "alternatives": [],
+              "group_any_of": [],
+              "replaced_with": [],
+              "span": {
+                "source": "text",
+                "start": 99,
+                "end": 109
+              }
+            }
+          ],
+          "modifiers": [],
+          "duration": "this_turn",
+          "span": {
+            "source": "text",
+            "start": 81,
+            "end": 109
+          }
+        }
+      ],
+      "modifiers": [],
+      "grants": [],
+      "annotations": [],
+      "span": {
+        "source": "text",
+        "start": 27,
+        "end": 110
+      }
+    }
+  ],
+  "activation_permits": [],
+  "unsupported": [],
+  "ir_version": 3,
+  "source_hash": "c8236da75b8f4fa566d51a1e181252017415847bede25c579d0c71820387ec26"
+}

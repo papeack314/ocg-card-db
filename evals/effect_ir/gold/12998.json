@@ -1,0 +1,372 @@
+{
+  "cid": 12998,
+  "summon": {
+    "normal_summonable": false,
+    "special_summonable": true,
+    "special_only_by": [
+      "synchro_summon"
+    ],
+    "once_per_turn": false,
+    "materials": {
+      "method": "synchro",
+      "slots": [
+        {
+          "filter": {
+            "op": "and",
+            "args": [
+              {
+                "op": "monster_type",
+                "values": [
+                  "synchro"
+                ]
+              },
+              {
+                "op": "monster_type",
+                "values": [
+                  "tuner"
+                ]
+              }
+            ]
+          },
+          "count": {
+            "min": 1,
+            "max": 1
+          }
+        },
+        {
+          "filter": {
+            "op": "and",
+            "args": [
+              {
+                "op": "monster_type",
+                "values": [
+                  "synchro"
+                ]
+              },
+              {
+                "op": "not",
+                "arg": {
+                  "op": "monster_type",
+                  "values": [
+                    "tuner"
+                  ]
+                }
+              }
+            ]
+          },
+          "count": {
+            "min": 2,
+            "max": null
+          }
+        }
+      ],
+      "group": [],
+      "extra_sources": [],
+      "only_from_zones": [],
+      "span": {
+        "source": "text",
+        "start": 0,
+        "end": 31
+      }
+    },
+    "alt_procedures": []
+  },
+  "archetypes": [],
+  "name_aliases": [],
+  "effects": [
+    {
+      "label": "1",
+      "kind": "quick",
+      "zones": [
+        "monster_zone"
+      ],
+      "on_card_activation": false,
+      "frequencies": [],
+      "events": [],
+      "conditions": [],
+      "costs": [
+        {
+          "verb": "banish",
+          "object": {
+            "ref": "self",
+            "zones": [],
+            "includes_any": []
+          },
+          "from_zones": [
+            "field"
+          ],
+          "controller": "self",
+          "count": {
+            "min": 1,
+            "max": 1
+          },
+          "targets": false,
+          "optional": false,
+          "ignore_summon_conditions": false,
+          "material_from": [],
+          "alternatives": [],
+          "until": "end_phase",
+          "group_any_of": [],
+          "replaced_with": [],
+          "span": {
+            "source": "text",
+            "start": 56,
+            "end": 80
+          }
+        }
+      ],
+      "actions": [],
+      "choices": [
+        {
+          "costs": [],
+          "events": [
+            {
+              "event": "effect_activated",
+              "subject": {
+                "ref": "triggering_effect",
+                "filter": {
+                  "op": "card_type",
+                  "values": [
+                    "spell",
+                    "trap",
+                    "monster"
+                  ]
+                },
+                "controller": "opponent",
+                "zones": [],
+                "includes_any": []
+              },
+              "by": "opponent"
+            }
+          ],
+          "actions": [
+            {
+              "verb": "negate_activation",
+              "object": {
+                "ref": "triggering_effect",
+                "zones": [],
+                "includes_any": []
+              },
+              "from_zones": [],
+              "controller": "self",
+              "count": {
+                "min": 1,
+                "max": 1
+              },
+              "targets": false,
+              "optional": false,
+              "ignore_summon_conditions": false,
+              "material_from": [],
+              "alternatives": [],
+              "group_any_of": [],
+              "replaced_with": [],
+              "span": {
+                "source": "text",
+                "start": 132,
+                "end": 145
+              }
+            },
+            {
+              "verb": "destroy",
+              "object": {
+                "ref": "triggering_card",
+                "zones": [],
+                "includes_any": []
+              },
+              "from_zones": [],
+              "controller": "self",
+              "count": {
+                "min": 1,
+                "max": 1
+              },
+              "targets": false,
+              "optional": false,
+              "ignore_summon_conditions": false,
+              "material_from": [],
+              "alternatives": [],
+              "group_any_of": [],
+              "replaced_with": [],
+              "span": {
+                "source": "text",
+                "start": 132,
+                "end": 145
+              }
+            }
+          ],
+          "restrictions": [],
+          "lingering": []
+        },
+        {
+          "costs": [],
+          "events": [
+            {
+              "event": "summoning",
+              "subject": {
+                "ref": "cards",
+                "filter": {
+                  "op": "card_type",
+                  "values": [
+                    "monster"
+                  ]
+                },
+                "controller": "opponent",
+                "zones": [],
+                "includes_any": []
+              },
+              "by": "opponent"
+            }
+          ],
+          "actions": [
+            {
+              "verb": "negate_summon",
+              "object": {
+                "ref": "triggering_card",
+                "zones": [],
+                "includes_any": []
+              },
+              "from_zones": [],
+              "controller": "self",
+              "count": {
+                "min": 1,
+                "max": 1
+              },
+              "targets": false,
+              "optional": false,
+              "ignore_summon_conditions": false,
+              "material_from": [],
+              "alternatives": [],
+              "group_any_of": [],
+              "replaced_with": [],
+              "span": {
+                "source": "text",
+                "start": 179,
+                "end": 186
+              }
+            },
+            {
+              "verb": "destroy",
+              "object": {
+                "ref": "triggering_card",
+                "zones": [],
+                "includes_any": []
+              },
+              "from_zones": [],
+              "controller": "self",
+              "count": {
+                "min": 1,
+                "max": 1
+              },
+              "targets": false,
+              "optional": false,
+              "ignore_summon_conditions": false,
+              "material_from": [],
+              "alternatives": [],
+              "group_any_of": [],
+              "replaced_with": [],
+              "span": {
+                "source": "text",
+                "start": 187,
+                "end": 199
+              }
+            }
+          ],
+          "restrictions": [],
+          "lingering": []
+        },
+        {
+          "costs": [],
+          "events": [
+            {
+              "event": "attack_declared",
+              "subject": {
+                "ref": "cards",
+                "filter": {
+                  "op": "card_type",
+                  "values": [
+                    "monster"
+                  ]
+                },
+                "controller": "opponent",
+                "zones": [],
+                "includes_any": []
+              }
+            }
+          ],
+          "actions": [
+            {
+              "verb": "negate_attack",
+              "object": {
+                "ref": "cards",
+                "zones": [],
+                "includes_any": []
+              },
+              "from_zones": [],
+              "controller": "self",
+              "count": {
+                "min": 1,
+                "max": 1
+              },
+              "targets": false,
+              "optional": false,
+              "ignore_summon_conditions": false,
+              "material_from": [],
+              "alternatives": [],
+              "group_any_of": [],
+              "replaced_with": [],
+              "span": {
+                "source": "text",
+                "start": 222,
+                "end": 231
+              }
+            },
+            {
+              "verb": "end_battle_phase",
+              "object": {
+                "ref": "cards",
+                "zones": [],
+                "includes_any": []
+              },
+              "from_zones": [],
+              "controller": "self",
+              "count": {
+                "min": 1,
+                "max": 1
+              },
+              "targets": false,
+              "optional": false,
+              "sequence": "then",
+              "ignore_summon_conditions": false,
+              "material_from": [],
+              "alternatives": [],
+              "group_any_of": [],
+              "replaced_with": [],
+              "span": {
+                "source": "text",
+                "start": 232,
+                "end": 247
+              }
+            }
+          ],
+          "restrictions": [],
+          "lingering": []
+        }
+      ],
+      "restrictions": [],
+      "protections": [],
+      "replacements": [],
+      "lingering": [],
+      "modifiers": [],
+      "grants": [],
+      "annotations": [],
+      "span": {
+        "source": "text",
+        "start": 54,
+        "end": 248
+      }
+    }
+  ],
+  "activation_permits": [],
+  "unsupported": [],
+  "ir_version": 3,
+  "source_hash": "36694608bfaaae2630876389dcd0c20a2be22efefcc3b72d7d759217385393db"
+}

@@ -1,0 +1,345 @@
+{
+  "cid": 23886,
+  "summon": {
+    "normal_summonable": false,
+    "special_summonable": true,
+    "special_only_by": [],
+    "once_per_turn": false,
+    "alt_procedures": []
+  },
+  "archetypes": [],
+  "name_aliases": [],
+  "effects": [
+    {
+      "label": "1",
+      "kind": "continuous",
+      "zones": [
+        "spell_trap_zone"
+      ],
+      "on_card_activation": false,
+      "frequencies": [],
+      "events": [],
+      "conditions": [],
+      "costs": [],
+      "actions": [],
+      "choices": [],
+      "restrictions": [],
+      "protections": [],
+      "replacements": [],
+      "lingering": [],
+      "modifiers": [],
+      "grants": [
+        {
+          "recipient": {
+            "ref": "self",
+            "zones": [],
+            "includes_any": []
+          },
+          "condition": {
+            "kind": "cards_exist",
+            "subject": {
+              "ref": "cards",
+              "filter": {
+                "op": "or",
+                "args": [
+                  {
+                    "op": "name",
+                    "name": "ハーピィ・レディ"
+                  },
+                  {
+                    "op": "and",
+                    "args": [
+                      {
+                        "op": "archetype",
+                        "name": "アマゾネス"
+                      },
+                      {
+                        "op": "card_type",
+                        "values": [
+                          "monster"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "controller": "self",
+              "zones": [
+                "monster_zone"
+              ],
+              "includes_any": []
+            },
+            "offset": 0,
+            "negate": false,
+            "span": {
+              "source": "text",
+              "start": 2,
+              "end": 40
+            }
+          },
+          "effects": [
+            {
+              "label": "1.1",
+              "kind": "continuous",
+              "zones": [
+                "spell_trap_zone"
+              ],
+              "on_card_activation": false,
+              "frequencies": [],
+              "events": [],
+              "conditions": [],
+              "costs": [],
+              "actions": [
+                {
+                  "verb": "change_position",
+                  "object": {
+                    "ref": "cards",
+                    "filter": {
+                      "op": "state",
+                      "value": "face_up"
+                    },
+                    "controller": "opponent",
+                    "zones": [
+                      "monster_zone"
+                    ],
+                    "includes_any": []
+                  },
+                  "from_zones": [],
+                  "controller": "self",
+                  "count": {
+                    "min": 1,
+                    "max": 1
+                  },
+                  "targets": false,
+                  "optional": false,
+                  "position": "attack",
+                  "ignore_summon_conditions": false,
+                  "material_from": [],
+                  "alternatives": [],
+                  "group_any_of": [],
+                  "replaced_with": [],
+                  "span": {
+                    "source": "text",
+                    "start": 58,
+                    "end": 83
+                  }
+                }
+              ],
+              "choices": [],
+              "restrictions": [],
+              "protections": [],
+              "replacements": [],
+              "lingering": [],
+              "modifiers": [
+                {
+                  "kind": "must_attack",
+                  "subject": {
+                    "ref": "cards",
+                    "controller": "opponent",
+                    "zones": [
+                      "monster_zone"
+                    ],
+                    "includes_any": []
+                  },
+                  "conditions": [],
+                  "duration": "while_on_field",
+                  "span": {
+                    "source": "text",
+                    "start": 84,
+                    "end": 108
+                  }
+                }
+              ],
+              "grants": [],
+              "annotations": []
+            },
+            {
+              "label": "1.2",
+              "kind": "trigger",
+              "zones": [
+                "spell_trap_zone"
+              ],
+              "on_card_activation": false,
+              "mandatory": false,
+              "frequencies": [],
+              "events": [
+                {
+                  "event": "attack_declared",
+                  "subject": {
+                    "ref": "cards",
+                    "controller": "opponent",
+                    "zones": [],
+                    "includes_any": []
+                  },
+                  "by": "opponent"
+                }
+              ],
+              "conditions": [],
+              "costs": [],
+              "actions": [
+                {
+                  "verb": "change_atk_def",
+                  "object": {
+                    "ref": "triggering_card",
+                    "zones": [],
+                    "includes_any": []
+                  },
+                  "from_zones": [],
+                  "controller": "self",
+                  "count": {
+                    "min": 1,
+                    "max": 1
+                  },
+                  "targets": false,
+                  "optional": false,
+                  "operation": "halve",
+                  "ignore_summon_conditions": false,
+                  "material_from": [],
+                  "alternatives": [],
+                  "stat": "atk",
+                  "group_any_of": [],
+                  "replaced_with": [],
+                  "span": {
+                    "source": "text",
+                    "start": 134,
+                    "end": 151
+                  }
+                }
+              ],
+              "choices": [],
+              "restrictions": [],
+              "protections": [],
+              "replacements": [],
+              "lingering": [],
+              "modifiers": [],
+              "grants": [],
+              "annotations": [
+                {
+                  "pattern": "frequency_per_attack",
+                  "span": {
+                    "source": "text",
+                    "start": 111,
+                    "end": 127
+                  }
+                }
+              ]
+            }
+          ],
+          "duration": "while_condition"
+        }
+      ],
+      "annotations": [],
+      "span": {
+        "source": "text",
+        "start": 0,
+        "end": 152
+      }
+    },
+    {
+      "label": "2",
+      "kind": "quick",
+      "zones": [
+        "spell_trap_zone"
+      ],
+      "on_card_activation": false,
+      "frequencies": [
+        {
+          "scope": "card_per_turn",
+          "count": 1,
+          "shared_with": []
+        }
+      ],
+      "timing": {
+        "turn": "either",
+        "phases": [
+          "standby"
+        ]
+      },
+      "events": [],
+      "conditions": [],
+      "costs": [],
+      "actions": [
+        {
+          "verb": "set",
+          "object": {
+            "ref": "cards",
+            "filter": {
+              "op": "and",
+              "args": [
+                {
+                  "op": "card_type",
+                  "values": [
+                    "spell",
+                    "trap"
+                  ]
+                },
+                {
+                  "op": "name_mentions",
+                  "name": "ハーピィ・レディ"
+                },
+                {
+                  "op": "not",
+                  "arg": {
+                    "op": "name",
+                    "name": "誘惑の鏡壁"
+                  }
+                }
+              ]
+            },
+            "controller": "self",
+            "zones": [],
+            "includes_any": []
+          },
+          "from_zones": [
+            "gy",
+            "banished"
+          ],
+          "to_zone": "spell_trap_zone",
+          "controller": "self",
+          "count": {
+            "min": 1,
+            "max": 1
+          },
+          "targets": false,
+          "optional": false,
+          "ignore_summon_conditions": false,
+          "material_from": [],
+          "alternatives": [],
+          "group_any_of": [],
+          "replaced_with": [],
+          "span": {
+            "source": "text",
+            "start": 180,
+            "end": 246
+          }
+        }
+      ],
+      "choices": [],
+      "restrictions": [],
+      "protections": [],
+      "replacements": [],
+      "lingering": [],
+      "modifiers": [],
+      "grants": [],
+      "annotations": [
+        {
+          "pattern": "frequency_per_phase",
+          "span": {
+            "source": "text",
+            "start": 155,
+            "end": 173
+          }
+        }
+      ],
+      "span": {
+        "source": "text",
+        "start": 153,
+        "end": 247
+      }
+    }
+  ],
+  "activation_permits": [],
+  "unsupported": [],
+  "ir_version": 3,
+  "source_hash": "64c62b4f5bf327aa68ddf9ed7ddbff3ca93e0fb409d5459bda818e5e8388f405"
+}

@@ -1,0 +1,117 @@
+{
+  "cid": 10069,
+  "summon": {
+    "normal_summonable": false,
+    "special_summonable": true,
+    "special_only_by": [],
+    "once_per_turn": false,
+    "materials": {
+      "method": "xyz",
+      "min": 2,
+      "max": 2,
+      "slots": [
+        {
+          "filter": {
+            "op": "level",
+            "min": 7,
+            "max": 7,
+            "original": false
+          },
+          "count": {
+            "min": 2,
+            "max": 2
+          }
+        }
+      ],
+      "group": [],
+      "extra_sources": [],
+      "only_from_zones": [],
+      "span": {
+        "source": "text",
+        "start": 0,
+        "end": 11
+      }
+    },
+    "alt_procedures": [
+      {
+        "method": "xyz_overlay",
+        "overlay_on": {
+          "op": "and",
+          "args": [
+            {
+              "op": "monster_type",
+              "values": [
+                "xyz"
+              ]
+            },
+            {
+              "op": "rank",
+              "min": 5,
+              "max": 6,
+              "original": false
+            }
+          ]
+        },
+        "to_field": "self",
+        "from_zones": [],
+        "costs": [],
+        "conditions": [],
+        "span": {
+          "source": "text",
+          "start": 12,
+          "end": 55
+        }
+      }
+    ]
+  },
+  "archetypes": [],
+  "name_aliases": [],
+  "effects": [
+    {
+      "label": "1",
+      "kind": "continuous",
+      "zones": [
+        "monster_zone"
+      ],
+      "on_card_activation": false,
+      "frequencies": [],
+      "events": [],
+      "conditions": [],
+      "costs": [],
+      "actions": [],
+      "choices": [],
+      "restrictions": [],
+      "protections": [],
+      "replacements": [],
+      "lingering": [],
+      "modifiers": [
+        {
+          "kind": "piercing",
+          "subject": {
+            "ref": "self",
+            "zones": [],
+            "includes_any": []
+          },
+          "conditions": [],
+          "duration": "while_on_field",
+          "span": {
+            "source": "text",
+            "start": 58,
+            "end": 107
+          }
+        }
+      ],
+      "grants": [],
+      "annotations": [],
+      "span": {
+        "source": "text",
+        "start": 56,
+        "end": 108
+      }
+    }
+  ],
+  "activation_permits": [],
+  "unsupported": [],
+  "ir_version": 3,
+  "source_hash": "476d185eac21716b16fdb915e525c945a098558f7d10291ae6d4773da19b4256"
+}

@@ -331,3 +331,27 @@ def test_previous_action_condition() -> None:
     )
     condition = body.effects[0].actions[1].condition
     assert condition is not None and condition.kind == "previous_action_done"
+
+
+def test_condition_with_an_event_reads_as_v3() -> None:
+    """Condition.event is an EventSpec (a dict): the v2 reader must leave it alone."""
+    body = CardBody.model_validate(
+        {
+            "cid": 13,
+            "summon": {
+                "alt_procedures": [
+                    {
+                        "method": "xyz_overlay",
+                        "conditions": [
+                            {
+                                "kind": "event_this_turn",
+                                "event": {"event": "battle_timing", "subject": {"ref": "cards"}},
+                            }
+                        ],
+                    }
+                ]
+            },
+        }
+    )
+    condition = body.summon.alt_procedures[0].conditions[0]
+    assert condition.event is not None and str(condition.event.event) == "battle_timing"

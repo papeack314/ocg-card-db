@@ -231,8 +231,9 @@ class ClaudeCliExtractor:
             return ExtractResult("schema_error", error="structured_output がありません", **meta)
         try:
             output = ExtractionOutput.model_validate(structured)
-        except ValidationError as exc:
-            return ExtractResult("schema_error", error=str(exc)[:500], **meta)
+        except (ValidationError, TypeError, ValueError, KeyError) as exc:
+            # A malformed answer for one batch must not stop the whole run.
+            return ExtractResult("schema_error", error=f"{type(exc).__name__}: {exc}"[:500], **meta)
         wanted = {item.card.cid for item in batch}
         bodies = {body.cid: body for body in output.cards if body.cid in wanted}
         if set(bodies) != wanted or len(output.cards) != len(wanted):

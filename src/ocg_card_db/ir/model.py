@@ -1331,7 +1331,7 @@ def _upgrade_node(
                 tag(name, here)
     if node.get("operation") in ("multiply", "swap"):
         tag(f"stat_{node.pop('operation')}", here)
-    if node.get("event") in _BATTLE_EVENTS:
+    if isinstance(node.get("event"), str) and node["event"] in _BATTLE_EVENTS:
         node["event"] = "battle_timing"
         tag("battle_timing_point", here)
     if node.get("ref") == "battling":
@@ -1340,14 +1340,18 @@ def _upgrade_node(
     if "against" in node and node.get("duration") in ("this_battle", "this_damage_calculation"):
         node["duration"] = "this_turn"
         tag("battle_scope", here)
-    if node.get("of") in _QUANTITY_DETAILS:
+    if isinstance(node.get("of"), str) and node["of"] in _QUANTITY_DETAILS:
         node["of"] = "cards"
         tag("quantity_detail", here)
     for key in ("spot", "to_spot"):
         if node.get(key) not in (None, "this_link_zone"):
             node.pop(key)
             tag("zone_spot", here)
-    if node.get("op") == "state" and node.get("value") in _REMOVED_STATES:
+    if (
+        node.get("op") == "state"
+        and isinstance(node.get("value"), str)
+        and node["value"] in _REMOVED_STATES
+    ):
         node.clear()
         node.update({"op": "unknown", "note": "set_timing"})
         tag("set_timing", here)

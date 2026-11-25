@@ -452,8 +452,11 @@ class Frequency(IRModel):
 
 class Timing(IRModel):
     turn: Literal["own", "opponent", "either"] | None = None
-    phases: list[Literal["draw", "standby", "main", "battle", "damage_step", "end"]] = Field(
-        default_factory=list
+    phases: list[
+        Literal["draw", "standby", "main", "battle", "battle_step", "damage_step", "end"]
+    ] = Field(
+        default_factory=list,
+        description="battle_step: 「バトルステップに」 (in the battle phase, like damage_step).",
     )
     opponent_turn_if: list[Condition] | None = Field(
         default=None,

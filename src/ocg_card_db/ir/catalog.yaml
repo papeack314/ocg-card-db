@@ -2,7 +2,7 @@
 # Patterns are matched on normalized sentences: quoted names are 「X」 and numbers are Ｎ.
 # kind: field (an Effect IR field), tag (kept as Effect.annotations), glue (no meaning of its own).
 # No card text is kept here; patterns are generic phrasings only.
-version: 3
+version: 4
 patterns:
   # ---------------------------------------------------------------- frequency (preprocess rules)
   - {name: name_per_turn, kind: field, element: Frequency.scope=name_per_turn, regex: "このカード名の(?:[①-⑳P]+の)?(?:モンスター効果|ペンデュラム効果|P効果|効果|カード)?(?:は|を)?(?:それぞれ)?Ｎターンに(?:Ｎ度|Ｎ枚)(?:、いずれかＮつ)?しか(?:使用|発動)でき(?:ない|ず)"}
@@ -28,11 +28,15 @@ patterns:
   - {name: rule_name_alias, kind: field, element: NameAlias, regex: "このカード(?:の)?カード名は(?:、)?(?:[^。]*存在する限り)?(?:ルール上)?「X」として扱う"}
   - {name: treated_as_archetype, kind: field, element: ArchetypeLink.relation=treated_as, regex: "このカード名はルール上(?:「X」(?:カード)?(?:、)?)+としても扱う"}
   # ---------------------------------------------------------------- effect heads and timing
-  - {name: activate, kind: glue, regex: "発動(?:でき|する)(?:る|ない)?|発動した"}
+  - {name: activate_optional, kind: field, element: Effect.mandatory=false (任意効果), regex: "発動できる|発動する事ができる|発動する事もできる"}
+  - {name: activate_mandatory, kind: field, element: Effect.mandatory=true (強制効果), regex: "発動する(?=。|（)"}
+  - {name: activation_in_condition, kind: field, element: EventSpec / Condition (an activation), regex: "発動する(?:場合|時|際|ため|度|ターン)"}
+  - {name: activated_event_word, kind: field, element: EventSpec.event=effect_activated, regex: "発動した"}
   - {name: main_phase, kind: field, element: Timing.phases=main, regex: "(?:自分・相手の|自分|相手)?メインフェイズ(?:Ｎ)?(?:に|開始時に|中に)?"}
   - {name: standby_phase, kind: field, element: Timing.phases=standby, regex: "(?:自分・相手の|自分|相手の|次の自分の|次の)?スタンバイフェイズ(?:に|毎に)?"}
   - {name: end_phase, kind: field, element: Timing.phases=end, regex: "(?:このターンの|次のターンの|自分|相手)?エンドフェイズ(?:に|まで|時)?"}
   - {name: battle_phase, kind: field, element: Timing.phases=battle, regex: "バトルフェイズ(?:中|中に|終了時|開始時|に)?"}
+  - {name: battle_step, kind: field, element: Timing.phases=battle_step, regex: "バトルステップ(?:に|中|で)?"}
   - {name: draw_phase, kind: field, element: Timing.phases=draw, regex: "ドローフェイズ"}
   - {name: damage_step, kind: field, element: Timing.phases=damage_step, regex: "ダメージステップ(?:開始時|終了時|に|中)?"}
   - {name: damage_calculation, kind: tag, tag: battle_timing_point, element: EventSpec.event=damage_calculation, regex: "ダメージ計算(?:前|時|後)(?:に|のみ|の間)?"}
@@ -42,7 +46,7 @@ patterns:
   - {name: activate_from_hand, kind: field, element: ActivationPermit.where=hand, regex: "このカードの発動は手札からもできる|手札から発動する事もできる|手札から発動できる"}
   - {name: activate_set_turn, kind: field, element: ActivationPermit.where=set_turn, regex: "セットしたターンでも発動できる|セットされたターンでも"}
   - {name: mandatory_trigger, kind: field, element: Effect.mandatory, regex: "(?:場合|時)に発動する"}
-  - {name: optional_trigger, kind: glue, regex: "(?:場合|時)に発動できる"}
+  - {name: optional_trigger, kind: field, element: Effect.mandatory=false (任意効果), regex: "(?:場合|時)に発動できる"}
   # ---------------------------------------------------------------- events (subject phrasing is glue)
   - {name: ev_summoned, kind: field, element: EventSpec.event=summoned_or_special_summoned, regex: "(?:召喚・反転召喚・特殊召喚|召喚・特殊召喚|反転召喚)(?:に成功)?した(?:場合|時)"}
   - {name: ev_normal_summoned, kind: field, element: EventSpec.event=normal_summoned, regex: "召喚(?:に成功)?した(?:場合|時)"}
@@ -79,7 +83,7 @@ patterns:
   - {name: cond_unless, kind: field, element: Condition.negate, regex: "(?:場合を除き|でなければ|以外の場合)"}
   - {name: cond_if, kind: glue, regex: "場合(?:、|に|は|、さらに)?"}
   # ---------------------------------------------------------------- costs and actions
-  - {name: cost_marker, kind: glue, regex: "(?:して|し)発動できる|して発動する|をコストとして"}
+  - {name: cost_marker, kind: field, element: Effect.costs, regex: "(?:して|し)発動できる|して発動する|をコストとして"}
   - {name: pay_lp, kind: field, element: Action.verb=pay_lp, regex: "(?:Ｎ|半分の)?LP(?:を)?(?:半分)?払(?:って|い|う)"}
   - {name: gain_lp, kind: field, element: Action.verb=gain_lp, regex: "LPを?(?:Ｎ)?回復する|LP(?:を|が)Ｎ回復"}
   - {name: damage, kind: field, element: Action.verb=damage, regex: "(?:Ｎ|その数値分|その数値|元々の攻撃力分の|攻撃力分の)?(?:の)?ダメージを与える"}
@@ -223,7 +227,7 @@ patterns:
   - {name: stem_place, kind: field, element: Action.verb=place, regex: "置(?:く|き|いた)|乗(?:った|って|る)|移(?:す|動)"}
   - {name: stem_reveal, kind: field, element: Action.verb=reveal, regex: "見せ(?:る|た|て)?|公開"}
   - {name: stem_look, kind: tag, tag: look, element: Action.verb=look, regex: "めく(?:る|った)"}
-  - {name: stem_activate, kind: glue, regex: "発動(?:後|時(?:に|の)?|と|に|にチェーン|と処理が|可能)?|でも発動可能|使用"}
+  - {name: stem_activate, kind: glue, regex: "発動(?:後|時(?:に|の)?|と|に|にチェーン|と処理が|可能)|でも発動可能|使用"}
   - {name: stem_declare, kind: field, element: Action.verb=declare, regex: "宣言|指定"}
   - {name: stem_control, kind: field, element: Action.verb=take_control, regex: "コントロール(?:を得た|を)?"}
   - {name: stem_level, kind: field, element: Action.verb=change_level, regex: "上が(?:る|った)|上げ(?:る)?|下げ(?:る)?"}
@@ -240,7 +244,7 @@ patterns:
   # ---------------------------------------------------------------- rare mechanics kept as tags
   - {name: coin_dice, kind: tag, tag: random_game_mechanic, element: tag.random_game_mechanic, regex: "コイントス(?:を)?(?:Ｎ回)?(?:行い|を行う)?|サイコロ(?:を)?(?:Ｎ回)?(?:振(?:る|り))?|振(?:る|り)"}
   - {name: win_condition, kind: tag, tag: win_condition, element: tag.win_condition, regex: "(?:マッチ|デュエル)に勝利"}
-  - {name: counters_old, kind: field, element: Action.verb=place_counter, regex: "(?:魔力|A)カウンター(?:が乗った|を)?|カウンター"}
+  - {name: counters_old, kind: field, element: Action.verb=place_counter (counter name), regex: "[ぁ-んァ-ヶー一-龠A-Za-z]{0,10}カウンター(?!罠)(?:が乗った|を|が|の)?"}
   - {name: extremes, kind: tag, tag: quantity_detail, element: Quantity.of=max_*, regex: "(?:が)?一番(?:高い|低い)?|最大|高い|低い"}
   - {name: column, kind: tag, tag: zone_spot, element: Subject.spot=this_column, regex: "正面の|同じ縦列"}
   - {name: range_n_n, kind: tag, tag: count_detail, element: Count, regex: "Ｎ～Ｎ"}

@@ -53,7 +53,8 @@ goes to `name_aliases`, not to a separate effect.
   １ターンに１度しか使用できない」 and 「②：このカードが表側表示で存在する限り１度だけ…」 → two entries,
   `name_per_turn` and `while_face_up_once`. Never drop one of them into `unsupported`.
 - Trigger effects: `mandatory: true` for 「〜場合に発動する」 (forced), `false` for 「発動できる」.
-- `timing`: `turn` (「自分・相手ターンに」 → either) and `phases`. 「（相手フィールドにモンスターが存在する場合、
+- `timing`: `turn` (「自分・相手ターンに」 → either) and `phases` (`battle_step` for 「バトルステップに」,
+  `damage_step` for 「ダメージステップに」). 「（相手フィールドにモンスターが存在する場合、
   この効果は相手ターンでも発動できる）」 → keep `kind` as written and set `timing.opponent_turn_if` to the
   conditions (an empty list when unconditional). 「〜場合、次の自分スタンバイフェイズに発動できる」 →
   `timing.delayed_to: next_own_standby` with the event in `events`.

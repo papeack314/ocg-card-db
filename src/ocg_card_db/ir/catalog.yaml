@@ -2,7 +2,7 @@
 # Patterns are matched on normalized sentences: quoted names are 「X」 and numbers are Ｎ.
 # kind: field (an Effect IR field), tag (kept as Effect.annotations), glue (no meaning of its own).
 # No card text is kept here; patterns are generic phrasings only.
-version: 1
+version: 2
 patterns:
   # ---------------------------------------------------------------- frequency (preprocess rules)
   - {name: name_per_turn, kind: field, element: Frequency.scope=name_per_turn, regex: "このカード名の(?:[①-⑳P]+の)?(?:モンスター効果|ペンデュラム効果|P効果|効果|カード)?(?:は|を)?(?:それぞれ)?Ｎターンに(?:Ｎ度|Ｎ枚)(?:、いずれかＮつ)?しか(?:使用|発動)でき(?:ない|ず)"}
@@ -35,7 +35,7 @@ patterns:
   - {name: battle_phase, kind: field, element: Timing.phases=battle, regex: "バトルフェイズ(?:中|中に|終了時|開始時|に)?"}
   - {name: draw_phase, kind: field, element: Timing.phases=draw, regex: "ドローフェイズ"}
   - {name: damage_step, kind: field, element: Timing.phases=damage_step, regex: "ダメージステップ(?:開始時|終了時|に|中)?"}
-  - {name: damage_calculation, kind: tag, element: EventSpec.event=damage_calculation, regex: "ダメージ計算(?:前|時|後)(?:に|のみ|の間)?"}
+  - {name: damage_calculation, kind: tag, tag: battle_timing_point, element: EventSpec.event=damage_calculation, regex: "ダメージ計算(?:前|時|後)(?:に|のみ|の間)?"}
   - {name: opponent_turn_too, kind: field, element: Effect.kind=quick, regex: "この効果は相手ターンでも発動できる|相手ターンでも発動できる"}
   - {name: either_turn, kind: field, element: Timing.turn=either, regex: "自分・相手ターンに|相手ターンに|自分ターンに|お互いの"}
   - {name: on_activation_resolution, kind: field, element: Effect.on_card_activation, regex: "このカードの発動時の効果処理として"}
@@ -93,7 +93,7 @@ patterns:
   - {name: return_to_deck, kind: field, element: Action.verb=return_to_deck, regex: "(?:持ち主の)?デッキ(?:の一番上|の一番下|の上|の下)?に戻(?:す|し)|デッキに戻してシャッフル"}
   - {name: return_to_extra, kind: field, element: Action.verb=return_to_extra, regex: "EXデッキに戻(?:す|し)"}
   - {name: deck_position, kind: field, element: Action.deck_position, regex: "好きな順番で(?:デッキの)?(?:上|下)に|デッキの一番(?:上|下)"}
-  - {name: shuffle, kind: tag, element: Action.deck_position=shuffle, regex: "シャッフルする"}
+  - {name: shuffle, kind: field, element: Action.deck_position=shuffle, regex: "シャッフルする"}
   - {name: send_to_gy, kind: field, element: Action.verb=send_to_gy, regex: "墓地へ送(?:る|り|って|られ)"}
   - {name: discard, kind: field, element: Action.verb=discard, regex: "(?:手札(?:を|から)?(?:Ｎ枚)?)?捨て(?:る|て)"}
   - {name: mill, kind: field, element: Action.verb=mill, regex: "デッキの上から(?:カードを)?Ｎ枚(?:を)?墓地へ送"}
@@ -113,7 +113,7 @@ patterns:
   - {name: skip_phase, kind: field, element: Action.verb=skip_phase, regex: "(?:フェイズ)?をスキップする"}
   - {name: change_level, kind: field, element: Action.verb=change_level, regex: "レベル(?:は|を)?(?:Ｎ|その数値|宣言したレベル)?(?:つ)?(?:上げる|下げる|になる|にする|として扱う)|レベルをＮつまで上げる|レベルを宣言"}
   - {name: change_atk_def, kind: field, element: Action.verb=change_atk_def, regex: "(?:元々の)?(?:攻撃力|守備力|攻撃力・守備力)(?:は|を)?(?:Ｎ|その数値分|その数値|半分|倍)?(?:の数値)?(?:アップ|ダウン|になる|にする|にして|ポイントアップ|ずつアップ)"}
-  - {name: original_value, kind: tag, element: Action.original, regex: "元々の(?:攻撃力|守備力|レベル|属性|種族|カード名)"}
+  - {name: original_value, kind: tag, tag: original_value, element: Action.original, regex: "元々の(?:攻撃力|守備力|レベル|属性|種族|カード名)"}
   - {name: change_position, kind: field, element: Action.verb=change_position, regex: "表示形式を変更(?:する|し|できない)|(?:裏側|表側)?(?:守備|攻撃)表示にする"}
   - {name: take_control, kind: field, element: Action.verb=take_control, regex: "コントロールを得る|コントロールを(?:エンドフェイズまで|次のターンのエンドフェイズまで)得る|コントロールは元々の持ち主に戻る"}
   - {name: place, kind: field, element: Action.verb=place, regex: "(?:Pゾーン|魔法＆罠ゾーン|フィールドゾーン)に(?:表側表示で)?置(?:く|き)"}
@@ -121,27 +121,27 @@ patterns:
   - {name: attach_material, kind: field, element: Action.verb=attach_material, regex: "X素材にする|の下に重ねてX素材とする"}
   - {name: detach_material, kind: field, element: Action.verb=detach_material, regex: "X素材を(?:Ｎつ)?取り除(?:く|き|いて)"}
   - {name: reveal, kind: field, element: Action.verb=reveal, regex: "相手に見せ(?:る|て)"}
-  - {name: look, kind: tag, element: Action.verb=look, regex: "確認する|確認し|めくり|めくって"}
+  - {name: look, kind: tag, tag: look, element: Action.verb=look, regex: "確認する|確認し|めくり|めくって"}
   - {name: token_summon, kind: field, element: Action.verb=token_summon, regex: "トークン(?:（[^）]*）)?(?:をＮ体|Ｎ体)?(?:を)?(?:自分フィールドに|相手フィールドに)?特殊召喚"}
   - {name: token_stats, kind: field, element: Action.token, regex: "（[^）]*(?:族|属性)[^）]*）"}
   - {name: declare, kind: field, element: Action.verb=declare, regex: "(?:カード名|属性|種族|カードの種類|レベル|数値|種類)を(?:Ｎつ)?宣言(?:する|し|して)"}
   - {name: counter, kind: field, element: Action.verb=place_counter, regex: "カウンターを(?:Ｎつ)?(?:置く|置き|取り除)"}
-  - {name: move_zone, kind: tag, element: Action.verb=move_zone, regex: "(?:別の)?(?:自分の)?メインモンスターゾーンに移動|位置を入れ替える"}
-  - {name: copy_effects, kind: tag, element: Action.verb=copy_effects, regex: "同名カードとして扱い、同じ効果を得る|と同じ効果を得る"}
+  - {name: move_zone, kind: tag, tag: zone_spot, element: Action.verb=move_zone, regex: "(?:別の)?(?:自分の)?メインモンスターゾーンに移動|位置を入れ替える"}
+  - {name: copy_effects, kind: tag, tag: copy_effects, element: Action.verb=copy_effects, regex: "同名カードとして扱い、同じ効果を得る|と同じ効果を得る"}
   - {name: change_effect, kind: field, element: Action.verb=change_effect, regex: "その効果(?:は|を)「X」(?:となる|にする|にできる)"}
   - {name: treat_as, kind: field, element: Action.verb=treat_as, regex: "(?:としても|として)扱(?:う|い)"}
-  - {name: random, kind: tag, element: Action.random, regex: "ランダムに"}
-  - {name: chooser_opponent, kind: tag, element: Action.chooser, regex: "相手が選(?:んだ|ぶ)|相手は(?:自身の)?[^。、]*を選んで"}
+  - {name: random, kind: tag, tag: random, element: Action.random, regex: "ランダムに"}
+  - {name: chooser_opponent, kind: tag, tag: chooser, element: Action.chooser, regex: "相手が選(?:んだ|ぶ)|相手は(?:自身の)?[^。、]*を選んで"}
   - {name: alternatives, kind: field, element: Action.alternatives, regex: "(?:加える|特殊召喚する|墓地へ送る|除外する|戻す)か、|(?:加える|特殊召喚する|墓地へ送る|除外する|戻す)か"}
   - {name: position_defense, kind: field, element: Action.position, regex: "(?:表側|裏側)?(?:守備|攻撃)表示で"}
   - {name: then, kind: field, element: Action.sequence=then, regex: "その後、"}
   - {name: also, kind: field, element: Action.sequence=also, regex: "さらに"}
   - {name: optional_in_resolution, kind: glue, regex: "できる"}
   - {name: as_many, kind: field, element: Count.max, regex: "可能な限り|Ｎ(?:体|枚)まで|Ｎ(?:体|枚)以上|全て(?:の)?"}
-  - {name: count_values, kind: tag, element: Count.values, regex: "Ｎ枚かＮ枚"}
+  - {name: count_values, kind: tag, tag: count_detail, element: Count.values, regex: "Ｎ枚かＮ枚"}
   - {name: per_count, kind: field, element: Action.per, regex: "の数(?:だけ|まで|×Ｎ)|×Ｎ|の数値(?:分|だけ)|につきＮ"}
   - {name: quantity_kinds, kind: field, element: Quantity.of=distinct_*, regex: "(?:属性|種族|カード名|種類)の(?:種類の)?数"}
-  - {name: quantity_total, kind: tag, element: Quantity.of=total_*, regex: "合計(?:した)?(?:数値|レベル|攻撃力)?"}
+  - {name: quantity_total, kind: tag, tag: quantity_detail, element: Quantity.of=total_*, regex: "合計(?:した)?(?:数値|レベル|攻撃力)?"}
   # ---------------------------------------------------------------- targets, zones and objects (glue for wording)
   - {name: target, kind: field, element: Action.targets, regex: "を?対象と(?:して|し)|を対象にとる|を対象に"}
   - {name: zone_words, kind: glue, regex: "(?:自分|相手|お互い)(?:の|は|が)?(?:フィールド|手札|デッキ|墓地|EXデッキ|メインモンスターゾーン|モンスターゾーン|魔法＆罠ゾーン|フィールドゾーン|Pゾーン|除外されている|除外状態)?(?:・(?:フィールド|手札|デッキ|墓地|EXデッキ|除外されている))*(?:（表側）)?(?:の|から|に|へ|を)?"}
@@ -222,7 +222,7 @@ patterns:
   - {name: stem_material, kind: field, element: MaterialSpec, regex: "(?:融合|シンクロ|エクシーズ|リンク|儀式|S|X|L)?素材(?:と|に|を|として)?|X素材を持(?:つ|って)|降臨(?:に必要)?|融合"}
   - {name: stem_place, kind: field, element: Action.verb=place, regex: "置(?:く|き|いた)|乗(?:った|って|る)|移(?:す|動)"}
   - {name: stem_reveal, kind: field, element: Action.verb=reveal, regex: "見せ(?:る|た|て)?|公開"}
-  - {name: stem_look, kind: tag, element: Action.verb=look, regex: "めく(?:る|った)"}
+  - {name: stem_look, kind: tag, tag: look, element: Action.verb=look, regex: "めく(?:る|った)"}
   - {name: stem_activate, kind: glue, regex: "発動(?:後|時(?:に|の)?|と|に|にチェーン|と処理が|可能)?|でも発動可能|使用"}
   - {name: stem_declare, kind: field, element: Action.verb=declare, regex: "宣言|指定"}
   - {name: stem_control, kind: field, element: Action.verb=take_control, regex: "コントロール(?:を得た|を)?"}
@@ -238,30 +238,46 @@ patterns:
   - {name: old_extra_deck, kind: glue, regex: "エクストラデッキ"}
   - {name: old_named, kind: field, element: Filter.archetype, regex: "という名のついた|と名のついた|名が記"}
   # ---------------------------------------------------------------- rare mechanics kept as tags
-  - {name: coin_dice, kind: tag, element: tag.random_game_mechanic, regex: "コイントス(?:を)?(?:Ｎ回)?(?:行い|を行う)?|サイコロ(?:を)?(?:Ｎ回)?(?:振(?:る|り))?|振(?:る|り)"}
-  - {name: win_condition, kind: tag, element: tag.win_condition, regex: "(?:マッチ|デュエル)に勝利"}
+  - {name: coin_dice, kind: tag, tag: random_game_mechanic, element: tag.random_game_mechanic, regex: "コイントス(?:を)?(?:Ｎ回)?(?:行い|を行う)?|サイコロ(?:を)?(?:Ｎ回)?(?:振(?:る|り))?|振(?:る|り)"}
+  - {name: win_condition, kind: tag, tag: win_condition, element: tag.win_condition, regex: "(?:マッチ|デュエル)に勝利"}
   - {name: counters_old, kind: field, element: Action.verb=place_counter, regex: "(?:魔力|A)カウンター(?:が乗った|を)?|カウンター"}
-  - {name: extremes, kind: tag, element: Quantity.of=max_*, regex: "(?:が)?一番(?:高い|低い)?|最大|高い|低い"}
-  - {name: column, kind: tag, element: Subject.spot=this_column, regex: "正面の|同じ縦列"}
-  - {name: range_n_n, kind: tag, element: Count, regex: "Ｎ～Ｎ"}
+  - {name: extremes, kind: tag, tag: quantity_detail, element: Quantity.of=max_*, regex: "(?:が)?一番(?:高い|低い)?|最大|高い|低い"}
+  - {name: column, kind: tag, tag: zone_spot, element: Subject.spot=this_column, regex: "正面の|同じ縦列"}
+  - {name: range_n_n, kind: tag, tag: count_detail, element: Count, regex: "Ｎ～Ｎ"}
   # ---------------------------------------------------------------- more glue
   - {name: glue_effect_refs, kind: glue, regex: "(?:名の)?(?:[①-⑳]+)(?:の方法(?:で|による)?|の効果|の)?|上記"}
   - {name: glue_misc_words, kind: glue, regex: "を持(?:つ|って)|持(?:つ|って)|状態で|よう(?:に)?|任意(?:の)?|既に|いれば|なら|なければなら|なく|では|もう(?:片方の|Ｎ)?|再度|残りを|加えて|発生|の内|内の|中に|の終了時|自身(?:の)?|ルール上|扱い(?:の|と|で|になって)?|は扱わ|当た|まう|てい|いて|いた|行(?:い|う|え)|を行え|つき|相互"}
   - {name: glue_value_refs, kind: glue, regex: "(?:が|は|を)?Ｎ(?:以|に|の)|がＮ|種族(?:が|は|に|の)?|属性(?:が|は|に|の)?|種類(?:の)?|名(?:を|の)|数が|同じ(?:に)?|と同じに|同名(?:の)?|と異|含む|を含む|ゾーン(?:に|の)"}
   - {name: glue_english, kind: glue, regex: "[A-Za-z]{2,}"}
   # ---------------------------------------------------------------- round 4: remaining mechanics
-  - {name: pendulum_scale, kind: tag, element: tag.pendulum_scale, regex: "(?:の)?Pスケール(?:を|は|が)?"}
-  - {name: link_marker, kind: tag, element: tag.link_marker, regex: "(?:リンク)?マーカー(?:の|が|を)?"}
-  - {name: dice_result, kind: tag, element: tag.random_game_mechanic, regex: "出た目(?:の)?|Ｎが出た|ハズレ(?:の)?|裏表(?:を当てる)?"}
-  - {name: lose_effect, kind: tag, element: tag.lose, regex: "を失う|失(?:う|った)"}
-  - {name: chain_words, kind: tag, element: tag.chain_position, regex: "(?:同一)?チェーン(?:上|Ｎ以降|Ｎ)?(?:に|で|では|として)?"}
+  - {name: pendulum_scale, kind: tag, tag: pendulum_scale, element: tag.pendulum_scale, regex: "(?:の)?Pスケール(?:を|は|が)?"}
+  - {name: link_marker, kind: tag, tag: link_marker, element: tag.link_marker, regex: "(?:リンク)?マーカー(?:の|が|を)?"}
+  - {name: dice_result, kind: tag, tag: random_game_mechanic, element: tag.random_game_mechanic, regex: "出た目(?:の)?|Ｎが出た|ハズレ(?:の)?|裏表(?:を当てる)?"}
+  - {name: lose_effect, kind: tag, tag: lose, element: tag.lose, regex: "を失う|失(?:う|った)"}
+  - {name: chain_words, kind: tag, tag: chain_position, element: tag.chain_position, regex: "(?:同一)?チェーン(?:上|Ｎ以降|Ｎ)?(?:に|で|では|として)?"}
   - {name: piercing_old, kind: field, element: Modifier.kind=piercing, regex: "(?:守備力を)?攻撃力が(?:超え|越え)(?:ていれば|た分)?|が(?:超え|越え)"}
   - {name: normal_draw_summon, kind: glue, regex: "通常の(?:ドロー|召喚)?"}
   - {name: set_order, kind: field, element: Action.deck_position, regex: "好きな順番で"}
-  - {name: shuffle_word, kind: tag, element: Action.deck_position=shuffle, regex: "シャッフル"}
+  - {name: shuffle_word, kind: field, element: Action.deck_position=shuffle, regex: "シャッフル"}
   - {name: overlay_word, kind: field, element: Procedure.method=xyz_overlay, regex: "重ねて(?:X)?"}
   - {name: old_synchro_word, kind: glue, regex: "シンクロ|エクシーズ|儀式"}
   - {name: counter_placed, kind: field, element: Action.verb=place_counter, regex: "(?:が)?置かれ(?:た|て|ている)?|捕食"}
-  - {name: swap_word, kind: tag, element: Action.operation=swap, regex: "入れ(?:替え|替わ)?"}
-  - {name: center_zone, kind: tag, element: Spot=center_main_monster_zone, regex: "中央の|隣の|Ｎヵ所"}
+  - {name: swap_word, kind: tag, tag: stat_swap, element: Action.operation=swap, regex: "入れ(?:替え|替わ)?"}
+  - {name: center_zone, kind: tag, tag: zone_spot, element: Spot=center_main_monster_zone, regex: "中央の|隣の|Ｎヵ所"}
   - {name: glue_round4, kind: glue, regex: "他の|次の|存在|時に|時の|方法(?:で|による)|れば|対象(?:と|に|を)|を対象と|い対象と|決め(?:る|て)?|(?:いず)?れか(?:の|と)?|元々の|分の|度に|成功時に|枚数(?:分)?|ために|ためには|必要な|は必要と|なか(?:った)?|表側で(?:加える)?|への|可能な|なければ|位置を|与え(?:た)?|数値(?:に|の|が)?|まま|変更|処理(?:が|を)|名は|数と|離れ|取り除|行った|状態(?:の)?|以下を|Ｎ,|なって|同時に|ゾーンは|名が異|くる|でも|のP|の差|上がり|加え(?:る)?|の数|見て|裏側|デュエル|が無い|回復|めくられて|で数えて|を回復|倍数の|縦列の|出す|降に|得る|下がる|持った|Ｎ個以|上少|場か|多く|星の|一組を|のい"}
+  # ---------------------------------------------------------------- tags decided in vocabulary.md (IR v3)
+  - {name: battle_timing_words, kind: tag, tag: battle_timing_point, element: EventSpec.event=battle_timing, regex: "ダメージステップ(?:開始時|終了時)|ダメージ計算(?:前|時|後)|バトルフェイズ終了時"}
+  - {name: battle_scope_words, kind: tag, tag: battle_scope, element: Subject (that battle), regex: "その戦闘を行う(?:両|お互いの)?(?:モンスター)?|その(?:戦闘|ダメージ計算)(?:の間|時のみ|のみ)"}
+  - {name: turns_counted, kind: tag, tag: duration_counted_in_turns, element: Restriction.duration=turns, regex: "ターンで数えてＮターン"}
+  - {name: per_phase_words, kind: tag, tag: frequency_per_phase, element: Frequency, regex: "(?:各|それぞれの)(?:スタンバイ|エンド|メイン|バトル)?フェイズにＮ度|(?:スタンバイ|エンド)フェイズ毎にＮ度"}
+  - {name: per_attack_words, kind: tag, tag: frequency_per_attack, element: Frequency, regex: "Ｎ度の(?:攻撃|バトル)につきＮ度|攻撃宣言時にＮ度"}
+  - {name: phase_moment_words, kind: tag, tag: phase_moment, element: Timing, regex: "フェイズ(?:開始時|終了時)に"}
+  - {name: choice_mode_words, kind: tag, tag: choice_mode, element: Effect.choices, regex: "以下の効果を(?:それぞれ)?適用|以下から(?:Ｎつ|Ｎつまで)選んで"}
+  - {name: multiply_words, kind: tag, tag: stat_multiply, element: Action.operation, regex: "Ｎ倍(?:に|の)"}
+  - {name: quantity_detail_words, kind: tag, tag: quantity_detail, element: Quantity, regex: "LPの差|(?:受けた|与えた)(?:戦闘)?ダメージの数値|元々の攻撃力を合計|が一番高い"}
+  - {name: count_detail_words, kind: tag, tag: count_detail, element: Count, regex: "の数＋Ｎ|Ｎ(?:枚|体)につきＮ(?:枚|体)"}
+  - {name: set_timing_words, kind: tag, tag: set_timing, element: Filter.state, regex: "セットしたプレイヤーから見て|セットされた(?:この)?カードを発動した"}
+  - {name: activator_words, kind: tag, tag: activator, element: Effect, regex: "(?:召喚|特殊召喚)したプレイヤーは"}
+  - {name: repeat_lock_words, kind: tag, tag: repeat_lock, element: Restriction, regex: "再び(?:宣言|選択)できない|同じ(?:カード名|属性|種族)の(?:カード|モンスター)は(?:除外|宣言|選択)できない"}
+  - {name: event_excluding_words, kind: tag, tag: event_excluding, element: EventSpec, regex: "ドロー以外の方法で"}
+  - {name: token_stats_words, kind: tag, tag: token_stats, element: Token, regex: "攻／守Ｎ|攻Ｎ／守Ｎ"}

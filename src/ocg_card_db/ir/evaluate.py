@@ -26,6 +26,7 @@ COMPONENTS = (
     "materials",
     "restrictions",
     "modifiers",
+    "annotations",
     "archetypes",
 )
 
@@ -179,6 +180,8 @@ def effect_component(effect: Effect | None, component: str) -> Any:
             ).items(),
             key=repr,
         )
+    if component == "annotations":
+        return sorted(a.pattern for a in effect.annotations)
     raise ValueError(component)
 
 
@@ -223,6 +226,7 @@ def compare(gold: CardEffectIR, got: CardEffectIR | None, name: str, comp: Compa
             "filters",
             "restrictions",
             "modifiers",
+            "annotations",
         ):
             g = effect_component(effect, component)
             o = effect_component(other, component)

@@ -8,14 +8,18 @@ or when the represented parts cover less than 90% of the text.
 import re
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
+from functools import cache
 from typing import Any, Literal
 
 from pydantic import BaseModel
 
 from ocg_card_db.ir.model import (
+    Action,
+    Annotation,
     ArchetypeLink,
     CardBody,
     CardEffectIR,
+    Condition,
     Effect,
     FArchetype,
     FName,
@@ -30,7 +34,7 @@ from ocg_card_db.ir.preprocess import (
     face_up_once_labels,
     limited_labels,
 )
-from ocg_card_db.ir.vocab import Zone
+from ocg_card_db.ir.vocab import Verb, Zone
 
 COVERAGE_THRESHOLD = 0.9
 _IGNORED = re.compile(r"[\s。、・：（）「」●]")
@@ -142,6 +146,13 @@ def _enrich(body: CardBody, pre: Preprocessed) -> None:
 
 def _face_up_once(label: str, pre: Preprocessed) -> bool:
     return label in face_up_once_labels(pre)
+
+
+@cache
+def _catalog_tags() -> frozenset[str]:
+    from ocg_card_db.ir.inventory import Catalog
+
+    return Catalog.load().tags
 
 
 def _is_preamble_rule(effect: Effect) -> bool:
@@ -268,6 +279,16 @@ def check(body: CardBody, pre: Preprocessed, known: KnownNames) -> list[str]:
 
     if body.unsupported:
         reasons.append(f"unsupported: {len(body.unsupported)}")
+
+    # Free-text escapes hide gaps (vocabulary.md rule 4): verb other, condition other, unknown tags.
+    tags = _catalog_tags()
+    for node in _walk(body):
+        if isinstance(node, Action) and node.verb == Verb.OTHER:
+            reasons.append("unsupported_verb_other")
+        elif isinstance(node, Condition) and node.kind == "other":
+            reasons.append("unsupported_condition_other")
+        elif isinstance(node, Annotation) and node.pattern not in tags:
+            reasons.append(f"unknown_tag: {node.pattern}")
 
     for node in _walk(body):
         if isinstance(node, FName) and not known.has_card(node.name):

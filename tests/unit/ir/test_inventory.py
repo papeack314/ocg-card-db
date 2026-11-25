@@ -102,10 +102,13 @@ def test_catalog_load_rejects_bad_entries(tmp_path: Path) -> None:
         Catalog.load(path)
     path.write_text(
         "version: 1\npatterns:\n"
-        "  - {name: a, regex: x, kind: tag}\n"
-        "  - {name: a, regex: y, kind: tag}\n"
+        "  - {name: a, regex: x, kind: tag, tag: t}\n"
+        "  - {name: a, regex: y, kind: tag, tag: t}\n"
     )
-    with pytest.raises(CatalogError):
+    with pytest.raises(CatalogError, match="重複"):
+        Catalog.load(path)
+    path.write_text("version: 1\npatterns:\n  - {name: a, regex: x, kind: tag}\n")
+    with pytest.raises(CatalogError, match="tag"):
         Catalog.load(path)
 
 
@@ -116,3 +119,40 @@ def test_bundled_catalog_loads() -> None:
     assert kinds == {"field", "tag", "glue"}
     names, _ = match_sentence("自分の墓地からモンスター１体を特殊召喚する。", catalog)
     assert "special_summon" in names
+
+
+def test_tags_from_v2_upgrade_are_in_the_catalog() -> None:
+    from ocg_card_db.ir import model
+
+    produced = {tag for tag, _ in model._TAG_KEYS.values()} | set(model._REMOVED_VERBS.values())
+    produced |= {
+        "activator",
+        "choice_mode",
+        "frequency_per_phase",
+        "frequency_per_attack",
+        "repeat_lock",
+        "stat_multiply",
+        "stat_swap",
+        "battle_timing_point",
+        "battle_scope",
+        "quantity_detail",
+        "zone_spot",
+        "set_timing",
+    }
+    assert produced <= Catalog.load().tags
+
+
+def test_prompt_lists_exactly_the_catalog_tags() -> None:
+    import re
+
+    from ocg_card_db.ir.extractor import load_template
+
+    template = load_template()
+    section = template.split("## Tags (`annotations`)")[1].split("## When")[0]
+    listed = {
+        name
+        for line in section.splitlines()
+        if line.startswith(("- `", "  `"))
+        for name in re.findall(r"`(\w+)`", line.split(":")[0])
+    }
+    assert listed == Catalog.load().tags

@@ -6,6 +6,7 @@ from pydantic import ValidationError
 
 from ocg_card_db.ir.model import (
     IR_VERSION,
+    CardBody,
     CardEffectIR,
     Count,
     ExtractionOutput,
@@ -114,7 +115,7 @@ def test_round_trip() -> None:
     assert again == ir
     nested = ir.effects[1].choices[0].actions[0].object.filter
     assert isinstance(nested, FAnd)
-    assert ir.ir_version == IR_VERSION == 2
+    assert ir.ir_version == IR_VERSION == 3
 
 
 def test_unknown_verb_is_rejected() -> None:
@@ -249,3 +250,64 @@ def test_cannot_be_negated_is_a_protection_not_a_restriction() -> None:
         pass
     else:
         raise AssertionError("bare 'negate' must not be accepted")
+
+
+def test_v2_document_is_read_as_v3() -> None:
+    """Fields moved to tags become annotations; notes become unsupported (vocabulary.md)."""
+    v2 = {
+        "cid": 9,
+        "summon": {"alt_procedures": [{"to_spot": "center_main_monster_zone"}]},
+        "effects": [
+            {
+                "label": "1",
+                "kind": "quick",
+                "activator": "event_player",
+                "choice_mode": "all_applicable",
+                "timing": {"phase_moment": "start"},
+                "frequencies": [{"scope": "per_attack"}, {"scope": "name_per_turn"}],
+                "events": [{"event": "after_damage_calculation", "subject": {"ref": "battling"}}],
+                "actions": [
+                    {"verb": "look"},
+                    {"verb": "draw", "note": "something", "random": True, "count": {"values": [3]}},
+                    {"verb": "change_atk_def", "operation": "swap", "original": True},
+                    {"verb": "token_summon", "token": {"level": 1, "atk": 0, "defense": 0}},
+                    {"verb": "negate_effect", "object": {"spot": "this_column"}},
+                ],
+                "restrictions": [
+                    {"who": "self", "kind": "cannot", "action": "declare", "duration": "this_turn"},
+                    {
+                        "who": "opponent",
+                        "kind": "cannot",
+                        "action": "attack",
+                        "duration": "turns",
+                        "turns": 2,
+                    },
+                ],
+            }
+        ],
+    }
+    body = CardBody.model_validate(v2)
+    effect = body.effects[0]
+    assert sorted({a.pattern for a in effect.annotations}) == [
+        "activator",
+        "battle_scope",
+        "battle_timing_point",
+        "choice_mode",
+        "count_detail",
+        "duration_counted_in_turns",
+        "frequency_per_attack",
+        "look",
+        "original_value",
+        "phase_moment",
+        "random",
+        "repeat_lock",
+        "stat_swap",
+        "token_stats",
+        "zone_spot",
+    ]
+    assert str(effect.events[0].event) == "battle_timing"
+    assert [f.scope for f in effect.frequencies] == ["name_per_turn"]
+    assert [str(a.verb) for a in effect.actions][:2] == ["draw", "change_atk_def"]
+    assert [r.action for r in effect.restrictions] == ["attack"]
+    assert [u.note for u in body.unsupported] == ["something", "zone_spot (outside an effect)"]
+    assert CardBody.model_validate(body.dump()) == body

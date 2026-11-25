@@ -332,3 +332,27 @@ def test_treated_as_sentence_is_covered_as_a_whole() -> None:
     known = KnownNames.of(["架空の堕天", "架空印の剣", "架空教の盾"])
     result = finalize(CardBody.model_validate(data), pre, "h" * 64, known)
     assert not any(r.startswith("low_coverage") for r in result.reasons), result.reasons
+
+
+def test_free_text_escapes_need_review() -> None:
+    """verb other, condition other and tags outside the catalog (vocabulary.md rule 4)."""
+    pre = preprocess(
+        CardInput(10, "架空の謎", "①：自分は１枚ドローする。", monster_types=frozenset({"効果"}))
+    )
+    data: dict[str, Any] = {
+        "cid": 10,
+        "effects": [
+            {
+                "label": "1",
+                "kind": "ignition",
+                "conditions": [{"kind": "other", "note": "x"}],
+                "actions": [{"verb": "other"}],
+                "annotations": [{"pattern": "random"}, {"pattern": "made_up_tag"}],
+            }
+        ],
+    }
+    reasons = finalize(CardBody.model_validate(data), pre, "h" * 64, KNOWN).reasons
+    assert "unsupported_verb_other" in reasons
+    assert "unsupported_condition_other" in reasons
+    assert "unknown_tag: made_up_tag" in reasons
+    assert not any("random" in r for r in reasons)

@@ -250,6 +250,12 @@ def _effect_actions(effect: Effect) -> Iterator[tuple[str, int, Action]]:
         yield "action", n, a
 
 
+def _tag_reasons(effect: Effect) -> list[Reason]:
+    """Tags mark details the IR does not hold: the effect has parts that cannot be judged."""
+    tags = sorted({a.pattern for a in effect.annotations})
+    return [Reason("annotations", ",".join(tags), "undetermined_parts")] if tags else []
+
+
 def _all_filters(node: Any) -> Iterator[Any]:
     if isinstance(node, BaseModel):
         yield node
@@ -440,7 +446,7 @@ class IRIndex:
                         self.name(cid),
                         effect.label,
                         total,
-                        tuple(card_reasons + reasons),
+                        tuple(card_reasons + reasons + _tag_reasons(effect)),
                         spans,
                     )
                 )

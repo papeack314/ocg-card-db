@@ -87,9 +87,6 @@ class Verb(StrEnum):
     SKIP_PHASE = "skip_phase"
     PLACE_COUNTER = "place_counter"
     REMOVE_COUNTER = "remove_counter"
-    MOVE_ZONE = "move_zone"
-    LOOK = "look"
-    COPY_EFFECTS = "copy_effects"
     OTHER = "other"
 
 
@@ -123,12 +120,7 @@ class EventType(StrEnum):
     EFFECT_RESOLVING = "effect_resolving"
     ATTACK_DECLARED = "attack_declared"
     BATTLE_DAMAGE = "battle_damage"
-    DAMAGE_STEP_START = "damage_step_start"
-    BEFORE_DAMAGE_CALCULATION = "before_damage_calculation"
-    DAMAGE_CALCULATION = "damage_calculation"
-    AFTER_DAMAGE_CALCULATION = "after_damage_calculation"
-    DAMAGE_STEP_END = "damage_step_end"
-    BATTLE_PHASE_END = "battle_phase_end"
+    BATTLE_TIMING = "battle_timing"
     SUMMONING = "summoning"
     PHASE = "phase"
 
@@ -232,9 +224,6 @@ VERB_LABELS: Mapping[Verb, str] = {
     Verb.SKIP_PHASE: "フェイズをスキップする",
     Verb.PLACE_COUNTER: "カウンターを置く",
     Verb.REMOVE_COUNTER: "カウンターを取り除く",
-    Verb.MOVE_ZONE: "ゾーンを移動する",
-    Verb.LOOK: "確認する",
-    Verb.COPY_EFFECTS: "カード名と効果を得る",
     Verb.OTHER: "その他",
 }
 
@@ -268,12 +257,7 @@ EVENT_LABELS: Mapping[EventType, str] = {
     EventType.EFFECT_RESOLVING: "効果の処理時",
     EventType.ATTACK_DECLARED: "攻撃宣言した",
     EventType.BATTLE_DAMAGE: "戦闘ダメージを与えた・受けた",
-    EventType.DAMAGE_STEP_START: "ダメージステップ開始時",
-    EventType.BEFORE_DAMAGE_CALCULATION: "ダメージ計算前",
-    EventType.DAMAGE_CALCULATION: "ダメージ計算時",
-    EventType.AFTER_DAMAGE_CALCULATION: "ダメージ計算後",
-    EventType.DAMAGE_STEP_END: "ダメージステップ終了時",
-    EventType.BATTLE_PHASE_END: "バトルフェイズ終了時",
+    EventType.BATTLE_TIMING: "戦闘中の時点 (ダメージ計算・バトルフェイズ終了時など)",
     EventType.SUMMONING: "召喚・特殊召喚する際",
     EventType.PHASE: "フェイズになった",
 }

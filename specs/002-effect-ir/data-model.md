@@ -339,14 +339,26 @@ failed ──再抽出──→ extracted / needs_review / failed
 | `evals/effect_ir/cases.yaml` | 評価ケース (検索・照合の条件と期待するカード名) |
 | `src/ocg_card_db/ir/prompts/` | 抽出の指示のテンプレート。見本 (few-shot) はリポジトリに文章を置かず、実行時に正解データとローカルDBのカードテキストを組み合わせて作る |
 
-## 5. 方針の転換に伴う追加 (2026-11-25、予定)
+## 5. 方針の転換に伴う追加 (2026-11-25)
+
+**IR v3 (実装済み)**: 語彙の固定 ([vocabulary.md](./vocabulary.md)) により、数値・選び方・位置の細部をタグ
+`Effect.annotations` に移した。1.13〜1.16 に挙げた項目のうち、次のものは v3 にはない (v2 の文書は読み込み時に
+タグへ変換する): 戦闘中の細かい時点のイベント (`battle_timing` に統合)、`Subject.ref = battling`、Protection の
+`this_battle` / `this_damage_calculation`、`Restriction.turns` / `turns_of`、`per_phase` / `per_attack`、
+`Timing.phase_moment`、`Action.chooser` / `random` / `original` / `note`、`operation` の `multiply` / `swap`、
+`Quantity.offset` / `divide_by` と珍しい数の種類、`Count.values`、リンク先以外の位置と `Procedure.to_spot`、
+動詞 `look` / `copy_effects` / `move_zone`、状態 `set_before_setters_next_turn` / `activated_from_set`、
+`Effect.activator` / `choice_mode`、制約の `declare` / `select`、`EventSpec.excluding`、トークンの `atk` / `defense`。
+対象の条件の「元々の」は `FStat.original` で持つ。
+
+以下の表のうち、`ir_card_patterns` と `ir_extraction_runs` は予定。
 
 全カードに実行できるプロセスのために、次を加える (research R15、plan「方針の転換」、tasks Phase 9)。
 
 | 追加するもの | 内容 |
 |---|---|
 | `src/ocg_card_db/ir/catalog.yaml` | 表現の型の目録。型の名前、文に当てる正規表現、対応する効果表現の要素 (項目 / 受け皿)、追加した語彙の版。カードテキストの文章は含めない |
-| `Effect.annotations` | 受け皿 (構造を持たない型付きのタグ)。効果ごとに `pattern` (目録の型の名前) と `span` を並べる。要レビューの理由にせず、網羅率に数える。検索・照合では、判定不能な部分のある効果として示す |
+| `Effect.annotations` (実装済み) | 受け皿 (構造を持たない型付きのタグ)。効果ごとに `pattern` (目録の型の名前) と `span` を並べる。要レビューの理由にせず、網羅率に数える。検索・照合では、判定不能な部分のある効果として示す |
 | 表 `ir_card_patterns` | `cid`, `pattern`, `count`。カードのテキストに含まれる型。語彙の版を変えたときの再抽出の対象を決める |
 | 表 `ir_extraction_runs` | 上限額を指定した実行ごとの記録 (`id`, `started_at`, `budget`, 回ごとの処理枚数・成功・要レビュー・失敗・換算額) |
 

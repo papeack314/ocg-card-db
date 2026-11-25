@@ -15,7 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from ocg_card_db import masters
 from ocg_card_db.ir.vocab import EventType, Verb, Zone
 
-IR_VERSION = 2
+IR_VERSION = 3
 
 AttributeName = Literal["光属性", "闇属性", "水属性", "炎属性", "地属性", "風属性", "神属性"]
 RaceName = Literal[
@@ -175,6 +175,10 @@ class FStat(IRModel):
     op: Literal["level", "rank", "link", "atk", "def", "pendulum_scale"]
     min: int | None = None
     max: int | None = None
+    original: bool = Field(
+        default=False,
+        description="「元々の攻撃力が１５００以下」 (the printed value, not the current one).",
+    )
 
     @model_validator(mode="after")
     def _check_range(self) -> FStat:
@@ -231,16 +235,10 @@ class FState(IRModel):
         "in_this_link_zone",
         "co_linked_with_this",
         "in_extra_monster_zone",
-        "set_before_setters_next_turn",
-        "activated_from_set",
     ]
     """this_card: this card itself (「このカード以外」 → not this_card); in_this_link_zone:
     「このカードのリンク先の」; co_linked_with_this: 「このカードと相互リンクしている」;
-    in_extra_monster_zone: 「EXモンスターゾーンに存在する」; set_before_setters_next_turn:
-    set cards that cannot be activated yet
-    (「セットしたプレイヤーから見て次の自分ターンが来るまで」);
-    activated_from_set: this card was activated after being set
-    (「セットされたこのカードを発動した場合」)."""
+    in_extra_monster_zone: 「EXモンスターゾーンに存在する」."""
 
 
 class FSameAs(IRModel):
@@ -292,9 +290,6 @@ class Count(IRModel):
 
     min: int = Field(default=1, ge=0)
     max: int | None = Field(default=1, ge=0)
-    values: list[int] | None = Field(
-        default=None, description="Only these numbers (「３枚か６枚」 → [3, 6])."
-    )
     per: Quantity | None = Field(
         default=None,
         description=(
@@ -311,15 +306,8 @@ class Count(IRModel):
         return self
 
 
-Spot = Literal[
-    "this_link_zone",
-    "this_column",
-    "extra_monster_zone",
-    "main_monster_zone",
-    "center_main_monster_zone",
-    "any_link_zone",
-]
-"""A place on the field relative to this card: 「このカードのリンク先」「このカードと同じ縦列」."""
+Spot = Literal["this_link_zone"]
+"""A place on the field relative to this card: 「このカードのリンク先」 (other places are tags)."""
 
 
 class Subject(IRModel):
@@ -332,13 +320,11 @@ class Subject(IRModel):
         "triggering_effect",
         "previous_object",
         "handled_by_this",
-        "battling",
         "effects",
         "player",
     ] = Field(
         default="cards",
         description=(
-            "battling: the monsters in that battle (「その戦闘を行う両モンスター」); "
             "effects: effects "
             "described by `includes_any` / `filter` (「融合召喚する効果を含む自分の効果」); "
             "previous_object: handled earlier by the same effect; handled_by_this: handled earlier "
@@ -373,20 +359,12 @@ QuantityKind = Literal[
     "distinct_attributes",
     "distinct_races",
     "distinct_names",
-    "distinct_types",
-    "own_attributes",
     "counters",
     "level",
     "rank",
     "link_rating",
     "previous_count",
     "excess",
-    "total_atk",
-    "total_original_atk",
-    "total_level",
-    "max_original_atk",
-    "lp_difference",
-    "damage",
 ]
 
 
@@ -396,23 +374,15 @@ class Quantity(IRModel):
     cards: number of `subject` cards; materials_used: number of materials this card was summoned
     with (「L素材としたモンスターの数」); linked_monsters / co_linked_monsters: monsters this card
     points to / is co-linked with; distinct_*: number of kinds among `subject` cards
-    (「属性の種類×300」); own_attributes: attributes this card currently has;
-    previous_count: the number of cards the previous action handled (「ドローした数だけ」);
-    excess: by how much a `quantity` condition of the same effect is exceeded (「その差分だけ」);
-    total_*: sum over `subject` cards (「元々の攻撃力を合計した数値」);
-    max_original_atk: the highest
-    元々の攻撃力 among them; lp_difference: 「お互いのLPの差」; damage: the damage of the triggering
-    event (「受けた戦闘ダメージの数値分」).
+    (「属性の種類×300」); previous_count: the number of cards the previous action handled
+    (「ドローした数だけ」); excess: by how much a `quantity` condition of the same effect is
+    exceeded
+    (「その差分だけ」). Sums, maxima, LP differences, damage values and offsets are tags
+    (`quantity_detail`, `count_detail`).
     """
 
     of: QuantityKind
     subject: Subject | None = None
-    offset: int = Field(
-        default=0, description="Added to the number (「相手のLモンスターの数＋１」 → 1)."
-    )
-    divide_by: int | None = Field(
-        default=None, ge=2, description="「除外したカード３枚につき１枚」 → 3 (rounded down)."
-    )
 
 
 class Condition(IRModel):
@@ -469,11 +439,7 @@ FrequencyKind = Literal[
     "per_duel",
     "per_chain",
     "while_face_up_once",
-    "per_phase",
-    "per_attack",
 ]
-"""per_phase: 「各フェイズに１度」「スタンバイフェイズに１度」;
-per_attack: 「１度の攻撃につき１度」."""
 
 
 class Frequency(IRModel):
@@ -488,12 +454,6 @@ class Timing(IRModel):
     turn: Literal["own", "opponent", "either"] | None = None
     phases: list[Literal["draw", "standby", "main", "battle", "damage_step", "end"]] = Field(
         default_factory=list
-    )
-    phase_moment: Literal["start", "end"] | None = Field(
-        default=None,
-        description=(
-            "「メインフェイズ開始時に」 → start; 「バトルフェイズ終了時に」 → end (with `phases`)."
-        ),
     )
     opponent_turn_if: list[Condition] | None = Field(
         default=None,
@@ -523,10 +483,6 @@ class EventSpec(IRModel):
         default=None, description="For material events: which summon (「S素材として」 → synchro)."
     )
     by: Literal["self", "opponent", "any"] | None = None
-    excluding: list[EventType] = Field(
-        default_factory=list,
-        description="「ドロー以外の方法でデッキから離れた」 → event left_deck, excluding [drawn].",
-    )
     by_effect_of: Filter | None = Field(
         default=None, description="「魔法カードの効果で融合召喚した場合」 → card_type [spell]."
     )
@@ -548,18 +504,15 @@ next_turn_end_phase: 「次のターンのエンドフェイズ」; next_turn_en
 
 
 class Token(IRModel):
-    """「「X」（○族・○属性・★１・攻／守０）」."""
+    """「「X」（○族・○属性・★１・攻／守０）」 (ATK/DEF are the tag `token_stats`)."""
 
     name: str | None = None
     attribute: AttributeName | None = None
     race: RaceName | None = None
     level: int | None = None
-    atk: int | None = None
-    defense: int | None = None
-    note: str | None = None
 
 
-Operation = Literal["increase", "decrease", "set", "halve", "double", "multiply", "swap"]
+Operation = Literal["increase", "decrease", "set", "halve", "double"]
 
 
 class Action(IRModel):
@@ -605,7 +558,6 @@ class Action(IRModel):
             "「この効果で特殊召喚したモンスターはエンドフェイズに除外される」 → end_phase."
         ),
     )
-    random: bool = Field(default=False, description="「ランダムに選んで」.")
     ignore_summon_conditions: bool = Field(
         default=False, description="「召喚条件を無視して特殊召喚する」."
     )
@@ -670,9 +622,6 @@ class Action(IRModel):
         ),
     )
     token: Token | None = Field(default=None, description="verb token_summon: the token.")
-    chooser: Literal["self", "opponent", "owner", "controller"] | None = Field(
-        default=None, description="Who chooses the cards when it is not the activating player."
-    )
     from_top: int | None = Field(
         default=None,
         ge=1,
@@ -695,9 +644,6 @@ class Action(IRModel):
     stat: Literal["atk", "def", "both"] | None = Field(
         default=None,
         description="change_atk_def: 「攻撃力」 atk, 「守備力」 def, 「攻撃力・守備力」 both.",
-    )
-    original: bool = Field(
-        default=False, description="The original value is changed (「元々の攻撃力を〜にする」)."
     )
     until: Until | None = Field(
         default=None,
@@ -729,7 +675,6 @@ class Action(IRModel):
             "`controller` inside is seen from this card's controller."
         ),
     )
-    note: str | None = None
     span: Span | None = None
 
 
@@ -775,12 +720,10 @@ RestrictionAction = Literal[
     "draw",
     "change_position",
     "conduct_battle_phase",
-    "declare",
     "equip",
     "set",
     "direct_attack",
     "add_to_hand_except_draw",
-    "select",
 ]
 
 
@@ -832,12 +775,6 @@ class Restriction(IRModel):
         "turns",
         "permanent",
     ]
-    turns: int | None = Field(
-        default=None,
-        ge=1,
-        description="duration turns: how many turns (「相手ターンで数えて２ターンの間」).",
-    )
-    turns_of: Literal["own", "opponent", "any"] | None = None
     condition: Condition | None = None
     span: Span | None = None
 
@@ -873,8 +810,6 @@ class Protection(IRModel):
     times: int | None = Field(default=None, ge=1, description="「１ターンに１度」 → 1.")
     duration: Literal[
         "while_on_field",
-        "this_battle",
-        "this_damage_calculation",
         "this_turn",
         "next_turn_end",
         "while_condition",
@@ -932,6 +867,13 @@ class ActivationPermit(IRModel):
     where: Literal["hand", "set_turn"]
     conditions: list[Condition] = Field(default_factory=list)
     costs: list[Action] = Field(default_factory=list)
+    span: Span | None = None
+
+
+class Annotation(IRModel):
+    """A typed tag: this part of the text is an expression of type `pattern` (no structure)."""
+
+    pattern: str = Field(description="A tag name from the catalog (e.g. battle_timing_point).")
     span: Span | None = None
 
 
@@ -1034,25 +976,10 @@ class Effect(IRModel):
             "(it can be negated with the card's activation)."
         ),
     )
-    choice_mode: Literal["one", "all_applicable", "up_to"] = Field(
-        default="one",
-        description=(
-            "How `choices` are used: one (「以下の効果から１つを選択」), all_applicable "
-            "(「以下の効果を適用する」 with conditions: every option whose condition holds), "
-            "up_to (「〜まで選んで」)."
-        ),
-    )
     mandatory: bool | None = Field(
         default=None,
         description=(
             "Trigger effects: true for 「〜発動する」 (forced), false for 「〜発動できる」."
-        ),
-    )
-    activator: Literal["controller", "event_player"] = Field(
-        default="controller",
-        description=(
-            "event_player: the player who caused the event activates it "
-            "(「召喚したプレイヤーは〜」)."
         ),
     )
     frequencies: list[Frequency] = Field(
@@ -1074,6 +1001,13 @@ class Effect(IRModel):
     lingering: list[Lingering] = Field(default_factory=list)
     modifiers: list[Modifier] = Field(default_factory=list)
     grants: list[Grant] = Field(default_factory=list)
+    annotations: list[Annotation] = Field(
+        default_factory=list,
+        description=(
+            "Typed tags for details the fields do not hold (spec FR-052): only tag names from the "
+            "list in the instructions, each with the span it covers. Not a free-text note."
+        ),
+    )
     span: Span | None = None
 
     @model_validator(mode="before")
@@ -1181,9 +1115,6 @@ class Procedure(IRModel):
             "tributes_controller: summoned to the field of the player whose monsters were tributed."
         ),
     )
-    to_spot: Spot | None = Field(
-        default=None, description="「自分の中央のメインモンスターゾーンに特殊召喚できる」."
-    )
     control_until: Until | None = Field(
         default=None,
         description=(
@@ -1231,6 +1162,11 @@ class Unsupported(IRModel):
 class CardBody(IRModel):
     """Fields the language model produces for one card."""
 
+    @model_validator(mode="before")
+    @classmethod
+    def _upgrade(cls, data: Any) -> Any:
+        return upgrade_document(data) if isinstance(data, dict) else data
+
     cid: int
     summon: SummonSpec = Field(default_factory=SummonSpec)
     archetypes: list[ArchetypeLink] = Field(default_factory=list)
@@ -1238,6 +1174,159 @@ class CardBody(IRModel):
     effects: list[Effect] = Field(default_factory=list)
     activation_permits: list[ActivationPermit] = Field(default_factory=list)
     unsupported: list[Unsupported] = Field(default_factory=list)
+
+
+# ---------------------------------------------------------------- reading older versions
+
+_BATTLE_EVENTS = {
+    "damage_step_start",
+    "before_damage_calculation",
+    "damage_calculation",
+    "after_damage_calculation",
+    "damage_step_end",
+    "battle_phase_end",
+}
+_QUANTITY_DETAILS = {
+    "distinct_types",
+    "own_attributes",
+    "total_atk",
+    "total_original_atk",
+    "total_level",
+    "max_original_atk",
+    "lp_difference",
+    "damage",
+}
+_TAG_KEYS = {
+    # key: (tag, the dict is recognised by this key it has, or by "parent:<key it is under>")
+    "chooser": ("chooser", "verb"),
+    "random": ("random", "verb"),
+    "original": ("original_value", "verb"),
+    "phase_moment": ("phase_moment", "parent:timing"),
+    "excluding": ("event_excluding", "event"),
+    "turns": ("duration_counted_in_turns", "who"),
+    "turns_of": ("duration_counted_in_turns", "who"),
+    "offset": ("count_detail", "of"),
+    "divide_by": ("count_detail", "of"),
+    "values": ("count_detail", "parent:count"),
+    "atk": ("token_stats", "parent:token"),
+    "defense": ("token_stats", "parent:token"),
+}
+_REMOVED_VERBS = {"look": "look", "copy_effects": "copy_effects", "move_zone": "zone_spot"}
+_REMOVED_STATES = {"set_before_setters_next_turn", "activated_from_set"}
+
+
+def upgrade_document(data: dict[str, Any]) -> dict[str, Any]:
+    """Read an IR v2 document as v3: removed fields become tags, notes become unsupported.
+
+    The tags carry the span of the element they came from. Documents already in v3 pass through.
+    """
+    data = copy.deepcopy(data)
+    unsupported: list[Any] = data.setdefault("unsupported", [])
+    for effect in data.get("effects") or []:
+        _upgrade_effect(effect, unsupported)
+
+    def outside(name: str, span: Any) -> None:
+        # Outside an effect there is no place for a tag: keep it visible as unsupported.
+        unsupported.append({"note": f"{name} (outside an effect)", "span": span})
+
+    for key in ("summon", "activation_permits"):
+        if key in data:
+            _upgrade_node(data[key], None, outside, unsupported, key)
+    return data
+
+
+def _upgrade_effect(effect: dict[str, Any], unsupported: list[Any]) -> None:
+    tags: list[dict[str, Any]] = effect.setdefault("annotations", [])
+
+    def tag(name: str, span: Any) -> None:
+        tags.append({"pattern": name, "span": span})
+
+    if effect.get("activator") not in (None, "controller"):
+        tag("activator", effect.get("span"))
+    effect.pop("activator", None)
+    if effect.get("choice_mode") not in (None, "one"):
+        tag("choice_mode", effect.get("span"))
+    effect.pop("choice_mode", None)
+    kept = []
+    for f in effect.get("frequencies") or []:
+        if isinstance(f, dict) and f.get("scope") in ("per_phase", "per_attack"):
+            tag(f"frequency_{f['scope']}", effect.get("span"))
+        else:
+            kept.append(f)
+    if "frequencies" in effect:
+        effect["frequencies"] = kept
+    for grant in effect.get("grants") or []:
+        for inner in grant.get("effects") or []:
+            _upgrade_effect(inner, unsupported)
+    _upgrade_node(
+        {k: v for k, v in effect.items() if k not in ("grants", "annotations")},
+        effect.get("span"),
+        tag,
+        unsupported,
+    )
+
+
+def _upgrade_node(
+    node: Any, span: Any, tag: Any, unsupported: list[Any], parent: str | None = None
+) -> None:
+    if isinstance(node, list):
+        for item in list(node):
+            if isinstance(item, dict) and item.get("verb") in _REMOVED_VERBS:
+                tag(_REMOVED_VERBS[item["verb"]], item.get("span") or span)
+                node.remove(item)
+            elif (
+                isinstance(item, dict)
+                and item.get("who")
+                and item.get("action")
+                in (
+                    "declare",
+                    "select",
+                )
+            ):
+                tag("repeat_lock", item.get("span") or span)
+                node.remove(item)
+            else:
+                _upgrade_node(item, span, tag, unsupported, parent)
+        return
+    if not isinstance(node, dict):
+        return
+    here = node.get("span") or span
+    if "verb" in node and node.get("note"):
+        unsupported.append({"note": str(node["note"]), "span": node.get("span")})
+    if "verb" in node:
+        node.pop("note", None)
+    for key, (name, marker) in _TAG_KEYS.items():
+        found = parent == marker[7:] if marker.startswith("parent:") else marker in node
+        if key in node and found:
+            value = node.pop(key)
+            empty = value is None or value is False or value == []
+            if not empty and not (key == "offset" and value == 0):
+                tag(name, here)
+    if node.get("operation") in ("multiply", "swap"):
+        tag(f"stat_{node.pop('operation')}", here)
+    if node.get("event") in _BATTLE_EVENTS:
+        node["event"] = "battle_timing"
+        tag("battle_timing_point", here)
+    if node.get("ref") == "battling":
+        node["ref"] = "cards"
+        tag("battle_scope", here)
+    if "against" in node and node.get("duration") in ("this_battle", "this_damage_calculation"):
+        node["duration"] = "this_turn"
+        tag("battle_scope", here)
+    if node.get("of") in _QUANTITY_DETAILS:
+        node["of"] = "cards"
+        tag("quantity_detail", here)
+    for key in ("spot", "to_spot"):
+        if node.get(key) not in (None, "this_link_zone"):
+            node.pop(key)
+            tag("zone_spot", here)
+    if node.get("op") == "state" and node.get("value") in _REMOVED_STATES:
+        node.clear()
+        node.update({"op": "unknown", "note": "set_timing"})
+        tag("set_timing", here)
+    for key, value in list(node.items()):
+        if key != "span":
+            _upgrade_node(value, here, tag, unsupported, key)
 
 
 class CardEffectIR(CardBody):
@@ -1268,6 +1357,7 @@ for _model in (
     Choice,
     Restriction,
     Lingering,
+    Annotation,
     Modifier,
     Grant,
     Effect,

@@ -52,12 +52,19 @@ class Pattern:
     kind: PatternKind
     element: str = ""
     """The Effect IR element it maps to (for kind field), or what the tag stands for."""
+    tag: str = ""
+    """kind tag: the tag name used in ``Effect.annotations`` (several patterns may share one)."""
 
 
 @dataclass(frozen=True)
 class Catalog:
     version: int
     patterns: tuple[Pattern, ...]
+
+    @cached_property
+    def tags(self) -> frozenset[str]:
+        """Tag names allowed in ``Effect.annotations``."""
+        return frozenset(p.tag for p in self.patterns if p.kind == "tag")
 
     @cached_property
     def compiled(self) -> tuple[tuple[Pattern, re.Pattern[str]], ...]:
@@ -87,8 +94,12 @@ class Catalog:
                 re.compile(regex)
             except re.error as exc:
                 raise CatalogError(f"正規表現が正しくありません ({name}): {exc}") from exc
+            if kind == "tag" and not item.get("tag"):
+                raise CatalogError(f"kind tag には tag (タグの名前) が必要です: {name}")
             seen.add(name)
-            patterns.append(Pattern(name, regex, kind, item.get("element", "")))
+            patterns.append(
+                Pattern(name, regex, kind, item.get("element", ""), item.get("tag", "") or "")
+            )
         return cls(int(data.get("version", 0)), tuple(patterns))
 
 

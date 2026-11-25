@@ -48,25 +48,21 @@ goes to `name_aliases`, not to a separate effect.
 - `zones`: where the effect works (monster_zone, hand, gy, banished, pendulum_zone, spell_trap_zone, field_zone, ...).
 - `frequencies`: a list with **every** limit that applies, from the rule facts and the effect text:
   `name_per_turn` for 「このカード名の…１ターンに１度」, `card_per_turn` for 「１ターンに１度、」 inside the effect,
-  `per_duel`, `per_chain` (「①②の効果は同一チェーン上では発動できない」, with `shared_with`),
-  `per_phase` (「各スタンバイフェイズに１度」), `per_attack` (「１度の攻撃につき１度」), and
+  `per_duel`, `per_chain` (「①②の効果は同一チェーン上では発動できない」, with `shared_with`), and
   `while_face_up_once` for 「このカードが表側表示で存在する限り１度だけ」. Limits stack: 「このカード名の②の効果は
   １ターンに１度しか使用できない」 and 「②：このカードが表側表示で存在する限り１度だけ…」 → two entries,
   `name_per_turn` and `while_face_up_once`. Never drop one of them into `unsupported`.
 - Trigger effects: `mandatory: true` for 「〜場合に発動する」 (forced), `false` for 「発動できる」.
-  `activator: event_player` when the player who caused the event activates it (「召喚したプレイヤーは〜」).
-- `timing`: `turn` (「自分・相手ターンに」 → either) and `phases`; 「メインフェイズ開始時に」 →
-  `phase_moment: start` with phases [main]. 「（相手フィールドにモンスターが存在する場合、
+- `timing`: `turn` (「自分・相手ターンに」 → either) and `phases`. 「（相手フィールドにモンスターが存在する場合、
   この効果は相手ターンでも発動できる）」 → keep `kind` as written and set `timing.opponent_turn_if` to the
   conditions (an empty list when unconditional). 「〜場合、次の自分スタンバイフェイズに発動できる」 →
   `timing.delayed_to: next_own_standby` with the event in `events`.
 - `events`: what triggers the effect. Use the most specific event: 「S召喚した場合」 → `synchro_summoned`,
   「特殊召喚した場合」 → `special_summoned`, 「S素材として墓地へ送られた場合」 → `sent_to_gy_as_material` with `as_material_for: synchro`,
   「除外された場合」 → `banished`, 「ドロー以外の方法で手札に加わった場合」 → `added_to_hand_except_draw`,
-  「デッキから離れた場合」 → `left_deck`; battle timings 「ダメージステップ開始時」 `damage_step_start`,
-  「ダメージ計算前」 `before_damage_calculation`, 「ダメージ計算時」 `damage_calculation`,
-  「ダメージ計算後」 `after_damage_calculation`, 「ダメージステップ終了時」 `damage_step_end`,
-  「バトルフェイズ終了時」 `battle_phase_end`; 「モンスターを召喚・特殊召喚する際に」 (before it succeeds,
+  「デッキから離れた場合」 → `left_deck`; every battle timing (「ダメージステップ開始時」「ダメージ計算前」
+  「ダメージ計算時」「ダメージ計算後」「ダメージステップ終了時」「バトルフェイズ終了時」) → `battle_timing` plus the
+  tag `battle_timing_point`; 「モンスターを召喚・特殊召喚する際に」 (before it succeeds,
   e.g. negating a summon) → `summoning` with the summoned cards in `subject`;
   「魔法カードの効果で融合召喚した場合」 → `fusion_summoned` with `by_effect_of: card_type [spell]`,
   「相手が魔法・罠カードの効果を発動した時」 → `effect_activated` with subject `{ref: triggering_effect,
@@ -90,7 +86,7 @@ goes to `name_aliases`, not to a separate effect.
   `{quantity: {of: linked_monsters}, count: {min: 2, max: null}}`; 「このカードのL素材としたモンスターの数が３体以上」 →
   `of: materials_used`. 「光属性モンスターを素材としてX召喚している場合」 → `summoned_with_material` with the
   material filter in `subject`; 「自分フィールドのモンスターのみを素材としてL召喚していた場合」 →
-  `summoned_with_material` with `subject.zones: [field]` and note "only". 「このターン、〜の効果を発動している場合」 →
+  `summoned_with_material` with `subject.zones: [field]`. 「このターン、〜の効果を発動している場合」 →
   `activated_this_turn`. Comparisons of two numbers use `than` + `offset` + `compare`:
   「自分の手札の数が相手フィールドのカードの数＋６より多い場合、その差の数だけ〜」 → quantity (hand cards),
   `than` (opponent's field cards), `offset: 6`, `compare: more`, and the action's `count.per: {of: excess}`.
@@ -113,35 +109,26 @@ goes to `name_aliases`, not to a separate effect.
   Durations of changes and negation: 「ターン終了時まで攻撃力が〜」「ターン終了時まで効果を無効にする」 →
   `until: turn_end`. Delayed actions: 「このターンのエンドフェイズに〜を手札に加える」「この効果で特殊召喚した
   モンスターはエンドフェイズに除外される」 → the action with `at: end_phase` (object `previous_object`).
-  `random: true` for 「ランダムに」, `ignore_summon_conditions: true` for 「召喚条件を無視して」,
-  `position: face_down` for 「裏側表示で除外する」. Summon actions (fusion_summon, synchro_summon, xyz_summon,
-  link_summon) give the materials with `material_from` (「自分の手札・フィールドから」) and `material_includes`
-  (「このカードを含む」 → state this_card). Do not leave these as notes.
+  `ignore_summon_conditions: true` for 「召喚条件を無視して」, `position: face_down` for 「裏側表示で除外する」.
+  Summon actions (fusion_summon, synchro_summon, xyz_summon, link_summon) give the materials with
+  `material_from` (「自分の手札・フィールドから」) and `material_includes` (「このカードを含む」 → state this_card).
   More verbs: `pay_lp` (「１０００LPを払って」 → amount 1000; 「LPを半分払って」 → operation halve), `declare`
   (`declares`: name / attribute / race / type / level / number; what may be declared in `object.filter`, a
   level range in `count`), `negate_attack`, `negate_summon` (「その召喚を無効にし」), `end_battle_phase`,
-  `skip_phase` (`phase`), `place_counter` / `remove_counter` (`counter`, `amount`), `move_zone`
-  (「別のメインモンスターゾーンに移動する」, 「位置を入れ替える」 with `to_spot`), `look` (「デッキの一番上を確認する」),
-  `copy_effects` (「そのモンスターと同名カードとして扱い、同じ効果を得る」).
+  `skip_phase` (`phase`), `place_counter` / `remove_counter` (`counter`, `amount`).
   Action details: `treated_as_summon` (「S召喚扱いとして特殊召喚する」 → synchro); `equip_to` for the monster
   that gets equipped (`object` is what is equipped); `alternatives` for 「〜か〜する」 (「手札に加えるか特殊召喚する」
-  → add_to_hand with alternatives [special_summon]; 「手札かEXデッキに戻す」); `token` for the token's name and
-  stats (「「X」（植物族・炎・星１・攻／守０）」); `chooser` when the opponent / owner chooses
-  (「相手が選んだ」); `from_top` for 「デッキの上からカードを３枚」; `material_to` for 「素材を除外して融合召喚する」;
-  `original: true` for 「元々の攻撃力」; `count.values` for 「３枚か６枚」; `per.offset` / `per.divide_by` for
-  「相手のLモンスターの数＋１」「３枚につき１枚」; quantities `lp_difference` 「お互いのLPの差」, `damage`
-  「受けた戦闘ダメージの数値」, `max_original_atk` 「その中で一番高い元々の攻撃力」.
-  「表側表示の〜に限る」 conditions on objects go to the filter (`state face_up`), not to a note.
-  If the action would still need a note to be understood, use `unsupported` instead of a note.
+  → add_to_hand with alternatives [special_summon]; 「手札かEXデッキに戻す」); `token` for the token's name,
+  level, race and attribute (「「X」（植物族・炎・星１・攻／守０）」); `from_top` for 「デッキの上からカードを３枚」;
+  `material_to` for 「素材を除外して融合召喚する」.
+  「表側表示の〜に限る」 conditions on objects go to the filter (`state face_up`).
   Temporary control: 「コントロールをエンドフェイズまで得る」 → take_control, `until: end_phase`;
   「次のターンのエンドフェイズに元々の持ち主に戻る」 → `until: next_turn_end_phase` (for a summon procedure
   such as 「そのフィールドに召喚しなければならず、コントロールは〜に戻る」, use the procedure's `control_until`).
-  Sums and multiples: 「他のSモンスターの元々の攻撃力を合計した数値分アップ」 → `per: {of: total_original_atk,
-  subject: ...}`, amount 1; 「元々の攻撃力を３倍にする」 → operation multiply, amount 3.
   Cards handled earlier by this card's own effects (「このカードの効果で特殊召喚したモンスター」) are
-  `{ref: handled_by_this}`; cards in this card's column are `{spot: this_column}`.
+  `{ref: handled_by_this}`.
   Values: `amount` and `operation` (`increase` 「アップ」, `decrease` 「ダウン」, `set` 「〜になる」, `halve`
-  「半分になる」, `double`, `swap` 「入れ替える」). Multiplied values use `per`: 「フィールドのモンスターの属性の種類×３００アップ」
+  「半分になる」, `double`). Multiplied values use `per`: 「フィールドのモンスターの属性の種類×３００アップ」
   → change_atk_def, amount 300, operation increase, `per: {of: distinct_attributes, subject: {ref: cards,
   zones: [monster_zone], controller: either}}`; 「墓地のモンスターの種族の種類の数だけドローする」 → draw, amount 1,
   `per: {of: distinct_races, ...}`. Continuous ATK changes (「このカードの攻撃力は〜アップする」) are actions of a
@@ -152,8 +139,6 @@ goes to `name_aliases`, not to a separate effect.
   `object` describes the cards: `ref: self` for this card, `cards` with a `filter`, `triggering_effect` for
   「その効果」/「その発動」.
 - `on_card_activation: true` for 「このカードの発動時の効果処理として」 (field / continuous spells and traps).
-- `choice_mode`: `one` (「以下の効果から１つを選択」), `all_applicable` (each ● with its own condition and all that
-  hold are applied), `up_to` (「〜まで選んで」).
 - `choices`: one entry per 「●」 option that the player chooses (「以下の効果から１つを選択して発動できる」),
   or per attribute/condition-dependent branch (`condition`). A per-option limit (「それぞれ１ターンに１度ずつ選択できる」)
   goes to the choice's `frequency`. An option that extends what an action may pick under a condition
@@ -183,26 +168,20 @@ goes to `name_aliases`, not to a separate effect.
     「この効果で特殊召喚したモンスターは次のターンの終了時まで〜」 → `subject: {ref: previous_object}`,
     `duration: next_turn_end`.
   - 「このカードを発動するターン、自分はバトルフェイズを行えない」 → `action: conduct_battle_phase`;
-    「表示形式を変更できない」 → `change_position`; 「〜にのみ装備可能」 → `kind: only, action: equip, filter`;
-    「魔法カードはセットしなければ発動できない」 → `kind: only, action: activate` plus a note.
-  - Repeats within one effect: 「このターン、この効果で宣言したカード名を再び宣言できない」 → `action: declare`,
-    `filter: {op: same_as, property: name, ref: previously_chosen}`; 「この効果のコストで除外したモンスターと同じ
-    属性のモンスターは除外できない」 → `action: banish`, `filter: same_as attribute previously_chosen`;
-    「この効果で同名カードを再び選べない」 → `action: select`.
+    「表示形式を変更できない」 → `change_position`; 「〜にのみ装備可能」 → `kind: only, action: equip, filter`.
+  - Repeats within one effect (「この効果で宣言したカード名を再び宣言できない」「同じ属性のモンスターは除外できない」)
+    → the tag `repeat_lock`.
   - Locks on a summon's success: 「その融合召喚の成功時に相手は効果を発動できない」 → `action: activate,
     on_event: {event: fusion_summoned, ...}`. Protections of own effects (「融合召喚する効果を含む自分の効果の
     発動は無効化されない」) use `subject: {ref: effects, includes_any: [fusion_summon]}`.
-  - Restrictions or protections only for one battle: subject `{ref: battling}`, duration `this_battle` /
-    `this_damage_calculation`. Events can exclude sub-events: 「ドロー以外の方法でデッキから離れた」 →
-    `left_deck`, `excluding: [drawn]`. 「このカードを召喚・特殊召喚したターン」 → condition `summoned_this_turn`.
-    Summon places: `to_spot: center_main_monster_zone` 「中央のメインモンスターゾーン」, `any_link_zone`
-    「Lモンスターのリンク先」 (also for procedures).
+  - Restrictions or protections only for one battle (「その戦闘を行う両モンスター」「そのダメージ計算時のみ」) →
+    the restriction / protection as written for this turn plus the tag `battle_scope`.
+    「このカードを召喚・特殊召喚したターン」 → condition `summoned_this_turn`.
   - 「直接攻撃できない」 → `action: direct_attack`; 「ドロー以外の方法でデッキからカードを手札に加える事ができない」
-    → `action: add_to_hand_except_draw`; 「相手ターンで数えて２ターンの間」 → `duration: turns, turns: 2,
-    turns_of: opponent`.
+    → `action: add_to_hand_except_draw`; 「相手ターンで数えて２ターンの間」 → `duration: turns` plus the tag
+    `duration_counted_in_turns`.
   - 「魔法カードはセットしなければ発動できず、セットしたプレイヤーから見て次の自分ターンが来るまで発動できない」
-    → `kind: cannot, action: activate, filter: spell, from_zones: [hand]` and
-    `kind: cannot, action: activate, filter: and [spell, state set_before_setters_next_turn]`.
+    → `kind: cannot, action: activate, filter: spell, from_zones: [hand]` plus the tag `set_timing`.
 - `protections`: 「このカードは相手の効果を受けない」 → `{against: effects, by: opponent}`;
   「相手が発動した効果を受けない」 adds `activated_only: true`; 「「X」モンスター以外のモンスターの効果を受けない」 →
   `source_filter: {op: not, arg: ...}`; 「戦闘では破壊されない」 → `destroy_by_battle`; 「効果では破壊されない」 →
@@ -236,13 +215,13 @@ goes to `name_aliases`, not to a separate effect.
   「〜のコストとしてデッキの上からカードを除外する場合、代わりにこのカードを除外できる」.
 - Summon procedures: `position` (「守備表示で特殊召喚する」) and `to_field: tributes_controller` for
   「リリースしたモンスターのコントローラーのフィールドに召喚する」.
-- Effects activated only if this card was set (「セットされたこのカードを発動した場合」) → condition `self_state`
-  with filter `activated_from_set`.
+- Effects activated only if this card was set (「セットされたこのカードを発動した場合」) → the action's
+  `condition` (kind `self_state`, subject self) plus the tag `set_timing`.
 
 ## Activation permits (card level)
 
 `activation_permits`: 「〜場合、このカードの発動は手札からもできる」 → `{where: hand, conditions: [...]}`;
-「LPを半分払って手札から発動する事もできる」 adds `costs: [pay_lp]` (verb `other`, note "half LP");
+「LPを半分払って手札から発動する事もできる」 adds `costs: [pay_lp]` (operation halve);
 「〜場合、このカードはセットしたターンでも発動できる」 → `{where: set_turn, conditions: [...]}`.
 
 ## Summoning by overlaying
@@ -256,6 +235,7 @@ Filters are trees with `op`: `and`, `or`, `not`, `card_type`, `monster_type`, `s
 (Japanese names such as 「地属性」), `race` (such as 「機械族」), `level`/`rank`/`link`/`atk`/`def` with `min`/`max`,
 `archetype` (「「X」モンスター」), `name` (exact card name in 「」), `name_mentions` (「「X」のカード名が記された」),
 `state`, `same_as`/`different_from`, and `unknown` for anything else.
+「元々の攻撃力が１５００以下」 → `{op: atk, max: 1500, original: true}`.
 「装備カード」 (any card equipped to a monster, including monsters 「装備魔法カード扱い」) → `{op: state,
 value: equip_card}`; only 「装備魔法カード」 is `spell_trap_type [equip]`.
 Pendulum effects come from the pendulum text: give their spans `source: pendulum_text`. 「「X」以外」 → `not` + `name`.
@@ -269,8 +249,35 @@ Positions relative to this card are states: 「このカードのリンク先の
 Give `span.quote` as an exact substring copied from the card text for each action, condition, restriction and
 material spec. Do not give `start`/`end`. Effect spans may be omitted; they are filled from the segments.
 
+## Tags (`annotations`)
+
+Some details are kept as typed tags instead of fields. Add `{pattern: <tag>, span: {quote: ...}}` to the
+effect's `annotations` for each such part, and keep everything else as fields. Use only these tags:
+
+- `battle_timing_point`: the exact battle timing (ダメージ計算前・時・後、ダメージステップ開始時・終了時、バトルフェイズ終了時)
+- `battle_scope`: only for that battle / that damage calculation (「その戦闘を行う両モンスター」)
+- `duration_counted_in_turns`: 「相手ターンで数えて２ターン」
+- `frequency_per_phase` / `frequency_per_attack`: 「各スタンバイフェイズに１度」 / 「１度の攻撃につき１度」
+- `phase_moment`: 「メインフェイズ開始時に」「バトルフェイズ終了時に」 (start or end of a phase)
+- `choice_mode`: 「以下の効果を適用する」 (every option whose condition holds) or 「〜まで選んで」
+- `chooser`: someone other than the activating player chooses (「相手が選んだ」)
+- `random`: 「ランダムに」
+- `stat_multiply` / `stat_swap` / `original_value`: 「３倍にする」 / 「入れ替える」 / 「元々の攻撃力を〜にする」
+- `quantity_detail`: sums, maxima, LP differences and damage values (「元々の攻撃力を合計した数値」「LPの差」)
+- `count_detail`: 「３枚か６枚」「数＋１」「３枚につき１枚」
+- `zone_spot`: places other than this card's link zone (「同じ縦列」「中央のメインモンスターゾーン」「位置を入れ替える」)
+- `set_timing`: 「セットしたプレイヤーから見て次の自分ターン」「セットされたこのカードを発動した場合」
+- `look` / `copy_effects`: 「確認する」「めくる」 / 「同名カードとして扱い、同じ効果を得る」
+- `activator`: 「召喚したプレイヤーは〜」 (the player who caused the event activates it)
+- `repeat_lock`: 「再び宣言できない」「同じ属性のモンスターは除外できない」
+- `event_excluding`: 「ドロー以外の方法で」 in an event
+- `token_stats`: the token's ATK/DEF
+- `pendulum_scale`, `link_marker`, `chain_position` (チェーン２以降 など), `random_game_mechanic` (コイントス・サイコロ),
+  `win_condition`, `lose` (「〜を失う」)
+
 ## When the vocabulary is not enough
 
-Never force a wrong value. Put the part into `unsupported` with a short English `note` and its `span.quote`,
-or use a filter `{op: unknown, note: ...}`.
+Never force a wrong value and never leave free-text notes: there is no `note` on actions. If a part is
+neither a field nor one of the tags above, put it into `unsupported` with a short English `note` and its
+`span.quote`, or use a filter `{op: unknown, note: ...}`. Do not use verb `other` or condition kind `other`.
 {examples}

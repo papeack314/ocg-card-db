@@ -572,3 +572,28 @@ def test_alternative_actions_are_searchable() -> None:
     )
     assert [h.card_name for h in IRIndex.load(repo).search(query)] == ["架空の選別"]
     assert [row[4] for row in project(doc).actions] == ["add_to_hand", "special_summon"]
+
+
+def test_search_hit_shows_tagged_parts() -> None:
+    repo = InMemoryIRRepository([monster(307, "架空の戦闘", {"効果"}, "地属性", "戦士族", level=4)])
+    doc = CardEffectIR.model_validate(
+        {
+            "cid": 307,
+            "source_hash": "h" * 64,
+            "effects": [
+                {
+                    "label": "1",
+                    "kind": "quick",
+                    "events": [{"event": "battle_timing", "subject": {"ref": "self"}}],
+                    "actions": [{"verb": "change_atk_def", "stat": "atk", "amount": 1000}],
+                    "annotations": [{"pattern": "battle_timing_point"}],
+                }
+            ],
+        }
+    )
+    repo.save_ir(doc, status="extracted", extractor_version="v", model="m")
+    query = RoleQuery.model_validate({"effect": {"event": {"event": "battle_timing"}}})
+    (hit,) = IRIndex.load(repo).search(query)
+    assert any(
+        r.rule == "undetermined_parts" and r.right == "battle_timing_point" for r in hit.reasons
+    )

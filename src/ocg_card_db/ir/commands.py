@@ -136,6 +136,56 @@ def run_extract(args: argparse.Namespace, repo: IRRepository) -> int:
     return EXIT_STOPPED if result.stopped else EXIT_OK
 
 
+def run_inventory(args: argparse.Namespace, repo: IRRepository) -> int:
+    """Count expression types over card texts without calling a model (FR-050)."""
+    from ocg_card_db.ir.inventory import (
+        Catalog,
+        CatalogError,
+        inventory,
+        unused_patterns,
+        write_report,
+    )
+
+    try:
+        catalog = Catalog.load(args.catalog)
+    except (CatalogError, OSError) as exc:
+        err(f"エラー: {exc}")
+        return EXIT_USAGE
+    all_cards = repo.load_cards()
+    if args.pilot_only or args.card:
+        selected = select_cards(args, all_cards)
+        if selected is None:
+            return EXIT_USAGE
+        cards: Sequence[CardRecord] = selected
+    else:
+        cards = all_cards
+    result = inventory(cards, catalog)
+    summary, details = write_report(result, catalog, args.out, top=args.top)
+    print(
+        f"棚卸し: {result.cards} 枚・{result.sentences} 文 (目録の版 {catalog.version})、"
+        f"どの型にも当たらない文 {result.unmatched} 文 ({result.unmatched_rate:.1%})"
+    )
+    counts = sorted(
+        (
+            (len(result.cards_by_pattern.get(p.name, ())), p.name, p.kind)
+            for p in catalog.patterns
+            if p.kind != "glue"
+        ),
+        reverse=True,
+    )
+    print("型ごとの出現枚数 (上位20):")
+    for n, name, kind in counts[:20]:
+        print(f"  {n:6d}  {name} ({kind})")
+    unused = unused_patterns(result, catalog)
+    if unused:
+        print(f"一度も当たらない型: {', '.join(unused)}")
+    print("当たらない言い回し (上位20、枚数):")
+    for f in result.top_fragments(20):
+        print(f"  {f.cards:6d}  {f.fragment}")
+    print(f"集計: {summary}\n言い回しの一覧 (カードテキストを含む): {details}")
+    return EXIT_OK
+
+
 def run_status(args: argparse.Namespace, repo: IRRepository) -> int:
     all_cards = repo.load_cards()
     if args.pilot and Path(args.pilot).exists():

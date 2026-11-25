@@ -104,6 +104,21 @@ def add_ir_parser(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     ma.add_argument("--limit", type=_positive_int, default=50)
     ma.add_argument("--json", action="store_true")
 
+    inv = cmds.add_parser("inventory", help="表現の型を棚卸しする (モデルは呼ばない)")
+    inv.add_argument(
+        "--catalog", type=Path, default=None, help="目録 (省略時は同梱の catalog.yaml)"
+    )
+    inv.add_argument("--pilot-only", action="store_true", help="パイロット集合だけを対象にする")
+    inv.add_argument("--pilot", type=Path, default=DEFAULT_PILOT, help="パイロット集合の定義")
+    inv.add_argument("--card", action="append", default=[], help="カード名 (複数指定可)")
+    inv.add_argument(
+        "--out",
+        type=Path,
+        default=Path.home() / ".cache" / "ocg-card-db" / "inventory",
+        help="書き出し先 (カードテキストを含むので、リポジトリの外を指定する)",
+    )
+    inv.add_argument("--top", type=_positive_int, default=500, help="言い回しの一覧の件数")
+
 
 def connect(database_url: str) -> tuple[psycopg.Connection[tuple[object, ...]], IRRepository]:
     conn = psycopg.connect(database_url, autocommit=True)
@@ -126,6 +141,7 @@ def _handlers() -> dict[str, Handler]:
         "eval": commands.run_eval,
         "search": commands.run_search,
         "match": commands.run_match,
+        "inventory": commands.run_inventory,
     }
 
 

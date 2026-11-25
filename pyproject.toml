@@ -43,7 +43,7 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
 # Card data is Japanese; full-width punctuation is intentional.
 allowed-confusables = [
     "／", "－", "：", "（", "）", "＋", "×", "＆",
-    "０", "１", "２", "３", "４", "５", "６", "７", "８", "９",
+    "０", "１", "２", "３", "４", "５", "６", "７", "８", "９", "Ｎ", "Ｐ",
 ]
 
 [tool.mypy]

@@ -311,3 +311,23 @@ def test_v2_document_is_read_as_v3() -> None:
     assert [r.action for r in effect.restrictions] == ["attack"]
     assert [u.note for u in body.unsupported] == ["something", "zone_spot (outside an effect)"]
     assert CardBody.model_validate(body.dump()) == body
+
+
+def test_previous_action_condition() -> None:
+    body = CardBody.model_validate(
+        {
+            "cid": 11,
+            "effects": [
+                {
+                    "label": "1",
+                    "kind": "quick",
+                    "actions": [
+                        {"verb": "destroy"},
+                        {"verb": "change_atk_def", "condition": {"kind": "previous_action_done"}},
+                    ],
+                }
+            ],
+        }
+    )
+    condition = body.effects[0].actions[1].condition
+    assert condition is not None and condition.kind == "previous_action_done"

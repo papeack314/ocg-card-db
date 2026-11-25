@@ -54,7 +54,8 @@ goes to `name_aliases`, not to a separate effect.
   `name_per_turn` and `while_face_up_once`. Never drop one of them into `unsupported`.
 - Trigger effects: `mandatory: true` for 「〜場合に発動する」 (forced), `false` for 「発動できる」.
 - `timing`: `turn` (「自分・相手ターンに」 → either) and `phases` (`battle_step` for 「バトルステップに」,
-  `damage_step` for 「ダメージステップに」). 「（相手フィールドにモンスターが存在する場合、
+  `damage_step` for 「ダメージステップに」). A plain 「この効果は相手ターンでも発動できる。」 →
+  `timing.opponent_turn_if: []` (keep `kind` as written). 「（相手フィールドにモンスターが存在する場合、
   この効果は相手ターンでも発動できる）」 → keep `kind` as written and set `timing.opponent_turn_if` to the
   conditions (an empty list when unconditional). 「〜場合、次の自分スタンバイフェイズに発動できる」 →
   `timing.delayed_to: next_own_standby` with the event in `events`.
@@ -102,6 +103,8 @@ goes to `name_aliases`, not to a separate effect.
   For change_atk_def give `stat` (atk / def / both).
   An action that happens only under a condition checked at resolution (「自分の墓地に罠カードが存在する場合、
   さらに〜」「〜場合、その後〜できる」) gets its own `condition` (not the effect's `conditions`).
+  When the condition is that the previous action was done (「この効果でモンスターを破壊した場合、このカードの
+  攻撃力は〜」「除外した場合、さらに〜」) use condition kind `previous_action_done`.
   `position` for 「守備表示で特殊召喚する」; `deck_position` for 「デッキの一番下に戻す」 (bottom) /
   「好きな順番でデッキの下に戻す」 (any_order_bottom) / 「デッキに戻してシャッフルする」 (shuffle);
   `to_spot` for 「このカードのリンク先となる自分のメインモンスターゾーンに」 (this_link_zone).

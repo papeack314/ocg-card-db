@@ -396,6 +396,7 @@ class Condition(IRModel):
         "summoned_by",
         "activated_this_turn",
         "summoned_this_turn",
+        "previous_action_done",
         "turn",
         "phase",
         "lp",
@@ -410,7 +411,9 @@ class Condition(IRModel):
             "activated_this_turn: `subject` effects were activated this turn; "
             "summoned_this_turn: `subject` cards were summoned this turn "
             "(「召喚・特殊召喚したターン」; "
-            "use the state filter for the method, e.g. pendulum_summoned)."
+            "use the state filter for the method, e.g. pendulum_summoned); "
+            "previous_action_done: the previous action of this effect was done "
+            "(「この効果でモンスターを破壊した場合、さらに〜」, put on that later action)."
         )
     )
     subject: Subject | None = None

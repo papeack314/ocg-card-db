@@ -100,9 +100,11 @@ def subj(s: D | None) -> str:
     return " ".join(p for p in parts if p)
 
 
-def cnt(c: D | None) -> str:
+def cnt(c: D | int | None) -> str:
     if not c:
         return ""
+    if isinstance(c, int):  # some fields hold a plain number
+        return f"{c}枚"
     lo, hi = c.get("min", 1), c.get("max", 1)
     per = f" (上限は {c['per']['of']})" if c.get("per") else ""
     if lo == hi:

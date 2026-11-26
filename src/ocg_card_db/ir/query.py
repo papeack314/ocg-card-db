@@ -765,6 +765,13 @@ class IRIndex:
                     _monster_type_filter(_SUMMON_TYPE[a.as_material_for]), self.facts[cid_b]
                 )
             return None
+        # This card's own event is also an event "about a card" for b (「〜が特殊召喚された場合」).
+        if a.subject.ref == "self" and b.subject.ref in ("cards", "triggering_card"):
+            if not (is_subevent(a.event, b.event) or is_subevent(b.event, a.event)):
+                return None
+            if not _same_side("self", b.subject.controller) or b.by == "opponent":
+                return None  # this card's own effect is not the opponent's summon
+            return _card_strength(b.subject.filter, self.facts[cid_a])
         # The same kind of occurrence about another card (e.g. both on a special summon).
         if a.subject.ref != "self" and (
             is_subevent(b.event, a.event) or is_subevent(a.event, b.event)

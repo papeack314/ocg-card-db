@@ -226,7 +226,7 @@ description: "Task list for 002 Effect IR"
 - [X] T082 (人) 答えを知らない LLM が検索・照合・`ir show` だけで、運用者のシナリオ (レイズ・ムーンと死者蘇生、エルフェンノーツとローラン・不知火、ハーピィアマゾネスのEXデッキとチューナーの供給元) に辿り着けるかを試す。辿れない箇所を、IR の不足・道具の不足・LLM の補いで済むものに分ける (結果は research R16)
 - [X] T083 順位付けで文脈の制約 (`ir match --restrict カード名:効果番号`) に反するカードを下げる (research R16)。`src/ocg_card_db/ir/rank.py`
 - [X] T084 LLM が道具を使うときの分析の観点をまとめる (制約、足りない条件から逆にたどる、チェーンと妨害、名前とテーマのつながり、繰り返し使える組、汎用カード)。`src/ocg_card_db/ir/prompts/synergy_agent.md`
-- [ ] T085 (人) T083・T084 の後、答えを知らない LLM で T082 の問いを試し直す
+- [X] T085 (人) T083・T084 の後、答えを知らない LLM で T082 の問いを試し直す
 - [ ] T075 品質ゲートを実行する: `uv run ruff format`、`uv run ruff check`、`uv run mypy`、`uv run pytest` (憲章 II)
 
 **Checkpoint**: 全カードに実行できるプロセスがそろい、パイロット集合で完了の条件を満たす

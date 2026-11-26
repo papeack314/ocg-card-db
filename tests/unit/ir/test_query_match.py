@@ -48,3 +48,37 @@ def test_bad_references() -> None:
         idx.consumers_of(PartRef(cid_of("架空月の使い"), "1", "cost:5"))
     with pytest.raises(QueryError):
         idx.consumers_of(PartRef(cid_of("架空月の使い"), "1", "oops"))
+
+
+def test_own_summon_triggers_effects_about_summoned_cards() -> None:
+    from ocg_card_db.ir.model import CardEffectIR
+    from ocg_card_db.ir.query import IRIndex
+    from ocg_card_db.ir.repository import InMemoryIRRepository
+    from tests.unit.ir.scenario import monster, spell
+
+    def trigger(subject: dict, by: str | None = None) -> dict:  # type: ignore[type-arg]
+        ev = {"event": "special_summoned", "subject": subject}
+        if by:
+            ev["by"] = by
+        return {"label": "1", "kind": "trigger", "events": [ev], "actions": [{"verb": "draw"}]}
+
+    cards = [
+        monster(1, "風の札", {"効果"}, "風属性", "鳥獣族", level=5),
+        spell(2, "風を待つ場"),
+        spell(3, "炎を待つ場"),
+        spell(4, "相手を待つ場"),
+    ]
+    wind = {"filter": {"op": "attribute", "values": ["風属性"]}}
+    fire = {"filter": {"op": "attribute", "values": ["炎属性"]}}
+    irs = {
+        1: {"effects": [trigger({"ref": "self"})]},
+        2: {"effects": [trigger(wind)]},
+        3: {"effects": [trigger(fire)]},
+        4: {"effects": [trigger(wind, by="opponent")]},
+    }
+    repo = InMemoryIRRepository(cards)
+    for cid, data in irs.items():
+        ir = CardEffectIR.model_validate({"cid": cid, "source_hash": "h" * 64, **data})
+        repo.save_ir(ir, status="extracted", extractor_version="v", model="m")
+    names = {h.card_name for h in IRIndex.load(repo).simultaneous_with(PartRef(1, "1", "event"))}
+    assert names == {"風を待つ場"}

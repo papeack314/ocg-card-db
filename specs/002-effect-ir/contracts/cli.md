@@ -18,7 +18,7 @@
 パイロット集合または指定カードの効果表現を抽出して格納する (FR-001〜FR-008, FR-020〜FR-022)。
 
 ```text
-ocg-card-db ir extract [--pilot PATH] [--card NAME ...] [--model NAME] [--batch-size N]
+ocg-card-db ir extract [--pilot PATH] [--card NAME ...] [--since-card NAME] [--model NAME] [--batch-size N]
                        [--concurrency N] [--reextract {changed,all-unreviewed,patterns}]
                        [--pattern NAME ...] [--budget USD] [--round-calls N] [--wait-minutes M]
                        [--max-waits N] [--yes] [--dry-run]
@@ -28,6 +28,7 @@ ocg-card-db ir extract [--pilot PATH] [--card NAME ...] [--model NAME] [--batch-
 |---|---|---|
 | `--pilot PATH` | `pilot/pilot_set.yaml` | パイロット集合の定義 |
 | `--card NAME` | なし | 個別のカード名 (複数指定可)。指定時は `--pilot` を使わない |
+| `--since-card NAME` | なし | このカード以降に登録されたカード (cid が以上) を新しい順に対象にする。`--card` とは併用できない |
 | `--model NAME` | `opus` | `claude -p` に渡すモデル名 |
 | `--batch-size N` | 5 | 1回の呼び出しで処理するカード数 |
 | `--concurrency N` | 2 | 同時に実行する呼び出しの数 |

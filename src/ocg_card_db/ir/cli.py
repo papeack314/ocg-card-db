@@ -43,6 +43,11 @@ def add_ir_parser(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     ex.add_argument("--pilot", type=Path, default=DEFAULT_PILOT, help="パイロット集合の定義")
     ex.add_argument("--card", action="append", default=[], help="カード名 (複数指定可)")
     ex.add_argument(
+        "--since-card",
+        default=None,
+        help="このカード以降に登録されたカード (cid がこのカード以上) を新しい順に対象にする",
+    )
+    ex.add_argument(
         "--model", default=DEFAULT_MODEL, help=f"claude -p のモデル (既定 {DEFAULT_MODEL})"
     )
     ex.add_argument("--batch-size", type=_positive_int, default=5, help="1回の呼び出しの枚数")

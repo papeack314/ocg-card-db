@@ -48,7 +48,22 @@ def load_examples(repo: IRRepository, gold_dir: Path, limit: int) -> list[str]:
 def select_cards(
     args: argparse.Namespace, all_cards: Sequence[CardRecord]
 ) -> list[CardRecord] | None:
-    """Resolve ``--card`` or the pilot set. Prints problems and returns None on failure."""
+    """Resolve ``--card``, ``--since-card`` or the pilot set.
+
+    Prints problems and returns None on failure. ``--since-card`` selects the cards registered
+    at or after the named card (cid order follows the official database), newest first.
+    """
+    since = getattr(args, "since_card", None)
+    if since:
+        if args.card:
+            err("エラー: --card と --since-card は同時に指定できません")
+            return None
+        found, missing = resolve_names([since], all_cards)
+        if missing:
+            err(f"エラー: カード名がローカルDBにありません: {since}")
+            return None
+        start = found[since]
+        return sorted((c for c in all_cards if c.cid >= start), key=lambda c: -c.cid)
     if args.card:
         found, missing = resolve_names(args.card, all_cards)
         if missing:

@@ -139,3 +139,19 @@ def test_budget_runs_without_asking_and_reports_rounds(
     assert code == 0 and fake.calls == 2
     assert "回  処理" in out and "完了" in out
     assert len(repo.extraction_runs) == 1
+
+
+def test_since_card_selects_newer_cards_newest_first() -> None:
+    import argparse
+
+    from ocg_card_db.ir.commands import select_cards
+    from ocg_card_db.ir.repository import CardRecord
+
+    cards = [CardRecord(cid, f"札{cid}", "効果", None, "h" * 64, "spell") for cid in (5, 9, 7, 3)]
+    args = argparse.Namespace(since_card="札7", card=[], pilot=None)
+    selected = select_cards(args, cards)
+    assert selected is not None
+    assert [c.cid for c in selected] == [9, 7]
+    both = argparse.Namespace(since_card="札7", card=["札5"], pilot=None)
+    assert select_cards(both, cards) is None
+    assert select_cards(argparse.Namespace(since_card="無い札", card=[], pilot=None), cards) is None

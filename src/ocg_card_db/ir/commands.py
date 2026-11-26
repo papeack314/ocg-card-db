@@ -363,3 +363,9 @@ def run_match(args: argparse.Namespace, repo: IRRepository) -> int:
     from ocg_card_db.ir.query import run_match as impl
 
     return impl(args, repo)
+
+
+def run_show(args: argparse.Namespace, repo: IRRepository) -> int:
+    from ocg_card_db.ir.show import run_show as impl
+
+    return impl(args, repo)

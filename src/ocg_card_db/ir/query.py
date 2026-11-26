@@ -842,7 +842,7 @@ def run_search(args: argparse.Namespace, repo: IRRepository) -> int:
         card = index.cards[hit.cid]
         label = f"[{hit.effect_label}]" if hit.effect_label else ""
         print(f"- {hit.card_name} {label} ({STRENGTH_LABELS[hit.strength]})")
-        for span in hit.spans:
+        for span in () if getattr(args, "no_text", False) else hit.spans:
             print(f"    {_span_text(card, span)}")
     return 0
 
@@ -898,7 +898,7 @@ def run_match(args: argparse.Namespace, repo: IRRepository) -> int:
         why = "、".join(w for n, _, w in r.signals if n in ("link", "context", "summonable"))
         if why:
             print(f"    根拠: {why}")
-        text = _span_text(index.cards[hit.cid], hit.span)
+        text = "" if getattr(args, "no_text", False) else _span_text(index.cards[hit.cid], hit.span)
         if text:
             print(f"    {text}")
     return 0

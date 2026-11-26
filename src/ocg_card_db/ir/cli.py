@@ -127,6 +127,7 @@ def add_ir_parser(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     se.add_argument("query", help="クエリの YAML/JSON ファイル、または JSON 文字列")
     se.add_argument("--limit", type=_positive_int, default=50)
     se.add_argument("--json", action="store_true")
+    se.add_argument("--no-text", action="store_true", help="カードテキストの該当箇所を表示しない")
 
     ma = cmds.add_parser("match", help="資源を照合する")
     ma.add_argument("--card", required=True)
@@ -145,6 +146,12 @@ def add_ir_parser(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     )
     ma.add_argument("--limit", type=_positive_int, default=50)
     ma.add_argument("--json", action="store_true")
+    ma.add_argument("--no-text", action="store_true", help="カードテキストの該当箇所を表示しない")
+
+    sh = cmds.add_parser("show", help="カードの効果表現を読みやすい形で表示する")
+    sh.add_argument("card", nargs="+", help="カード名 (複数指定可)")
+    sh.add_argument("--text", action="store_true", help="カードテキストも表示する")
+    sh.add_argument("--json", action="store_true")
 
     inv = cmds.add_parser("inventory", help="表現の型を棚卸しする (モデルは呼ばない)")
     inv.add_argument(
@@ -188,6 +195,7 @@ def _handlers() -> dict[str, Handler]:
         "eval": commands.run_eval,
         "search": commands.run_search,
         "match": commands.run_match,
+        "show": commands.run_show,
         "inventory": commands.run_inventory,
     }
 

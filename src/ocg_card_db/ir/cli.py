@@ -137,6 +137,12 @@ def add_ir_parser(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
         choices=("consumers", "producers", "simultaneous", "responders"),
         default="consumers",
     )
+    ma.add_argument(
+        "--context",
+        action="append",
+        default=[],
+        help="文脈のカード名 (デッキやエンジン、複数指定可)。順位付けに使う",
+    )
     ma.add_argument("--limit", type=_positive_int, default=50)
     ma.add_argument("--json", action="store_true")
 

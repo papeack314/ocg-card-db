@@ -69,3 +69,23 @@ def test_invalid_case_file(tmp_path: Path) -> None:
 def test_search_without_query_fails_cleanly(tmp_path: Path) -> None:
     (case,) = load_cases(write(tmp_path, "- {id: x, type: search}\n"))
     assert run_case(case, index())["passed"] is False
+
+
+def test_expect_within_checks_the_rank(tmp_path: Path) -> None:
+    template = """
+- id: ranked
+  type: simultaneous
+  from: {card: 架空精, effect: "3"}
+  context: [架空精, 架空月の使い]
+  expect_within: WITHIN
+  expect_includes: [架空騎士, 架空神]
+"""
+    idx = index()
+    path = tmp_path / "cases.yaml"
+    path.write_text(template.replace("WITHIN", "2"), encoding="utf-8")
+    assert run_case(load_cases(path)[0], idx)["passed"]
+    # Two expected cards cannot both be first.
+    path.write_text(template.replace("WITHIN", "1"), encoding="utf-8")
+    result = run_case(load_cases(path)[0], idx)
+    assert not result["passed"]
+    assert "が 2 位 (1 位以内の期待)" in result["detail"]

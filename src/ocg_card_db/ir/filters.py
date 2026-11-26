@@ -35,6 +35,7 @@ from ocg_card_db.ir.model import (
     SpellTrapTypeName,
 )
 from ocg_card_db.ir.repository import CardRecord
+from ocg_card_db.ir.vocab import Zone
 
 Relation = Literal["always", "possible", "never", "unknown"]
 
@@ -44,6 +45,8 @@ RACES: frozenset[str] = frozenset(get_args(RaceName))
 SPELL_TRAP_TYPES: frozenset[str] = frozenset(get_args(SpellTrapTypeName))
 MONSTER_TYPES: frozenset[str] = frozenset(get_args(MonsterTypeName))
 STATS = ("level", "rank", "link", "atk", "def", "pendulum_scale")
+
+EXTRA_DECK_TYPES: frozenset[str] = frozenset({"fusion", "synchro", "xyz", "link"})
 
 MONSTER_TYPE_JA: dict[str, str] = {
     "通常": "normal",
@@ -328,6 +331,18 @@ class CardFacts:
             "def": c.def_,
             "pendulum_scale": None,
         }[name]
+
+    def can_be_in(self, zone: Zone) -> bool:
+        """False when the card can never be in ``zone`` (a Synchro monster in the hand or Deck)."""
+        types = self.monster_types()
+        extra = bool(types & EXTRA_DECK_TYPES)
+        if zone in (Zone.HAND, Zone.DECK):
+            return not extra
+        if zone == Zone.EXTRA_DECK:
+            return extra or "pendulum" in types
+        if zone == Zone.PENDULUM_ZONE:
+            return "pendulum" in types
+        return True
 
     def in_archetype(self, name: str) -> bool:
         if name in self.archetypes or any(name in n for n in self.names):

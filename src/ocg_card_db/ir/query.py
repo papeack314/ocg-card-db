@@ -221,6 +221,21 @@ def _min_strength(*values: Relation | bool | None) -> Strength | None:
     return worst  # type: ignore[return-value]
 
 
+def _moved_side(action: Action) -> str | None:
+    """Whose card the action moves, seen from the acting card's controller."""
+    return "self" if action.object.ref == "self" else action.object.controller
+
+
+def _same_side(a: str | None, b: str | None) -> bool:
+    """Can a card on side ``a`` be the card on side ``b``?
+
+    Both sides are seen from the controller of each card; a synergy assumes both cards are
+    on the same player's side, so 「自分の墓地へ送る」 does not feed
+    「相手の墓地のカードを除外する」.
+    """
+    return a in (None, "either") or b in (None, "either") or a == b
+
+
 def _card_strength(f: Filter | None, facts: CardFacts) -> Strength | None:
     result = card_matches(f, facts)
     if result is False:
@@ -476,7 +491,12 @@ class IRIndex:
         """Can the object moved by ``action`` (of ``producer_cid``) be the card ``cid``?"""
         if action.object.ref == "self":
             return "always" if producer_cid == cid else None
-        return _card_strength(action.object.filter, self.facts[cid])
+        if not _same_side(_moved_side(action), "self"):
+            return None
+        facts = self.facts[cid]
+        if action.from_zones and not any(facts.can_be_in(z) for z in action.from_zones):
+            return None
+        return _card_strength(action.object.filter, facts)
 
     def _object_vs_filter(
         self, producer_cid: int, action: Action, f: Filter | None
@@ -495,6 +515,8 @@ class IRIndex:
                         continue
                     if ev.subject.ref == "self":
                         strength = self._object_vs_card(producer_cid, action, cid)
+                    elif not _same_side(_moved_side(action), ev.subject.controller):
+                        continue
                     elif ev.subject.ref in ("cards", "triggering_card"):
                         strength = self._object_vs_filter(producer_cid, action, ev.subject.filter)
                     else:
@@ -528,6 +550,8 @@ class IRIndex:
                         continue
                     if other.object.ref == "self":
                         strength = self._object_vs_card(producer_cid, action, cid)
+                    elif not _same_side(_moved_side(action), other.object.controller):
+                        continue
                     else:
                         strength = self._object_vs_filter(producer_cid, action, other.object.filter)
                     if strength is None:
@@ -562,6 +586,8 @@ class IRIndex:
         c: Condition,
     ) -> Iterator[MatchHit]:
         subject = c.subject
+        if subject and not _same_side(_moved_side(action), subject.controller):
+            return
         if c.kind == "self_equipped_with" and action.verb == Verb.EQUIP:
             f = subject.filter if subject else None
             strength = self._object_vs_filter(producer_cid, action, f)
@@ -834,26 +860,44 @@ def run_match(args: argparse.Namespace, repo: IRRepository) -> int:
         "responders": "effect",
     }
     ref = PartRef(cid, args.effect, args.part or default_part[args.direction])
+    from ocg_card_db.ir.rank import Ranker, card_ids
+
     try:
         if args.direction == "consumers":
-            hits = index.consumers_of(ref, limit=args.limit)
+            hits = index.consumers_of(ref)
         elif args.direction == "producers":
-            hits = index.producers_for(ref, limit=args.limit)
+            hits = index.producers_for(ref)
         elif args.direction == "responders":
-            hits = index.responders_to(ref, limit=args.limit)
+            hits = index.responders_to(ref)
         else:
-            hits = index.simultaneous_with(ref, limit=args.limit)
+            hits = index.simultaneous_with(ref)
+        context = card_ids(index, getattr(args, "context", []) or [])
     except QueryError as exc:
         print(f"エラー: {exc}", file=sys.stderr)
         return 2
+    ranked = Ranker(index).rank_match(ref, hits, context=context)[: args.limit]
     if args.json:
-        print(json.dumps([_hit_json(h) for h in hits], ensure_ascii=False, indent=2))
+        out = []
+        for r in ranked:
+            item = _hit_json(r.hit)
+            item["score"] = round(r.score, 3)
+            item["signals"] = [
+                {"signal": n, "value": round(v, 3), "why": w} for n, v, w in r.signals
+            ]
+            out.append(item)
+        print(json.dumps(out, ensure_ascii=False, indent=2))
         return 0
-    print(f"{len(hits)} 件")
-    for hit in hits:
-        reason = "; ".join(f"{r.left} ⇔ {r.right}" for r in hit.reasons)
+    print(f"{len(hits)} 件 (上位 {len(ranked)} 件を順位の順に表示)")
+    for r in ranked:
+        hit = r.hit
+        reason = "; ".join(f"{x.left} ⇔ {x.right}" for x in hit.reasons)
         strength = STRENGTH_LABELS[hit.strength]
-        print(f"- {hit.card_name} [{hit.effect_label} {hit.part}] ({strength}) {reason}")
+        print(
+            f"- {r.score:.2f} {hit.card_name} [{hit.effect_label} {hit.part}] ({strength}) {reason}"
+        )
+        why = "、".join(w for n, _, w in r.signals if n in ("link", "context", "summonable"))
+        if why:
+            print(f"    根拠: {why}")
         text = _span_text(index.cards[hit.cid], hit.span)
         if text:
             print(f"    {text}")

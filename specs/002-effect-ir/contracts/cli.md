@@ -128,10 +128,14 @@ ocg-card-db ir search QUERY_FILE_OR_JSON [--limit N] [--json]
 
 ```text
 ocg-card-db ir match --card NAME --effect LABEL [--part {action:N,cost:N,event,condition}]
-                     [--direction {consumers,producers,simultaneous}] [--limit N] [--json]
+                     [--direction {consumers,producers,simultaneous,responders}]
+                     [--context NAME ...] [--limit N] [--json]
 ```
 
 - `consumers`: 指定した処理が生む資源を使う効果を探す。
 - `producers`: 指定した効果が必要とする資源 (条件・コストの対象・誘発イベント) を生む効果を探す。
 - `simultaneous`: 指定した誘発効果と同じゲーム上の出来事で誘発し得る効果を探す。
 - 結果には、一致の種類 (`必ず満たす` / `満たし得る` / `判定不能`) と、一致した項目の対応を表示する。
+- 結果は順位付け (research R16) の順に表示し、点数と根拠 (同じテーマ、名前の指定、文脈のカードだけで召喚
+  できる) を添える。`--context` には文脈のカード (デッキやエンジン) を指定する。`--limit` は順位付けの後に適用する。
+  `--json` は各結果に `score` と `signals` を含める。

@@ -217,6 +217,11 @@ description: "Task list for 002 Effect IR"
 - [X] T072 (人) 見本で抽出方法を比べる: 指示の版、モデル (例: 既定のモデルと、より安いモデル) ごとの一致率と換算額を記録する (SC-011)
 - [X] T073 (人) パイロット集合を上限額を指定して抽出し、完了の条件 (SC-005、SC-009〜SC-013) を確認する。満たさない構成要素は、語彙ではなく指示か見本を直す (語彙を変える場合は T069 の影響範囲の再抽出を使う)
 - [ ] T074 (人) 全カードの見込み (FR-057) を添えて、全カードの抽出を運用者に諮る
+- [X] T076 照合の余計な組を除く: 移動するカードの側 (自分 / 相手) とカードが置かれ得る場所が合わない組 (research R16)。`src/ocg_card_db/ir/query.py`、`filters.py`
+- [X] T077 照合の結果の順位付け (`rank.py`) と `ir match --context`、評価ケースの `context` / `expect_within` (research R16)。`src/ocg_card_db/ir/rank.py`、`cases.py`、`cli.py`、`tests/unit/ir/test_rank.py`
+- [ ] T078 素材として墓地へ送られること (S・X・L素材、手札からの素材) を照合の生む側に入れる (research R16「残る不足」)
+- [ ] T079 素材の組の制約 (「チューナーを含む」など) を召喚の可否の計算に入れる
+- [ ] T080 目標から必要な状態を逆向きにたどる探索 (ハーピィアマゾネスのチューナーの供給元を答えを知らずに辿れること)
 - [ ] T075 品質ゲートを実行する: `uv run ruff format`、`uv run ruff check`、`uv run mypy`、`uv run pytest` (憲章 II)
 
 **Checkpoint**: 全カードに実行できるプロセスがそろい、パイロット集合で完了の条件を満たす

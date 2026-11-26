@@ -23,6 +23,24 @@ class IRIndex:
 - **MatchHit**: `cid`, `card_name`, `effect_label`, `part`, `strength` (`always` 必ず満たす / `possible` 満たし得る / `unknown` 判定不能), `reasons: list[Reason]`。
 - **Reason**: どの項目同士が一致したか (例: `{"left": "action:1.to_zone=gy", "right": "event.sent_to_gy(self)", "rule": "event_subsumption"}`)。
 - 同じ入力に対して結果の順序は決定的である (一致の強さ、カード名の順)。
+- 照合の結果は「つながり得るか」だけを判定するので、汎用の部分 (「墓地のモンスター」「装備カード」) は
+  多くのカードとつながる。並べ替えは `ocg_card_db.ir.rank` で行う (research R16)。
+- 照合は、移動するカードの側 (自分 / 相手) と、カードが置かれ得る場所 (EXデッキのモンスターは手札・デッキに
+  ない) が合わない組を除く。
+
+```python
+class Ranker:
+    def __init__(self, index: IRIndex): ...
+    def rank_match(self, ref: PartRef, hits: Iterable[MatchHit], *,
+                   context: Iterable[int] = ()) -> list[RankedHit]: ...
+    def summonable(self, target: int, materials: Sequence[int]) -> bool | None: ...
+```
+
+- **RankedHit**: `hit`、`score`、`signals: [(signal, value, why)]`。信号は `link` (同じテーマ、名前・テーマの
+  指定)、`context` (文脈のカードとの同じつながり)、`specific` (対象の狭さ)、`recovery` (資源として使う・誘発)、
+  `strength`、`summonable` (文脈のカードだけで召喚できる)、`ease` (条件・コスト・制約の少なさ)。
+- `context` はデッキやエンジンのカード (cid)。各カードを3枚まで使えるものとして召喚の可否を計算する。
+  素材の組の制約 (「チューナーを含む」など) はまだ見ない。
 
 ## RoleQuery (クエリ形式)
 
@@ -87,4 +105,6 @@ effect:
 ```
 
 `type` は `search`、`match` (1段)、`match_chain` (複数段)、`simultaneous` の4種類。
-`expect_includes` の全要素が結果に含まれれば合格とする (順位は問わない)。
+`expect_includes` の全要素が結果に含まれれば合格とする。照合のケースは任意で `context` (文脈のカード名。
+正解のカードは入れない) と `expect_within` (期待するカードがカード単位の順位でこの位以内) を持ち、
+順位付けも確かめる。

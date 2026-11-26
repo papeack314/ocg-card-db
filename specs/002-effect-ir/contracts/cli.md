@@ -142,7 +142,7 @@ ocg-card-db ir show NAME [NAME ...] [--text] [--json]
 ```text
 ocg-card-db ir match --card NAME --effect LABEL [--part {action:N,cost:N,event,condition}]
                      [--direction {consumers,producers,simultaneous,responders}]
-                     [--context NAME ...] [--limit N] [--json]
+                     [--context NAME ...] [--restrict NAME:LABEL ...] [--limit N] [--json]
 ```
 
 - `consumers`: 指定した処理が生む資源を使う効果を探す。
@@ -152,3 +152,5 @@ ocg-card-db ir match --card NAME --effect LABEL [--part {action:N,cost:N,event,c
 - 結果は順位付け (research R16) の順に表示し、点数と根拠 (同じテーマ、名前の指定、文脈のカードだけで召喚
   できる) を添える。`--context` には文脈のカード (デッキやエンジン) を指定する。`--limit` は順位付けの後に適用する。
   `--json` は各結果に `score` と `signals` を含める。
+- `--restrict カード名:効果番号` は、展開で使った効果の制約を渡す。制約で特殊召喚できないカードは順位を下げ、
+  根拠に示す (除外はしない)。

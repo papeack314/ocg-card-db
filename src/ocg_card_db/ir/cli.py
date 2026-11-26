@@ -144,6 +144,12 @@ def add_ir_parser(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
         default=[],
         help="文脈のカード名 (デッキやエンジン、複数指定可)。順位付けに使う",
     )
+    ma.add_argument(
+        "--restrict",
+        action="append",
+        default=[],
+        help="使った効果「カード名:効果番号」(複数指定可)。その制約に反するカードを下げる",
+    )
     ma.add_argument("--limit", type=_positive_int, default=50)
     ma.add_argument("--json", action="store_true")
     ma.add_argument("--no-text", action="store_true", help="カードテキストの該当箇所を表示しない")

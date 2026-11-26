@@ -144,3 +144,23 @@ def test_summonable_from_context_cards() -> None:
     assert ranker.summonable(storm, [cid_of("架空の分身")])
     assert not ranker.summonable(storm, [cid_of("架空月の使い")])
     assert ranker.summonable(cid_of("架空月の使い"), [knight]) is None  # no material spec
+
+
+def test_active_restriction_lowers_cards_it_forbids() -> None:
+    from ocg_card_db.ir.rank import active_restrictions
+
+    idx = index()
+    ranker = Ranker(idx)
+    # 架空の分身 ③ (scenario) limits special summons to WIND / EARTH for the turn.
+    restrictions = active_restrictions(idx, ["架空の分身:3"])
+    assert restrictions
+    assert ranker.violates(restrictions[0], cid_of("架空騎士")) is True  # FIRE
+    assert ranker.violates(restrictions[0], cid_of("架空嵐")) is False  # EARTH
+    assert ranker.violates(restrictions[0], cid_of("架空蘇生")) is False  # a spell
+    ref = PartRef(cid_of("架空精"), "3", "event")
+    hits = idx.simultaneous_with(ref)
+    plain = {r.hit.card_name: r.score for r in ranker.rank_match(ref, hits)}
+    locked = {
+        r.hit.card_name: r.score for r in ranker.rank_match(ref, hits, restrictions=restrictions)
+    }
+    assert locked["架空騎士"] < plain["架空騎士"]

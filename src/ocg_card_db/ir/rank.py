@@ -15,6 +15,9 @@ The order uses signals the IR already holds:
 - ``summonable``: the hit card is an Extra Deck monster the context cards can summon by
   themselves (levels, ranks and link ratings add up; slot filters and the tuner are met).
 - ``ease``: the hit effect has few conditions, costs and restrictions.
+- ``restricted``: an active restriction of the context (「このターン、自分は風・地属性モンスター
+  しか特殊召喚できない」) forbids special summoning the hit card. It lowers the hit, so that a
+  card the deck cannot use under its own lock does not rank high; it is not removed.
 
 Each signal is reported so that the order can be explained.
 """
@@ -35,8 +38,10 @@ from ocg_card_db.ir.model import (
     Filter,
     FName,
     FNameMentions,
+    Restriction,
     Subject,
     effect_events,
+    iter_effects,
 )
 from ocg_card_db.ir.query import IRIndex, MatchHit, PartRef, QueryError
 from ocg_card_db.ir.vocab import Verb, Zone
@@ -49,6 +54,7 @@ WEIGHTS: dict[str, float] = {
     "strength": 0.5,
     "summonable": 1.0,
     "ease": 0.5,
+    "restricted": 4.0,
 }
 
 # Verbs that use the moved card as a resource when they take it from the GY / banishment.
@@ -215,14 +221,48 @@ class Ranker:
 
     # ------------------------------------------------------------ ranking
 
-    def rank(self, hits: Iterable[MatchHit], *, context: Iterable[int] = ()) -> list[RankedHit]:
+    def rank(
+        self,
+        hits: Iterable[MatchHit],
+        *,
+        context: Iterable[int] = (),
+        restrictions: Iterable[Restriction] = (),
+    ) -> list[RankedHit]:
         context_ids = list(context)
-        ranked = [self._score(hit, context_ids) for hit in hits]
+        active = list(restrictions)
+        ranked = [self._score(hit, context_ids, active) for hit in hits]
         ranked.sort(key=lambda r: (-r.score, r.hit.card_name, r.hit.effect_label))
         return ranked
 
-    def _score(self, hit: MatchHit, context: list[int]) -> RankedHit:
+    def violates(self, r: Restriction, cid: int) -> bool | None:
+        """Does special summoning card ``cid`` break restriction ``r``? None: cannot tell."""
+        facts = self.index.facts[cid]
+        if r.action != "special_summon" or r.who == "opponent":
+            return False
+        if facts.card.card_type != "monster":
+            return False
+        extra = facts.can_be_in(Zone.EXTRA_DECK) and not facts.can_be_in(Zone.DECK)
+        if r.from_zones:
+            places = set(r.from_zones)
+            if (Zone.EXTRA_DECK not in places) if extra else (places <= {Zone.EXTRA_DECK}):
+                return False  # the restriction is about summons from elsewhere
+        matched = card_matches(r.filter, facts)
+        if r.kind == "only":
+            return None if matched is None else not matched
+        if r.kind == "cannot":
+            return matched
+        return False
+
+    def _score(
+        self, hit: MatchHit, context: list[int], restrictions: Sequence[Restriction] = ()
+    ) -> RankedHit:
         signals: list[tuple[str, float, str]] = []
+        for r in restrictions:
+            broken = self.violates(r, hit.cid)
+            if broken is not False:
+                note = "文脈の制約で特殊召喚できない" + ("" if broken else " (判定不能)")
+                signals.append(("restricted", -1.0 if broken else -0.5, note))
+                break
         try:
             subjects, action = self._part(hit)
         except QueryError:
@@ -253,11 +293,16 @@ class Ranker:
         return RankedHit(hit, score, tuple(signals))
 
     def rank_match(
-        self, ref: PartRef, hits: Iterable[MatchHit], *, context: Iterable[int] = ()
+        self,
+        ref: PartRef,
+        hits: Iterable[MatchHit],
+        *,
+        context: Iterable[int] = (),
+        restrictions: Iterable[Restriction] = (),
     ) -> list[RankedHit]:
         """Rank hits of a match from ``ref``: links to the ``ref`` card count as ``link``."""
         ranked = []
-        for r in self.rank(hits, context=context):
+        for r in self.rank(hits, context=context, restrictions=restrictions):
             why = self.link(r.hit.cid, ref.cid)
             if why:
                 signals = (("link", 1.0, why), *r.signals)
@@ -265,6 +310,23 @@ class Ranker:
             ranked.append(r)
         ranked.sort(key=lambda r: (-r.score, r.hit.card_name, r.hit.effect_label))
         return ranked
+
+
+def active_restrictions(index: IRIndex, refs: Iterable[str]) -> list[Restriction]:
+    """Restrictions of the effects named ``カード名:効果番号`` (the effects the context used)."""
+    out: list[Restriction] = []
+    for ref in refs:
+        name, sep, label = ref.rpartition(":")
+        if not sep:
+            raise QueryError(f"制約の指定は「カード名:効果番号」です: {ref}")
+        cid = card_ids(index, [name])[0]
+        found = [e for e in iter_effects(index.irs[cid].effects) if e.label == label]
+        if not found:
+            raise QueryError(f"効果 {label} がありません: {name}")
+        for effect in found:
+            out += effect.restrictions
+            out += [r for choice in effect.choices for r in choice.restrictions]
+    return out
 
 
 def card_ids(index: IRIndex, names: Iterable[str]) -> list[int]:

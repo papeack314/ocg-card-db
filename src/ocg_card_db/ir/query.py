@@ -860,7 +860,7 @@ def run_match(args: argparse.Namespace, repo: IRRepository) -> int:
         "responders": "effect",
     }
     ref = PartRef(cid, args.effect, args.part or default_part[args.direction])
-    from ocg_card_db.ir.rank import Ranker, card_ids
+    from ocg_card_db.ir.rank import Ranker, active_restrictions, card_ids
 
     try:
         if args.direction == "consumers":
@@ -872,10 +872,12 @@ def run_match(args: argparse.Namespace, repo: IRRepository) -> int:
         else:
             hits = index.simultaneous_with(ref)
         context = card_ids(index, getattr(args, "context", []) or [])
+        restrictions = active_restrictions(index, getattr(args, "restrict", []) or [])
     except QueryError as exc:
         print(f"エラー: {exc}", file=sys.stderr)
         return 2
-    ranked = Ranker(index).rank_match(ref, hits, context=context)[: args.limit]
+    ranked = Ranker(index).rank_match(ref, hits, context=context, restrictions=restrictions)
+    ranked = ranked[: args.limit]
     if args.json:
         out = []
         for r in ranked:
@@ -895,7 +897,8 @@ def run_match(args: argparse.Namespace, repo: IRRepository) -> int:
         print(
             f"- {r.score:.2f} {hit.card_name} [{hit.effect_label} {hit.part}] ({strength}) {reason}"
         )
-        why = "、".join(w for n, _, w in r.signals if n in ("link", "context", "summonable"))
+        shown = ("link", "context", "summonable", "restricted")
+        why = "、".join(w for n, _, w in r.signals if n in shown)
         if why:
             print(f"    根拠: {why}")
         text = "" if getattr(args, "no_text", False) else _span_text(index.cards[hit.cid], hit.span)

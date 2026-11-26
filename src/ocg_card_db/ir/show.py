@@ -152,7 +152,18 @@ def act(a: D) -> str:
         bits.append(f"トークン {json.dumps(a['token'], ensure_ascii=False)}")
     if a.get("sequence"):
         bits.insert(0, {"then": "その後", "also": "さらに"}[a["sequence"]])
+    # Every other field (material_from, material_includes, equip_to, ...) as it is.
+    bits += [_detail(k, v) for k, v in a.items() if k not in _ACT_SHOWN and v not in (None, [], {})]
     return f"{label(Verb(a['verb']))} 〈{'、'.join(b for b in bits if b)}〉"
+
+
+_ACT_SHOWN = frozenset(
+    {
+        "verb", "object", "from_zones", "to_zone", "count", "targets", "optional", "amount",
+        "operation", "stat", "until", "at", "position", "to_controller", "per", "condition",
+        "alternatives", "token", "sequence", "span",
+    }
+)  # fmt: skip
 
 
 def _event(ev: D) -> str:
@@ -170,7 +181,11 @@ def _detail(key: str, value: Any) -> str:
         inner = ", ".join(_detail(k, v) for k, v in value.items() if k != "span")
         return f"{key}=({inner})"
     if isinstance(value, list):
-        return f"{key}=[{', '.join(cond(v) if 'kind' in v else str(v) for v in value)}]"
+        items = [
+            cond(v) if isinstance(v, dict) and "kind" in v else _detail("", v).lstrip("=")
+            for v in value
+        ]
+        return f"{key}=[{', '.join(items)}]"
     return f"{key}={value}"
 
 
@@ -178,12 +193,19 @@ def effect_lines(e: D, indent: str = "") -> list[str]:
     head = f"{indent}- 効果{e['label']}: {KIND[e['kind']]}"
     if e.get("mandatory") is not None:
         head += " (強制)" if e["mandatory"] else " (任意)"
-    out = [head]
+    return [head, *_body(e, indent)]
+
+
+def _body(e: D, indent: str) -> list[str]:
+    """The parts of an effect, or of one choice of it (choices hold the same parts)."""
+    out: list[str] = []
     p = indent + "  - "
     if e.get("zones"):
         out.append(f"{p}有効なゾーン: {_zones(e['zones'])}")
     if e.get("frequencies"):
         out.append(f"{p}回数制限: {' + '.join(FREQ[f['scope']] for f in e['frequencies'])}")
+    if e.get("frequency"):  # a choice's own limit
+        out.append(f"{p}回数制限: {FREQ[e['frequency']['scope']]}")
     t = e.get("timing") or {}
     bits = []
     if t.get("turn"):
@@ -202,9 +224,7 @@ def effect_lines(e: D, indent: str = "") -> list[str]:
         out.append(
             f"{p}選択肢{i}" + (f" (条件: {cond(ch['condition'])})" if ch.get("condition") else "")
         )
-        out += [f"{indent}    - きっかけ: {_event(ev)}" for ev in ch.get("events", [])]
-        out += [f"{indent}    - コスト: {act(a)}" for a in ch.get("costs", [])]
-        out += [f"{indent}    - 処理: {act(a)}" for a in ch.get("actions", [])]
+        out += _body(ch, indent + "  ")
     for r in e.get("restrictions", []):
         bits = [CTRL.get(r["who"], "お互い"), str(r["kind"]), str(r["action"])]
         if r.get("subject"):
@@ -227,6 +247,9 @@ def effect_lines(e: D, indent: str = "") -> list[str]:
         extra = " ".join(d for d in details if d)
         subject = subj(m.get("subject") or SELF)
         out.append(f"{p}ルールの変更: {m['kind']} 〈{subject}〉 {extra}".rstrip())
+    for rp in e.get("replacements", []):
+        instead = f"{subj(rp.get('subject'))} が {rp.get('instead_of')} される代わりに"
+        out.append(f"{p}代わりの処理: {instead} {act(rp['action']) if rp.get('action') else ''}")
     for lg in e.get("lingering", []):
         evs = ", ".join(label(EventType(ev["event"])) for ev in lg.get("events", []))
         acts = " / ".join(act(a) for a in lg.get("actions", []))
@@ -258,6 +281,9 @@ def card_lines(index: IRIndex, cid: int, *, with_text: bool = False) -> list[str
     kind = "・".join(sorted(card.monster_types)) if card.card_type == "monster" else card.card_type
     head = [card.attribute, card.race, kind, *stats]
     lines = [f"## {card.name}", " / ".join(h for h in head if h)]
+    for al in ir.get("name_aliases", []):
+        where = f" ({_zones(al['zones'])}で)" if al.get("zones") else ""
+        lines.append(f"カード名を「{al['name']}」として扱う{where}")
     themes = [a["name"] for a in ir.get("archetypes", [])]
     if themes:
         lines.append(f"テーマ: {'、'.join(themes)}")
@@ -281,8 +307,18 @@ def card_lines(index: IRIndex, cid: int, *, with_text: bool = False) -> list[str
             line += f" [追加の取得元: {json.dumps(src, ensure_ascii=False)}]"
         lines.append(line)
     for pr in summon.get("alt_procedures", []):
+        line = f"召喚の手順: {pr.get('method', 'special_summon')}"
+        if pr.get("overlay_on"):
+            line += f" 重ねる相手: {flt(pr['overlay_on'])}"
+        conds = "; ".join(cond(c) for c in pr.get("conditions", []))
+        if conds:
+            line += f" 条件: {conds}"
         costs = " / ".join(act(a) for a in pr.get("costs", []))
-        lines.append(f"召喚の手順: {pr['method']}" + (f" コスト: {costs}" if costs else ""))
+        if costs:
+            line += f" コスト: {costs}"
+        if pr.get("from_zones"):
+            line += f" {_zones(pr['from_zones'])}から"
+        lines.append(line)
     if summon.get("normal_summonable") is False:
         lines.append("通常召喚できない")
     for ap in ir.get("activation_permits", []):

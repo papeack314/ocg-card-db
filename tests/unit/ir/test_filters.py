@@ -105,3 +105,10 @@ def test_archetype_by_reading() -> None:
     assert CardFacts.of(rec).in_archetype("カゲン")
     assert CardFacts.of(rec).in_archetype("架幻")
     assert not CardFacts.of(rec).in_archetype("ゲンカ")
+
+
+def test_name_mentions_reads_the_quoted_name_in_the_text() -> None:
+    mention = f({"op": "name_mentions", "name": "架空の女王"})
+    assert card_matches(mention, facts(text="「架空の女王」を手札に加える。")) is True
+    assert card_matches(mention, facts(pendulum_text="「架空の女王」1体")) is True
+    assert card_matches(mention, facts(text="架空の女王を含む")) is False  # not quoted

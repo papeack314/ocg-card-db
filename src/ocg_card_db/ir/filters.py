@@ -344,6 +344,11 @@ class CardFacts:
             return "pendulum" in types
         return True
 
+    def mentions(self, name: str) -> bool:
+        """「X」のカード名が記された: the card text quotes the name."""
+        quoted = f"「{name}」"
+        return quoted in self.card.text or quoted in (self.card.pendulum_text or "")
+
     def in_archetype(self, name: str) -> bool:
         if name in self.archetypes or any(name in n for n in self.names):
             return True
@@ -378,7 +383,9 @@ def _conj_matches(c: Conj, facts: CardFacts) -> bool | None:
         return False
     if any(facts.in_archetype(a) for a in c.archetypes_not):
         return False
-    if c.unknown or c.mentions or c.states or c.states_not:
+    if any(not facts.mentions(name) for name in c.mentions):
+        return False
+    if c.unknown or c.states or c.states_not:
         return None  # depends on game state or text we do not evaluate here
     return True
 

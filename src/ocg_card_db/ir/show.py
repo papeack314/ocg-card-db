@@ -113,6 +113,9 @@ def cnt(c: D | int | None) -> str:
 
 
 def cond(c: D) -> str:
+    if c.get("kind") == "any_of":
+        inner = " または ".join(f"({cond(x)})" for x in c.get("any_of", []))
+        return f"いずれか: {inner}" + (" (でなければ)" if c.get("negate") else "")
     s = str(c["kind"])
     if c.get("event"):
         ev = c["event"]
@@ -171,6 +174,10 @@ _ACT_SHOWN = frozenset(
 def _event(ev: D) -> str:
     keys = ("from_zone", "to_zone", "cause", "as_material_for", "by")
     extra = "".join(f" {k}={ev[k]}" for k in keys if ev.get(k))
+    if ev.get("direct_attack"):
+        extra += " 直接攻撃"
+    if ev.get("counterpart"):
+        extra += f" 相手側: {subj(ev['counterpart'])}"
     subject = subj(ev.get("subject") or SELF)  # an omitted subject is the default: this card
     return f"{label(EventType(ev['event']))} 〈{subject}{extra}〉"
 
@@ -243,7 +250,9 @@ def _body(e: D, indent: str) -> list[str]:
         out.append(f"{p}制約: {' / '.join(b for b in bits if b)}")
     for pr in e.get("protections", []):
         src = f", {flt(pr['source_filter'])}" if pr.get("source_filter") else ""
-        out.append(f"{p}耐性: {pr['against']} (by {pr.get('by', 'any')}{src})")
+        conds = "; ".join(cond(c) for c in pr.get("conditions", []))
+        when = f" 条件: {conds}" if conds else ""
+        out.append(f"{p}耐性: {pr['against']} (by {pr.get('by', 'any')}{src}){when}")
     for m in e.get("modifiers", []):
         details = [_detail(k, v) for k, v in m.items() if k not in ("kind", "subject", "span")]
         extra = " ".join(d for d in details if d)
@@ -251,7 +260,10 @@ def _body(e: D, indent: str) -> list[str]:
         out.append(f"{p}ルールの変更: {m['kind']} 〈{subject}〉 {extra}".rstrip())
     for rp in e.get("replacements", []):
         instead = f"{subj(rp.get('subject'))} が {rp.get('instead_of')} される代わりに"
-        out.append(f"{p}代わりの処理: {instead} {act(rp['action']) if rp.get('action') else ''}")
+        conds = "; ".join(cond(c) for c in rp.get("conditions", []))
+        when = f" 条件: {conds}" if conds else ""
+        what = act(rp["action"]) if rp.get("action") else ""
+        out.append(f"{p}代わりの処理: {instead} {what}{when}")
     for lg in e.get("lingering", []):
         evs = ", ".join(label(EventType(ev["event"])) for ev in lg.get("events", []))
         acts = " / ".join(act(a) for a in lg.get("actions", []))
@@ -297,7 +309,11 @@ def card_lines(index: IRIndex, cid: int, *, with_text: bool = False) -> list[str
             for s in m.get("slots", [])
         )
         group = "; ".join(
-            f"{g['kind']} {g.get('property', '')} {flt(g.get('filter'))}".strip()
+            " ".join(
+                str(x)
+                for x in (g["kind"], g.get("property"), g.get("compare"), flt(g.get("filter")))
+                if x
+            )
             for g in m.get("group", [])
         )
         line = f"素材 ({m['method']}): {slots}"

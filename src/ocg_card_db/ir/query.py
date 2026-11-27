@@ -175,6 +175,9 @@ VERB_EVENTS: dict[Verb, tuple[EventType, ...]] = {
     Verb.XYZ_SUMMON: (EventType.XYZ_SUMMONED,),
     Verb.LINK_SUMMON: (EventType.LINK_SUMMONED,),
     Verb.RETURN_TO_EXTRA: (EventType.ADDED_TO_EXTRA_DECK,),
+    Verb.SET: (EventType.SET,),
+    Verb.EQUIP: (EventType.EQUIPPED,),
+    Verb.PLACE: (EventType.PLACED,),
 }
 
 _FIELD_LEAVING = {Zone.GY, Zone.BANISHED, Zone.HAND, Zone.DECK, Zone.EXTRA_DECK}

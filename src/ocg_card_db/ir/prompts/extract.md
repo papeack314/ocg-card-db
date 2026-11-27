@@ -297,12 +297,31 @@ effect's `annotations` for each such part, and keep everything else as fields. U
 - `token_stats`: the token's ATK/DEF
 - `pendulum_scale`, `link_marker`, `chain_position` (チェーン２以降 など), `random_game_mechanic` (コイントス・サイコロ),
   `win_condition`, `lose` (「〜を失う」)
+- `summon_negated`: 「効果を無効にして特殊召喚する」
+- `selection_group`: conditions among the chosen cards that `group_any_of` cannot hold
+  (「デッキ・墓地・除外状態からそれぞれ１体ずつ」); use `group_any_of` for 「カード名が異なる」「同じレベルの」
 
 ## When the vocabulary is not enough
 
 Never force a wrong value and never leave free-text notes: there is no `note` on actions. If a part is
 neither a field nor one of the tags above, put it into `unsupported` with a short English `note` and its
 `span.quote`, or use a filter `{op: unknown, note: ...}`. Do not use verb `other` or condition kind `other`.
+
+These fields also exist; do not put their parts into `unsupported`:
+
+- level sums: `{kind: level_sum, compare: equal|at_least}` in `materials.group` or in the action's
+  `group_any_of` (「レベルの合計が儀式召喚するモンスターのレベル以上になるように」)
+- `on_leave` on an action: where the moved cards go when they leave the field
+  (「この効果で特殊召喚したモンスターはフィールドから離れた場合に除外される」 → banished)
+- events `set` 「セットされた」, `targeted` 「効果の対象になった」「攻撃対象に選択された」, `equipped`
+  「装備された」, `materials_detached` 「X素材が全て取り除かれた」, `placed` 「魔法＆罠ゾーンに置かれた」
+- condition kind `any_of` with the alternatives in `any_of` (「〜が存在するか、〜場合」)
+- on an event, `direct_attack: true` (「直接攻撃宣言した時」) and `counterpart` for the other card
+  (「戦士族モンスターの攻撃で破壊された場合」, 「相手の効果の対象になった時」 → counterpart controller
+  opponent); `cause` battle / effect for 「戦闘で」「効果で」
+- `conditions` on a protection or a replacement (「〜が存在する限り、破壊されない」)
+- fusion materials from places or with conditions: `material_from`, `material_includes`, and
+  `extra_sources` with `owner: opponent` for 「相手フィールドのモンスターも融合素材にできる」
 
 Before writing an `unsupported` item, check whether it is one of these details; they are tags, not
 `unsupported` (keep the rest of the action or condition as fields):

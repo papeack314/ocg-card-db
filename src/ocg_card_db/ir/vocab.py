@@ -123,6 +123,11 @@ class EventType(StrEnum):
     BATTLE_TIMING = "battle_timing"
     SUMMONING = "summoning"
     PHASE = "phase"
+    SET = "set"
+    TARGETED = "targeted"
+    EQUIPPED = "equipped"
+    MATERIALS_DETACHED = "materials_detached"
+    PLACED = "placed"
 
 
 EVENT_PARENTS: Mapping[EventType, tuple[EventType, ...]] = {
@@ -260,6 +265,11 @@ EVENT_LABELS: Mapping[EventType, str] = {
     EventType.BATTLE_TIMING: "戦闘中の時点 (ダメージ計算・バトルフェイズ終了時など)",
     EventType.SUMMONING: "召喚・特殊召喚する際",
     EventType.PHASE: "フェイズになった",
+    EventType.SET: "セットされた",
+    EventType.TARGETED: "効果・攻撃の対象になった",
+    EventType.EQUIPPED: "装備された",
+    EventType.MATERIALS_DETACHED: "X素材が全て取り除かれた",
+    EventType.PLACED: "魔法＆罠ゾーンに置かれた",
 }
 
 

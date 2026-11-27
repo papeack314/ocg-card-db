@@ -2,7 +2,7 @@
 # Patterns are matched on normalized sentences: quoted names are 「X」 and numbers are Ｎ.
 # kind: field (an Effect IR field), tag (kept as Effect.annotations), glue (no meaning of its own).
 # No card text is kept here; patterns are generic phrasings only.
-version: 6
+version: 7
 patterns:
   # ---------------------------------------------------------------- frequency (preprocess rules)
   - {name: name_per_turn, kind: field, element: Frequency.scope=name_per_turn, regex: "このカード名の(?:[①-⑳P]+の)?(?:モンスター効果|ペンデュラム効果|P効果|効果|カード)?(?:は|を)?(?:それぞれ)?Ｎターンに(?:Ｎ度|Ｎ枚)(?:、いずれかＮつ)?しか(?:使用|発動)でき(?:ない|ず)"}
@@ -318,3 +318,18 @@ patterns:
   - {name: event_group_words, kind: tag, tag: event_group, element: EventSpec, regex: "同時に(?:P|ペンデュラム)?召喚された|Ｎ体(?:以上)?が同時に"}
   - {name: event_this_turn_words, kind: field, element: Condition.kind=event_this_turn, regex: "(?:戦闘を行った|リリースされた|特殊召喚した|特殊召喚された|召喚した|破壊された)ターン"}
   - {name: token_stats_words, kind: tag, tag: token_stats, element: Token, regex: "攻／守Ｎ|攻Ｎ／守Ｎ"}
+  # ---------------------------------------------------------------- vocabulary 6.2 / 6.3 (T089, 2026-11-27)
+  - {name: level_sum, kind: field, element: GroupConstraint.kind=level_sum, regex: "レベルの合計が(?:[^。]*?)(?:同じ|以上)"}
+  - {name: on_leave_redirect, kind: field, element: Action.on_leave, regex: "フィールドから離れた場合に(?:除外|持ち主のデッキの一番下に戻|デッキに戻|デッキの一番下に戻|手札に戻)"}
+  - {name: ev_set, kind: field, element: EventSpec.event=set, regex: "セットされた(?:場合|時)|セットした(?:場合|時)"}
+  - {name: ev_targeted, kind: field, element: EventSpec.event=targeted, regex: "(?:効果の)?対象(?:になった|に選択された)(?:場合|時)|攻撃対象に選択された(?:場合|時)"}
+  - {name: ev_equipped, kind: field, element: EventSpec.event=equipped, regex: "(?:装備カード扱いとして)?装備された(?:場合|時)"}
+  - {name: ev_materials_detached, kind: field, element: EventSpec.event=materials_detached, regex: "X素材が(?:全て)?取り除かれた(?:場合|時)|X素材が無くなった"}
+  - {name: ev_placed, kind: field, element: EventSpec.event=placed, regex: "(?:魔法＆罠ゾーン|Pゾーン)に[^。]{0,20}置かれた(?:場合|時)"}
+  - {name: cond_any_of, kind: field, element: Condition.kind=any_of, regex: "(?:存在する|いる|した|された|場合)、?または[^。]*(?:場合|限り)"}
+  - {name: ev_direct_attack, kind: field, element: EventSpec.direct_attack, regex: "直接攻撃(?:宣言)?(?:した|された|で|によって)"}
+  - {name: ev_counterpart, kind: field, element: EventSpec.counterpart, regex: "(?:の攻撃|の効果|との戦闘)(?:で|によって)破壊された(?:場合|時)"}
+  - {name: protection_condition, kind: field, element: Protection.conditions, regex: "(?:存在する|装備している|いる)限り[^。]*(?:破壊されない|対象にならない|受けない)"}
+  - {name: replacement_condition, kind: field, element: Replacement.conditions, regex: "(?:存在する|いる)場合、[^。]*代わりに"}
+  - {name: summon_negated_words, kind: tag, tag: summon_negated, element: Action, regex: "効果を無効にして(?:守備表示で|攻撃表示で)?特殊召喚"}
+  - {name: selection_group_words, kind: tag, tag: selection_group, element: Action.group_any_of, regex: "カード名が異なる|同じレベルの|属性が異なる|種族が異なる|元々のカード名が異なる"}

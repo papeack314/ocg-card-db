@@ -401,9 +401,12 @@ class Condition(IRModel):
         "turn",
         "phase",
         "lp",
+        "any_of",
         "other",
     ] = Field(
         description=(
+            "any_of: one of the conditions in `any_of` holds "
+            "(「〜か、〜場合」「〜または〜が存在する」); "
             "quantity: `quantity` is within `count` (「リンク先のモンスターが２体以上」); "
             "summoned_with_material: this card was summoned using materials matching `subject` "
             "(「光属性モンスターを素材としてX召喚した」; "
@@ -438,6 +441,9 @@ class Condition(IRModel):
     compare: Literal["more", "at_least", "equal", "less", "at_most"] | None = None
     negate: bool = Field(
         default=False, description="「〜でなければ」「〜場合を除き」: the condition must not hold."
+    )
+    any_of: list[Condition] = Field(
+        default_factory=list, description="kind any_of: the alternatives (at least two)."
     )
     note: str | None = None
     span: Span | None = None
@@ -498,6 +504,20 @@ class EventSpec(IRModel):
     by: Literal["self", "opponent", "any"] | None = None
     by_effect_of: Filter | None = Field(
         default=None, description="「魔法カードの効果で融合召喚した場合」 → card_type [spell]."
+    )
+    direct_attack: bool = Field(
+        default=False,
+        description=(
+            "attack_declared / battle_damage: only a direct attack (「直接攻撃宣言した時」)."
+        ),
+    )
+    counterpart: Subject | None = Field(
+        default=None,
+        description=(
+            "The other card of the event: the attacking monster, the monster that destroyed it, "
+            "the card whose effect targeted it (「戦士族モンスターの攻撃で破壊された場合」 → "
+            "filter race 戦士族; 「相手の効果の対象になった時」 → controller opponent)."
+        ),
     )
 
 
@@ -672,6 +692,15 @@ class Action(IRModel):
         default=None,
         description="change_atk_def: 「攻撃力」 atk, 「守備力」 def, 「攻撃力・守備力」 both.",
     )
+    on_leave: Zone | None = Field(
+        default=None,
+        description=(
+            "Where the moved cards go when they leave the field "
+            "(「この効果で特殊召喚したモンスターは"
+            "フィールドから離れた場合に除外される」 → banished; "
+            "「デッキの一番下に戻る」 → deck)."
+        ),
+    )
     until: Until | None = Field(
         default=None,
         description=(
@@ -835,6 +864,12 @@ class Protection(IRModel):
         description="Effects of which cards it is about; for 「〜以外の」 wrap it in not.",
     )
     times: int | None = Field(default=None, ge=1, description="「１ターンに１度」 → 1.")
+    conditions: list[Condition] = Field(
+        default_factory=list,
+        description=(
+            "The protection applies only while these hold (「〜が存在する限り」「装備している間」)."
+        ),
+    )
     duration: Literal[
         "while_on_field",
         "this_turn",
@@ -869,6 +904,12 @@ class Replacement(IRModel):
     )
     duration: Literal["while_on_field", "this_turn", "permanent"] = "while_on_field"
     optional: bool = False
+    conditions: list[Condition] = Field(
+        default_factory=list,
+        description=(
+            "The replacement applies only while these hold (「〜が魔法＆罠ゾーンに存在する場合」)."
+        ),
+    )
     span: Span | None = None
 
 
@@ -1071,7 +1112,16 @@ class MaterialSlot(IRModel):
 
 
 class GroupConstraint(IRModel):
-    kind: Literal["contains", "all_different", "all_same", "levels_differ"]
+    kind: Literal["contains", "all_different", "all_same", "levels_differ", "level_sum"] = Field(
+        description=(
+            "level_sum: the levels of the materials / released cards add up to the level of the "
+            "summoned monster (`compare` equal 「合計が同じになるように」, "
+            "at_least 「以上になるように」)."
+        )
+    )
+    compare: Literal["equal", "at_least"] | None = Field(
+        default=None, description="kind level_sum: equal or at least the summoned level."
+    )
     property: Literal["name", "attribute", "race", "level", "type"] | None = None
     filter: Filter | None = None
     count: int | None = Field(default=None, ge=1)

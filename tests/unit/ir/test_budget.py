@@ -107,3 +107,27 @@ def test_waits_are_bounded() -> None:
     )
     assert result.stop_reason == "waits_exhausted"
     assert result.remaining == 2
+
+
+def test_budgeted_patterns_run_does_not_repeat_cards() -> None:
+    # Regression (2026-11-28): the patterns mode planned the same affected cards after every
+    # round, so a budgeted run extracted the first cards again and again.
+    cards, repo = setup(6)
+    Pipeline(repo, FakeExtractor(), known_names(cards), version="v1").run(
+        plan(cards, repo.stored(), version="v1")
+    )
+    ex = CostlyExtractor(cost=0.1)
+    pipe = Pipeline(repo, ex, known_names(cards), version="v2")
+    affected = {1, 2, 3, 4}
+    result = run_budgeted(
+        pipe,
+        lambda: plan(cards, repo.stored(), mode="patterns", version="v2", affected=affected),
+        budget=10.0,
+        cost_per_call=0.1,
+        batch_size=1,
+        concurrency=1,
+        round_calls=2,
+    )
+    done = [cid for batch in ex.batches for cid in batch]
+    assert sorted(done) == [1, 2, 3, 4]
+    assert result.stop_reason is None and result.remaining == 0

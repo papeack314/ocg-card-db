@@ -49,13 +49,17 @@ def needs_extraction(
     version: str,
     affected: frozenset[int] = frozenset(),
 ) -> bool:
-    """``patterns``: re-extract the cards whose text has a changed expression type (FR-053)."""
+    """``patterns``: re-extract the cards whose text has a changed expression type (FR-053).
+
+    A card already extracted with the current ``version`` is done, so that a budgeted run,
+    which plans again after every round, does not extract the same cards again.
+    """
     if stored is None or stored.source_hash != card.content_hash or stored.status == "failed":
         return True
     if stored.status == "reviewed":
         return False
     if mode == "patterns":
-        return card.cid in affected
+        return card.cid in affected and stored.extractor_version != version
     return mode == "all-unreviewed" and stored.extractor_version != version
 
 

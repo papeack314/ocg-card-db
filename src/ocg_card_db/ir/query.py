@@ -196,6 +196,18 @@ _SUMMON_TYPE: dict[str, str] = {
 }
 
 
+_EventEntry = tuple[int, Effect, EventSpec]
+_ActionEntry = tuple[int, Effect, str, int, Action]
+_CondEntry = tuple[int, Effect, Condition]
+
+# Events each event also counts as (an S summon is also a special summon), and zones each
+# zone overlaps (a monster zone is part of the field).
+_SUPER_EVENTS: dict[EventType, list[EventType]] = {
+    p: [e for e in EventType if is_subevent(p, e)] for p in EventType
+}
+_OVERLAPPING: dict[Zone, list[Zone]] = {z: [o for o in Zone if zones_overlap(z, o)] for z in Zone}
+
+
 def produced_events(action: Action, role: str) -> list[EventType]:
     events = list(VERB_EVENTS.get(action.verb, ()))
     if role == "cost" and EventType.SENT_TO_GY in events:
@@ -305,6 +317,40 @@ class IRIndex:
                 aliases=[a.name for a in ir.name_aliases],
                 archetypes=[a.name for a in ir.archetypes if a.relation != "text_reference"],
             )
+        self._build_lookup()
+
+    def _build_lookup(self) -> None:
+        """Lookup tables so that matching visits only candidates (research R16, tasks T088).
+
+        Matching one part against every card was quadratic for producers (each producer
+        action was matched against every card); with the tables, a query visits only the
+        effects that share an event type or a zone with it.
+        """
+        self._by_event: dict[EventType, list[_EventEntry]] = {}
+        self._by_from_zone: dict[Zone, list[_ActionEntry]] = {}
+        self._cond_by_zone: dict[Zone, list[_CondEntry]] = {}
+        self._equip_conds: list[_CondEntry] = []
+        self._producers_by_event: dict[EventType, list[_ActionEntry]] = {}
+        self._producers_by_to_zone: dict[Zone, list[_ActionEntry]] = {}
+        for cid, ir in self.irs.items():
+            for effect in iter_effects(ir.effects):
+                for ev in effect_events(effect):
+                    self._by_event.setdefault(ev.event, []).append((cid, effect, ev))
+                for role, i, action in _effect_actions(effect):
+                    entry = (cid, effect, role, i, action)
+                    for z in set(action.from_zones):
+                        self._by_from_zone.setdefault(z, []).append(entry)
+                    for ev_type in set(produced_events(action, role)):
+                        self._producers_by_event.setdefault(ev_type, []).append(entry)
+                    to_zone = action.to_zone or DEFAULT_TO_ZONE.get(action.verb)
+                    if to_zone is not None:
+                        self._producers_by_to_zone.setdefault(to_zone, []).append(entry)
+                for c in effect.conditions:
+                    if c.kind == "self_equipped_with":
+                        self._equip_conds.append((cid, effect, c))
+                    elif c.kind == "cards_exist" and c.subject:
+                        for z in set(c.subject.zones):
+                            self._cond_by_zone.setdefault(z, []).append((cid, effect, c))
 
     @classmethod
     def load(cls, repo: IRRepository, *, cids: Iterable[int] | None = None) -> IRIndex:
@@ -505,76 +551,101 @@ class IRIndex:
             return _card_strength(f, self.facts[producer_cid])
         return _min_strength(relation(action.object.filter, f))
 
-    def _event_hits(self, producer_cid: int, action: Action, role: str) -> Iterator[MatchHit]:
-        produced = produced_events(action, role)
-        for cid, ir in self.irs.items():
-            for effect in iter_effects(ir.effects):
-                for ev in effect_events(effect):
-                    match = next((p for p in produced if is_subevent(p, ev.event)), None)
-                    if match is None:
-                        continue
-                    if ev.subject.ref == "self":
-                        strength = self._object_vs_card(producer_cid, action, cid)
-                    elif not _same_side(_moved_side(action), ev.subject.controller):
-                        continue
-                    elif ev.subject.ref in ("cards", "triggering_card"):
-                        strength = self._object_vs_filter(producer_cid, action, ev.subject.filter)
-                    else:
-                        continue
-                    if strength is None or (cid == producer_cid and ev.subject.ref != "self"):
-                        continue
-                    yield MatchHit(
-                        cid,
-                        self.name(cid),
-                        effect.label,
-                        "event",
-                        strength,
-                        (
-                            Reason(
-                                f"{action.verb}->{match}", f"event.{ev.event}", "event_subsumption"
-                            ),
-                        ),
-                        effect.span,
-                    )
+    def _event_targets(self, produced: list[EventType]) -> list[_EventEntry]:
+        seen: dict[int, _EventEntry] = {}
+        for p in produced:
+            for e in _SUPER_EVENTS[p]:
+                for entry in self._by_event.get(e, ()):
+                    seen.setdefault(id(entry[2]), entry)
+        return list(seen.values())
 
-    def _zone_hits(self, producer_cid: int, action: Action) -> Iterator[MatchHit]:
+    def _event_hits(
+        self,
+        producer_cid: int,
+        action: Action,
+        role: str,
+        targets: Iterable[_EventEntry] | None = None,
+    ) -> Iterator[MatchHit]:
+        produced = produced_events(action, role)
+        for cid, effect, ev in self._event_targets(produced) if targets is None else targets:
+            match = next((p for p in produced if is_subevent(p, ev.event)), None)
+            if match is None:
+                continue
+            if ev.subject.ref == "self":
+                strength = self._object_vs_card(producer_cid, action, cid)
+            elif not _same_side(_moved_side(action), ev.subject.controller):
+                continue
+            elif ev.subject.ref in ("cards", "triggering_card"):
+                strength = self._object_vs_filter(producer_cid, action, ev.subject.filter)
+            else:
+                continue
+            if strength is None or (cid == producer_cid and ev.subject.ref != "self"):
+                continue
+            yield MatchHit(
+                cid,
+                self.name(cid),
+                effect.label,
+                "event",
+                strength,
+                (Reason(f"{action.verb}->{match}", f"event.{ev.event}", "event_subsumption"),),
+                effect.span,
+            )
+
+    def _zone_hits(
+        self, producer_cid: int, action: Action, only: tuple[int, Effect] | None = None
+    ) -> Iterator[MatchHit]:
+        """Effects that take cards from where ``action`` puts them (or count them there).
+
+        ``only`` limits the candidates to one effect (used by producers_for).
+        """
         to_zone = action.to_zone or DEFAULT_TO_ZONE.get(action.verb)
         if to_zone is None:
             return
-        for cid, ir in self.irs.items():
-            for effect in iter_effects(ir.effects):
-                for role, i, other in _effect_actions(effect):
-                    if cid == producer_cid and other is action:
-                        continue
-                    if not any(zones_overlap(to_zone, z) for z in other.from_zones):
-                        continue
-                    if other.object.ref == "self":
-                        strength = self._object_vs_card(producer_cid, action, cid)
-                    elif not _same_side(_moved_side(action), other.object.controller):
-                        continue
-                    else:
-                        strength = self._object_vs_filter(producer_cid, action, other.object.filter)
-                    if strength is None:
-                        continue
-                    yield MatchHit(
-                        cid,
-                        self.name(cid),
-                        effect.label,
-                        f"{role}:{i}",
-                        strength,
-                        (
-                            Reason(
-                                f"{action.verb}.to={to_zone}",
-                                f"{other.verb}.from={to_zone}",
-                                "zone",
-                            ),
-                        ),
-                        other.span or effect.span,
-                    )
-                for condition in effect.conditions:
-                    yield from self._condition_hit(
-                        producer_cid, action, to_zone, cid, effect, condition
-                    )
+        zones = _OVERLAPPING[to_zone]
+        if only is None:
+            seen: dict[int, _ActionEntry] = {}
+            for z in zones:
+                for entry in self._by_from_zone.get(z, ()):
+                    seen.setdefault(id(entry[4]), entry)
+            actions: Iterable[_ActionEntry] = seen.values()
+            conds: dict[int, _CondEntry] = {}
+            for z in zones:
+                for centry in self._cond_by_zone.get(z, ()):
+                    conds.setdefault(id(centry[2]), centry)
+            if action.verb == Verb.EQUIP:
+                for centry in self._equip_conds:
+                    conds.setdefault(id(centry[2]), centry)
+            conditions: Iterable[_CondEntry] = conds.values()
+        else:
+            cid0, effect0 = only
+            actions = [
+                (cid0, effect0, r, i, a)
+                for r, i, a in _effect_actions(effect0)
+                if any(z in zones for z in a.from_zones)
+            ]
+            conditions = [(cid0, effect0, c) for c in effect0.conditions]
+        for cid, effect, role, i, other in actions:
+            if cid == producer_cid and other is action:
+                continue
+            if other.object.ref == "self":
+                strength = self._object_vs_card(producer_cid, action, cid)
+            elif not _same_side(_moved_side(action), other.object.controller):
+                continue
+            else:
+                strength = self._object_vs_filter(producer_cid, action, other.object.filter)
+            if strength is None:
+                continue
+            yield MatchHit(
+                cid,
+                self.name(cid),
+                effect.label,
+                f"{role}:{i}",
+                strength,
+                (Reason(f"{action.verb}.to={to_zone}", f"{other.verb}.from={to_zone}", "zone"),),
+                other.span or effect.span,
+            )
+        for cid, effect, condition in conditions:
+            yield from self._condition_hit(producer_cid, action, to_zone, cid, effect, condition)
 
     def _condition_hit(
         self,
@@ -620,46 +691,57 @@ class IRIndex:
         return self._sorted(_dedupe(hits), limit)
 
     def producers_for(self, ref: PartRef, *, limit: int | None = None) -> list[MatchHit]:
-        self.effect(ref)  # validates the reference
+        target = self.effect(ref)  # validates the reference
         hits: list[MatchHit] = []
-        for cid, ir in self.irs.items():
-            for effect in iter_effects(ir.effects):
-                for role, i, action in _effect_actions(effect):
-                    part = f"{role}:{i}"
-                    for hit in self._event_hits(cid, action, role) if ref.part == "event" else ():
-                        if hit.cid == ref.cid and hit.effect_label == ref.effect_label:
-                            hits.append(
-                                MatchHit(
-                                    cid,
-                                    self.name(cid),
-                                    effect.label,
-                                    part,
-                                    hit.strength,
-                                    hit.reasons,
-                                    action.span or effect.span,
-                                )
-                            )
-                    if ref.part != "event":
-                        for hit in self._zone_hits(cid, action):
-                            if (
-                                hit.cid == ref.cid
-                                and hit.effect_label == ref.effect_label
-                                and (
-                                    hit.part == ref.part
-                                    or (ref.part == "condition" and hit.part == "condition")
-                                )
-                            ):
-                                hits.append(
-                                    MatchHit(
-                                        cid,
-                                        self.name(cid),
-                                        effect.label,
-                                        part,
-                                        hit.strength,
-                                        hit.reasons,
-                                        action.span or effect.span,
-                                    )
-                                )
+
+        def add(entry: _ActionEntry, hit: MatchHit) -> None:
+            cid, effect, role, i, action = entry
+            hits.append(
+                MatchHit(
+                    cid,
+                    self.name(cid),
+                    effect.label,
+                    f"{role}:{i}",
+                    hit.strength,
+                    hit.reasons,
+                    action.span or effect.span,
+                )
+            )
+
+        if ref.part == "event":
+            for ev in effect_events(target):
+                wanted = [(ref.cid, target, ev)]
+                candidates: dict[int, _ActionEntry] = {}
+                for e in EventType:
+                    if is_subevent(e, ev.event):
+                        for entry in self._producers_by_event.get(e, ()):
+                            candidates.setdefault(id(entry[4]), entry)
+                for entry in candidates.values():
+                    for hit in self._event_hits(entry[0], entry[4], entry[2], wanted):
+                        add(entry, hit)
+            return self._sorted(_dedupe(hits), limit)
+
+        needed: set[Zone] = set()
+        for _, _, a in _effect_actions(target):
+            needed.update(a.from_zones)
+        equip = False
+        for c in target.conditions:
+            if c.subject:
+                needed.update(c.subject.zones)
+            equip = equip or c.kind == "self_equipped_with"
+        candidates = {}
+        for z in {o for n in needed for o in _OVERLAPPING[n]}:
+            for entry in self._producers_by_to_zone.get(z, ()):
+                candidates.setdefault(id(entry[4]), entry)
+        if equip:
+            for entries in self._producers_by_to_zone.values():
+                for entry in entries:
+                    if entry[4].verb == Verb.EQUIP:
+                        candidates.setdefault(id(entry[4]), entry)
+        for entry in candidates.values():
+            for hit in self._zone_hits(entry[0], entry[4], only=(ref.cid, target)):
+                if hit.part == ref.part or (ref.part == "condition" and hit.part == "condition"):
+                    add(entry, hit)
         return self._sorted(_dedupe(hits), limit)
 
     def simultaneous_with(self, ref: PartRef, *, limit: int | None = None) -> list[MatchHit]:

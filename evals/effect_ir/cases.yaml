@@ -2,7 +2,8 @@
 # Format: specs/002-effect-ir/contracts/query-api.md. Card texts are not stored here.
 # context: the deck / engine of the scenario (never the expected card); expect_within: the
 # expected cards must rank this high among the matched cards (research R16; thresholds are the
-# ranks measured on the pilot set on 2026-11-26, kept as a regression guard, not as targets).
+# ranks measured on the extracted cards (about 6,100) on 2026-11-27, kept as a regression
+# guard, not as targets).
 
 # SC-005 (1): a Raise Moon monster discarded from the hand can be revived by Monster Reborn.
 - id: ec1-raise-moon-discard-to-reborn
@@ -11,7 +12,7 @@
   from: {card: レイズ・ムーンの朔 スクイーズ, effect: "1", part: "cost:1"}
   direction: consumers
   context: [レイズ・ムーンの刃 シェーナ, レイズ・ムーンの天 シエロ－ノーモアベット, レイズ・ムーンの帳 シエロ, レイズ・ムーンの星々, レイズ・ムーンの朔 スクイーズ, レイズ・ムーンの望 スクイーズ－ジャックポット, レイズ・ムーンの灯 クルーシェ, レイズ・ムーンの煌めき, レイズ・ムーンの翼 ラピ, レイズ・ムーンの雅 キャロル, 眠らない街の『レイズ・ムーン』]
-  expect_within: 10
+  expect_within: 100
   expect_includes: [{card: 死者蘇生, effect: "1"}]
 
 # SC-005 (2) / US3-1: Lv5 Synchro monsters with generic materials that trigger when summoned.
@@ -37,7 +38,7 @@
   type: simultaneous
   from: {card: 燿ける聖詩の獄神精, effect: "3"}
   context: [無垢なる者 メディウス, 燿ける聖詩の獄神精]
-  expect_within: 5
+  expect_within: 10
   expect_includes:
     - {card: 焔聖騎士導－ローラン, effect: "1"}
     - {card: 業神－不知火, effect: "1"}
@@ -58,7 +59,7 @@
   type: match
   from: {card: 燿ける聖詩の獄神精, effect: "3", part: effect}
   direction: responders
-  expect_within: 3
+  expect_within: 4
   expect_includes: [{card: 灰流うらら, effect: "1"}]
 
 # SC-005 (4) / US4-3: Georgias ③ cost → Harun ② → back to Georgias ② condition.
@@ -68,7 +69,7 @@
   steps:
     - from: {card: ドラグニティロード－ゲオルギアス, effect: "3", part: "cost:1"}
       direction: consumers
-      expect_within: 3
+      expect_within: 6
       expect_includes: [{card: ドラグニティナイト－ハールーン, effect: "2"}]
     - from: {card: ドラグニティナイト－ハールーン, effect: "2", part: "action:1"}
       direction: consumers
@@ -146,5 +147,5 @@
   from: {card: 死者蘇生, effect: "1", part: "action:1"}
   direction: producers
   context: [レイズ・ムーンの刃 シェーナ, レイズ・ムーンの天 シエロ－ノーモアベット, レイズ・ムーンの帳 シエロ, レイズ・ムーンの星々, レイズ・ムーンの朔 スクイーズ, レイズ・ムーンの望 スクイーズ－ジャックポット, レイズ・ムーンの灯 クルーシェ, レイズ・ムーンの煌めき, レイズ・ムーンの翼 ラピ, レイズ・ムーンの雅 キャロル, 眠らない街の『レイズ・ムーン』]
-  expect_within: 3
+  expect_within: 5
   expect_includes: [{card: レイズ・ムーンの朔 スクイーズ, effect: "1"}]

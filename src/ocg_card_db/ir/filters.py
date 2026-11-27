@@ -282,10 +282,37 @@ def conj_within(a: Conj, b: Conj) -> bool:
     )
 
 
+# Filters of loaded IRs live as long as the index, so results are cached by object identity
+# (the filter itself is kept in the cache, so its id cannot be reused).
+_DNF_CACHE: dict[int, tuple[object, list[Conj]]] = {}
+_RELATION_CACHE: dict[tuple[int, int], tuple[object, object, Relation]] = {}
+
+
+def _satisfiable_dnf(f: Filter | None) -> list[Conj]:
+    if f is None:
+        return [TOP]
+    hit = _DNF_CACHE.get(id(f))
+    if hit is not None and hit[0] is f:
+        return hit[1]
+    conjs = [c for c in normalize(f) if satisfiable(c)]
+    _DNF_CACHE[id(f)] = (f, conjs)
+    return conjs
+
+
 def relation(a: Filter | None, b: Filter | None) -> Relation:
     """How the cards described by ``a`` relate to those described by ``b``."""
-    da = [c for c in normalize(a) if satisfiable(c)]
-    db = [c for c in normalize(b) if satisfiable(c)]
+    key = (id(a), id(b))
+    hit = _RELATION_CACHE.get(key)
+    if hit is not None and hit[0] is a and hit[1] is b:
+        return hit[2]
+    result = _relation(a, b)
+    _RELATION_CACHE[key] = (a, b, result)
+    return result
+
+
+def _relation(a: Filter | None, b: Filter | None) -> Relation:
+    da = _satisfiable_dnf(a)
+    db = _satisfiable_dnf(b)
     if not da or not db:
         return "never"
     if any(c.unknown for c in da + db):
@@ -392,7 +419,7 @@ def _conj_matches(c: Conj, facts: CardFacts) -> bool | None:
 
 def card_matches(f: Filter | None, facts: CardFacts) -> bool | None:
     """True / False, or None when the result depends on things a card alone cannot tell."""
-    results = [_conj_matches(c, facts) for c in normalize(f) if satisfiable(c)]
+    results = [_conj_matches(c, facts) for c in _satisfiable_dnf(f)]
     if any(r is True for r in results):
         return True
     if any(r is None for r in results):

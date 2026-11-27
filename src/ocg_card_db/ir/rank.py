@@ -24,14 +24,15 @@ Each signal is reported so that the order can be explained.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Iterator, Sequence
+import re
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass, field
 from functools import cached_property
 from typing import Any
 
 from pydantic import BaseModel
 
-from ocg_card_db.ir.filters import card_matches
+from ocg_card_db.ir.filters import CardFacts, card_matches
 from ocg_card_db.ir.model import (
     Action,
     FArchetype,
@@ -68,6 +69,7 @@ _RECOVERY_VERBS = frozenset(
         Verb.SET,
     }
 )
+SAMPLE = 500  # cards used to estimate the share of cards a filter accepts
 COPIES = 3  # copies of each context card a deck may hold
 _STRENGTH_SCORE = {"always": 1.0, "possible": 0.5, "unknown": 0.0}
 
@@ -77,6 +79,22 @@ class RankedHit:
     hit: MatchHit
     score: float
     signals: tuple[tuple[str, float, str], ...]  # (signal, value, why)
+
+
+_ARCHETYPE_OP = re.compile(r'"op":"archetype","name":"((?:[^"\\]|\\.)*)"')
+
+
+class _Lazy(dict[int, frozenset[str]]):
+    """A dict that computes a missing value with ``fn`` and keeps it."""
+
+    def __init__(self, fn: Callable[[int], frozenset[str]]) -> None:
+        super().__init__()
+        self._fn = fn
+
+    def __missing__(self, key: int) -> frozenset[str]:
+        value = self._fn(key)
+        self[key] = value
+        return value
 
 
 def _walk(node: Any) -> Iterator[Any]:
@@ -99,29 +117,34 @@ class Ranker:
 
     @cached_property
     def _archetype_names(self) -> frozenset[str]:
+        """Archetype names used anywhere in the IRs (from the JSON, which is fast to scan)."""
         names: set[str] = set()
         for ir in self.index.irs.values():
             names.update(a.name for a in ir.archetypes)
-            names.update(n.name for n in _walk(ir) if isinstance(n, FArchetype))
+            names.update(_ARCHETYPE_OP.findall(ir.model_dump_json()))
         return frozenset(names)
 
     @cached_property
     def themes(self) -> dict[int, frozenset[str]]:
-        """Archetypes each card belongs to (by name, ruby or the IR)."""
-        return {
-            cid: frozenset(a for a in self._archetype_names if facts.in_archetype(a))
-            for cid, facts in self.index.facts.items()
-        }
+        """Archetypes each card belongs to (by name, ruby or the IR); computed per card on use."""
+
+        def of(cid: int) -> frozenset[str]:
+            facts = self.index.facts[cid]
+            return frozenset(a for a in self._archetype_names if facts.in_archetype(a))
+
+        return _Lazy(of)
 
     @cached_property
     def refs(self) -> dict[int, frozenset[str]]:
-        """Archetype and card names each card refers to in its effects."""
-        out: dict[int, frozenset[str]] = {}
-        for cid, ir in self.index.irs.items():
+        """Archetype and card names each card refers to in its effects; computed on use."""
+
+        def of(cid: int) -> frozenset[str]:
+            ir = self.index.irs[cid]
             names = {n.name for n in _walk(ir) if isinstance(n, (FArchetype, FName, FNameMentions))}
             names.update(a.name for a in ir.archetypes if a.relation == "text_reference")
-            out[cid] = frozenset(names - {self.index.name(cid)})
-        return out
+            return frozenset(names - {self.index.name(cid)})
+
+        return _Lazy(of)
 
     def _names_of(self, cid: int) -> frozenset[str]:
         return self.themes[cid] | self.index.facts[cid].names
@@ -141,16 +164,22 @@ class Ranker:
 
     # ------------------------------------------------------------ parts
 
+    @cached_property
+    def _sample(self) -> list[CardFacts]:
+        """At most SAMPLE cards, evenly spread, to estimate how many cards a filter accepts."""
+        facts = [self.index.facts[c] for c in sorted(self.index.facts)]
+        step = max(1, len(facts) // SAMPLE)
+        return facts[::step]
+
     def specificity(self, f: Filter | None) -> float:
-        """1 - share of the indexed cards the filter accepts (0 for no filter)."""
+        """1 - share of the cards the filter accepts (0 for no filter; estimated on a sample)."""
+        if f is None:
+            return 0.0
         key = repr(f)
         if key not in self._specificity:
-            if f is None:
-                self._specificity[key] = 0.0
-            else:
-                facts = self.index.facts.values()
-                accepted = sum(1 for x in facts if card_matches(f, x) is not False)
-                self._specificity[key] = 1.0 - accepted / max(len(self.index.facts), 1)
+            sample = self._sample
+            accepted = sum(1 for x in sample if card_matches(f, x) is not False)
+            self._specificity[key] = 1.0 - accepted / max(len(sample), 1)
         return self._specificity[key]
 
     def _subject_specificity(self, subject: Subject | None) -> float:

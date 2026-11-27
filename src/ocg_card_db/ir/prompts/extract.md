@@ -303,4 +303,15 @@ effect's `annotations` for each such part, and keep everything else as fields. U
 Never force a wrong value and never leave free-text notes: there is no `note` on actions. If a part is
 neither a field nor one of the tags above, put it into `unsupported` with a short English `note` and its
 `span.quote`, or use a filter `{op: unknown, note: ...}`. Do not use verb `other` or condition kind `other`.
+
+Before writing an `unsupported` item, check whether it is one of these details; they are tags, not
+`unsupported` (keep the rest of the action or condition as fields):
+
+- a number taken from another card or from the game state: 「その攻撃力の半分」「元々の攻撃力分」「相手のLPと同じ」
+  「除外した数と同じレベル」「破壊したモンスターの元々の攻撃力分のダメージ」 → `quantity_detail` (`original_value`
+  for 「元々の」 alone, `count_detail` for counts like 「数＋１」)
+- a place on the field: 「同じ縦列」「隣のゾーン」「中央のメインモンスターゾーン」「EXモンスターゾーン」 → `zone_spot`
+- dice and coins: 「サイコロを振る」「コイントスを行い」 → `random_game_mechanic`
+- Pendulum Scales: 「Pスケールを上げる」「Pスケールが異なる」 → `pendulum_scale`
+- the start or end of a phase, standby phase, battle timings → `phase_moment` / `battle_timing_point`
 {examples}

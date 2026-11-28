@@ -2,6 +2,7 @@
 
 import argparse
 import os
+import re
 import sys
 from collections.abc import Sequence
 
@@ -65,6 +66,44 @@ def build_parser() -> argparse.ArgumentParser:
         help="接続文字列 (省略時は環境変数 DATABASE_URL。.env からも読み込む)",
     )
     fetch.add_argument("--no-progress", action="store_true", help="進捗バーを表示しない")
+
+    cards = sub.add_parser("cards", help="カードをテキストとプロパティで検索する")
+    cards.add_argument("--database-url", default=None, help="接続文字列 (省略時は DATABASE_URL)")
+    csub = cards.add_subparsers(dest="cards_command", required=True)
+    se = csub.add_parser("search", help="テキストの正規表現とプロパティで検索する (新しい順)")
+    se.add_argument(
+        "pattern", nargs="?", default=None, help="名前・テキストのどこかに当たる正規表現"
+    )
+    se.add_argument(
+        "--text", action="append", default=[], help="テキストに当たる正規表現 (複数は and)"
+    )
+    se.add_argument("--not-text", action="append", default=[], help="テキストに当たらない正規表現")
+    se.add_argument("--name", action="append", default=[], help="カード名に当たる正規表現")
+    se.add_argument(
+        "--type", action="append", default=[], help="モンスター / 魔法 / 罠 (monster 等も可)"
+    )
+    se.add_argument(
+        "--spell-trap-type", action="append", default=[], help="通常 / 速攻 / 永続 / 装備 等"
+    )
+    se.add_argument("--attribute", action="append", default=[], help="光 / 闇 / … (複数は or)")
+    se.add_argument("--race", action="append", default=[], help="戦士 / ドラゴン / … (複数は or)")
+    se.add_argument(
+        "--monster-type", action="append", default=[], help="チューナー / シンクロ 等 (複数は and)"
+    )
+    se.add_argument("--not-monster-type", action="append", default=[], help="含まない種類")
+    for key in ("level", "rank", "link", "atk", "defense", "scale"):
+        se.add_argument(f"--{key}", default=None, help="5、5-8、7-、-4 のような範囲")
+    se.add_argument("--extra-deck", action="store_true", help="EXデッキのモンスターだけ")
+    se.add_argument("--main-deck", action="store_true", help="メインデッキのカードだけ")
+    se.add_argument(
+        "--timing-miss", action="store_true", help="タイミングを逃し得る誘発効果を持つカードだけ"
+    )
+    se.add_argument("--full", action="store_true", help="当たった行だけでなくテキスト全文を示す")
+    se.add_argument("--limit", type=_positive_int, default=30)
+    sh = csub.add_parser("show", help="カードのプロパティとテキスト全文を効果ごとに示す")
+    sh.add_argument("names", nargs="+", help="カード名 (複数可)")
+    dk = csub.add_parser("deck", help="デッキレシピのカードとプロパティを示す")
+    dk.add_argument("path", help="デッキレシピ (YAML か保存した HTML)")
     return parser
 
 
@@ -131,8 +170,34 @@ def run_fetch(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def run_cards(args: argparse.Namespace) -> int:
+    from ocg_card_db import search
+
+    database_url = resolve_database_url(args.database_url)
+    if not database_url:
+        print("エラー: 接続情報がありません (DATABASE_URL か --database-url)", file=sys.stderr)
+        return EXIT_USAGE
+    try:
+        with psycopg.connect(database_url) as conn:
+            cards = search.load_cards(conn)
+    except psycopg.Error as exc:
+        print(f"エラー: ローカルDBに接続できません: {exc}", file=sys.stderr)
+        return EXIT_DB_UNAVAILABLE
+    try:
+        if args.cards_command == "search":
+            return search.run_search(args, cards)
+        if args.cards_command == "show":
+            return search.run_show(args, cards)
+        return search.run_deck(args, cards)
+    except (ValueError, re.error) as exc:
+        print(f"エラー: {exc}", file=sys.stderr)
+        return EXIT_USAGE
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     if args.command == "fetch":
         return run_fetch(args)
+    if args.command == "cards":
+        return run_cards(args)
     return EXIT_USAGE  # pragma: no cover - argparse enforces a subcommand

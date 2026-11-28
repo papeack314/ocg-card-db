@@ -1,0 +1,140 @@
+# Synergy scenarios (docs/strategy/synergy-agent.md 3.3-3.4). Card names and short reasons only;
+# no card text. Supplied by the operator (2026-11-23, 2026-11-28).
+#
+# deck: a recipe in evals/synergy/decks/. held_out: cards removed from the recipe before it is
+# given to the agent; the agent should find them again (or equivalent candidates) with the
+# reasons. expect: cards that must be named, with the points the explanation should contain.
+# Answers that only repeat cards already in the given recipe are not counted.
+# also_accepted: other candidates the operator judged valid. rejected: candidates the operator
+# judged not adopted, with the reason (used to improve the analysis lenses).
+
+- id: a1-raise-moon-breakers
+  type: A  # テーマの強化
+  deck: raise_moon_breakers
+  held_out: [死者蘇生, マジックカード「死者蘇生」]
+  question: >-
+    この【レイズ・ムーン】(手札誘発を採用する捲り型) のレシピに、テーマ外のカードを足して強化したい。
+    相性の良いカードと、その理由を挙げてください。
+  expect:
+    - card: 死者蘇生
+      points: [捨てた・墓地のレイズ・ムーンを特殊召喚して展開力を補う, ノーモアベットの成立を補助する]
+    - card: マジックカード「死者蘇生」
+      points: [同じ役割の2枚目以降]
+  also_accepted:
+    - card: 七星の宝刀
+      points: [手札・フィールドのレベル7を除外して2枚引く]
+  rejected:  # 運用者の判定 (2026-11-28、M3)
+    - {cards: [見えざる手ブレアス, 守護神官マハード, 超量士ブラックレイヤー], reason: タイミングを逃して特殊召喚できない場合がある}
+    - {cards: [光の天穿バハルティヤ, 怠慢な壺], reason: 相手の行動や盤面に依存して使いにくい}
+
+- id: a2-raise-moon-draw
+  type: A
+  deck: raise_moon_draw
+  held_out: [ワンダー・ワンド]
+  question: >-
+    この【レイズ・ムーン】(手札誘発をほとんど採用しないドロー型) のレシピに、テーマ外のカードを足して
+    強化したい。相性の良いカードと、その理由を挙げてください。
+  expect:
+    - card: ワンダー・ワンド
+      points: [ノーモアベットを墓地へ送ってドローする, 何度もX召喚して使い回し、デッキの大半を引き込む]
+  also_accepted:
+    - card: 星の金貨
+      points: [2枚引く (採用する人はやや少ない)]
+
+- id: b1-elfnote-board
+  type: B  # 盤面から次の手
+  deck: elfnote
+  held_out: [業神－不知火, No.90 銀河眼の光子卿]
+  question: >-
+    この【エルフェンノーツ】のレシピで、《無垢なる者 メディウス》の効果で《燿ける聖詩の獄神精》を出した
+    盤面から次にどのモンスターを作るのが良いですか。また、EXデッキに入れる価値のある汎用の妨害を
+    挙げてください。
+  expect:
+    - card: 業神－不知火
+      points: [獄神精とメディウスでレベル5, 特殊召喚時の効果を後に積み獄神精③のサーチを手札誘発から守る]
+    - card: 焔聖騎士導－ローラン
+      points: [同じくレベル5でサーチを守る, Sモンスターなのでコロゾの素材になる]
+    - card: No.90 銀河眼の光子卿
+      points: [アルス＝マグナのカード2枚から出せる, 原始生命態ニビルから盤面を守れる汎用の妨害]
+  also_accepted:
+    - card: アクセルシンクロ・スターダスト・ドラゴン
+      points: [獄神精②でレベルを上げてレベル8で出す型もある]
+
+- id: c1-harpie-amazoness-extra
+  type: C  # 制約の下のEXデッキ
+  deck: harpie_amazoness
+  held_out: [ドラグニティロード－ゲオルギアス, ドラグニティナイト－ハールーン]
+  question: >-
+    この【ハーピィアマゾネス】のレシピのEXデッキに、強い盤面を作るために足せるEXモンスターと、その展開
+    ルートを挙げてください。ルートに必要なカードは、どこから供給するかまで辿ってください。
+  expect:
+    - card: ドラグニティロード－ゲオルギアス
+      points: [風属性でチューナーを含む素材, ハールーンとの装備のループで墓地のモンスター効果を封じ続ける]
+    - card: ドラグニティナイト－ハールーン
+      points: [ゲオルギアス①でEXデッキから出す, ゲオルギアス③のコストで墓地へ送り②で再び装備する]
+    - card: 鎖龍蛇－スカルデット
+      points: [ドローで手札誘発のチューナー (灰流うらら・屋敷わらし・聖王女ローズパメラ等) を引き込む, スカルデットの効果で手札のチューナーを盤面に出し、ゲオルギアスの素材にする]
+    - card: 彼岸の黒天使 ケルビーニ
+      points: [デッキからチューナーを墓地へ送る]
+    - card: クロシープ
+      points: [墓地へ送ったチューナーを特殊召喚してゲオルギアスの素材にする]
+  # チューナーの供給元 (運用者、2026-11-28) は2通り: (1) 手札誘発として多く採用されているチューナーを、
+  # 初めから引いているか、スカルデットのドローで引き込み、スカルデットの効果で盤面に出す。
+  # (2) ケルビーニでデッキからチューナーを墓地へ送り、クロシープで特殊召喚する。
+  # (2026-11-23 の 分身③→リヴァーストーム→レボリューション・シンクロン→ヴィクテム は修正前のレシピの説明)
+  rejected:
+    - {cards: [巨骸竜フェルグラント], reason: "惜しいが、同じようなことができてニビルも止められる No.90 銀河眼の光子卿 が通常優先される"}
+
+- id: c2-raise-moon-locks
+  type: C
+  deck: raise_moon_breakers
+  held_out:
+    - 超神星輝士 セイクリッド・トレミスΩ７
+    - 超銀河眼の光子龍－フォトン・ハウリング
+    - 黒智天至イリスフィール
+    - 天霆號アーゼウス
+    - No.11 ビッグ・アイ
+  question: >-
+    【レイズ・ムーン】は展開の途中で「ランク7のXモンスターしか出せない」「光属性のXモンスターしか出せない」
+    (またはその両方) の縛りが付く。この縛りの下で、盤面をはがしたりターンを返したりしても負けないように、
+    またライフを取り切れるように、EXデッキに入れるべきモンスターと出し方を挙げてください。
+  expect:
+    - card: 超神星輝士 セイクリッド・トレミスΩ７
+      points: [光属性ランク7の縛りの下で出せる, 盤面をはがしターンを返しても負けにくくする, ドロー型は縛りが付きやすく複数枚]
+    - card: 超銀河眼の光子龍－フォトン・ハウリング
+      points: [光属性Xの縛りの下で攻撃力が高くライフを取りやすい]
+    - card: 黒智天至イリスフィール
+      points: [そのターン効果を使っていないランク7の上に重ねてX召喚し、その上にフォトン・ハウリングを重ねる]
+    - card: 天霆號アーゼウス
+      points: [ライフを取り切れなかった場合にさらに重ね、多くの素材を持って妨害する]
+    - card: No.11 ビッグ・アイ
+      points: [ランク7の縛りだけの場合に出して捲りに使う]
+
+- id: d1-light-dark-mitsurugi
+  type: D  # 足りない部品の供給元
+  deck: light_dark_mitsurugi
+  # 巳剣に関連するカード (名前かテキストに「巳剣」を含む) を全て外す (運用者、2026-11-28。
+  # テーマのカードが残っていると、名前の指定から容易に辿れてしまうため)。
+  held_out:
+    - 天羽々斬之巳剣
+    - 天叢雲之巳剣
+    - 布都御魂之巳剣
+    - 巳剣之尊 麁正
+    - 巳剣之尊 佐士
+    - 巳剣之尊 草那藝
+    - 巳剣之皇子 小碓
+    - 巳剣勧請
+    - 巳剣降臨
+    - 巳剣之神鏡
+    - 巳剣大祓
+  question: >-
+    《光と闇の儀式》による儀式召喚を主体とする【光と闇】は持久力が高い一方、相手の盤面をはがしたり LP を
+    取ったりする力がやや乏しい。この弱点を補うために組み合わせるテーマや個別のカードと、その理由を
+    挙げてください。
+  expect:
+    - card: 天叢雲之巳剣
+      points: [【巳剣】と組み合わせる, 盤面をはがす・LPを取る力を補う, 儀式サポートを共有できる]
+    - card: 朽ちた祭儀要録
+      points: [両方のテーマにアクセスできる]
+    - card: 混沌の魔王－スカル・デーモン
+      points: [双方の儀式魔法を墓地へ送れる, 使用済みの巳剣勧請をデッキに戻して使い回せる]

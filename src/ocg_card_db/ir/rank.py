@@ -111,7 +111,7 @@ def _walk(node: Any) -> Iterator[Any]:
 class Ranker:
     index: IRIndex
     _specificity: dict[str, float] = field(default_factory=dict)
-    _summonable: dict[tuple[int, frozenset[int]], bool | None] = field(default_factory=dict)
+    _summonable: dict[tuple[int, frozenset[int], int], bool | None] = field(default_factory=dict)
 
     # ------------------------------------------------------------ card links
 
@@ -202,32 +202,43 @@ class Ranker:
 
     # ------------------------------------------------------------ summoning
 
-    def summonable(self, target: int, materials: Sequence[int]) -> bool | None:
-        """Can ``materials`` (cards of the context) summon ``target`` by its material spec?
+    def summonable(
+        self, target: int, materials: Sequence[int], *, copies: int = COPIES
+    ) -> bool | None:
+        """Can ``materials`` summon ``target`` by its material spec?
 
-        Each context card counts as ``COPIES`` copies (a deck may hold 3).
+        Each material card counts as ``copies`` copies (a deck may hold 3; a board has 1).
         Only Synchro, Xyz and Link are checked (None for other methods or without a spec).
-        A material must meet one of the slot filters; group constraints (「チューナーを含む」 etc.)
-        are not checked, so True means "the levels / ratings can add up".
+        A material must meet one of the slot filters. Of the group constraints, 「〜を含む」
+        (contains a card matching the filter) and 「カード名が異なる」 are checked; the rest
+        are not, so True means "the materials and the levels / ratings can add up".
         """
-        key = (target, frozenset(materials))
+        key = (target, frozenset(materials), copies)
         if key not in self._summonable:
-            self._summonable[key] = self._summonable_uncached(target, key[1])
+            self._summonable[key] = self._summonable_uncached(target, key[1], copies)
         return self._summonable[key]
 
-    def _summonable_uncached(self, target: int, materials: frozenset[int]) -> bool | None:
+    def _summonable_uncached(
+        self, target: int, materials: frozenset[int], copies: int
+    ) -> bool | None:
         spec = self.index.irs[target].summon.materials
         if spec is None or spec.method not in ("synchro", "xyz", "link"):
             return None
         goal = self.index.facts[target].card
-        pool = [
+        distinct = [
             f
             for c in materials
             if c != target
             and (f := self.index.facts[c]).card.card_type == "monster"
             and (not spec.slots or any(card_matches(s.filter, f) is not False for s in spec.slots))
-            for _ in range(COPIES)
         ]
+        for g in spec.group:
+            if g.kind == "contains" and not any(
+                card_matches(g.filter, f) is not False for f in distinct
+            ):
+                return False
+        names_differ = any(g.kind == "all_different" and g.property == "name" for g in spec.group)
+        pool = [f for f in distinct for _ in range(1 if names_differ else copies)]
         hi = spec.max or 99
         if spec.method == "xyz":
             same = [f for f in pool if f.card.level == goal.rank]

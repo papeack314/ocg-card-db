@@ -384,3 +384,21 @@ def run_show(args: argparse.Namespace, repo: IRRepository) -> int:
     from ocg_card_db.ir.show import run_show as impl
 
     return impl(args, repo)
+
+
+def run_materials(args: argparse.Namespace, repo: IRRepository) -> int:
+    from ocg_card_db.ir.tools import run_materials as impl
+
+    return impl(args, repo)
+
+
+def run_text(args: argparse.Namespace, repo: IRRepository) -> int:
+    from ocg_card_db.ir.tools import run_text as impl
+
+    return impl(args, repo)
+
+
+def run_refs(args: argparse.Namespace, repo: IRRepository) -> int:
+    from ocg_card_db.ir.tools import run_refs as impl
+
+    return impl(args, repo)

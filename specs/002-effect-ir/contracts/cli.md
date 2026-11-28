@@ -136,6 +136,24 @@ ocg-card-db ir show NAME [NAME ...] [--text] [--json]
 - `--text` でカードテキストも表示する。見つからない名前には、名前を含むカードを候補として示す (終了コード 2)。
 - `ir search` と `ir match` の `--no-text` は、カードテキストの該当箇所を表示しない (IR だけで判断するとき)。
 
+## `ir materials` / `ir text` / `ir refs` (LLM の道具、docs/strategy/synergy-agent.md M1)
+
+```text
+ocg-card-db ir materials --card NAME [--card NAME ...] [--copies N] [--restrict NAME:LABEL ...]
+                         [--context NAME ...] [--all] [--limit N] [--json]
+ocg-card-db ir text PATTERN [--limit N]
+ocg-card-db ir refs --card NAME [--limit N]
+```
+
+- `materials`: 指定したカード (手札・盤面) を素材にできるEXモンスター。指定したカードだけで召喚できるか
+  (各カード `--copies` 枚、既定1)、指定したカードに重ねてX召喚できるか (判定できないものは別に示す)、
+  `--restrict` の制約で特殊召喚できないか、`--context` のデッキのカードとテーマ・名前でつながるかを示す。
+  既定では召喚できる・重ねて出せるものだけを表示し、`--all` で素材にできるもの全てを表示する。
+  召喚の判定は素材の枠の条件、レベル・ランク・リンクの数、「〜を含む」「カード名が異なる」を見る。
+- `text`: 全カード (IR のないカードも) の名前とテキストを正規表現で検索し、新しい順に示す。IR のないカードには
+  「IR なし」と示す。
+- `refs`: カードのテーマ、カードが名前で指定する名前・テーマ、このカード・テーマを指定するカードを示す。
+
 ## `ir match`
 
 資源照合 (FR-042〜FR-044, US4)。

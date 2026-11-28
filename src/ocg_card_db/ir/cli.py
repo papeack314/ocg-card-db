@@ -159,6 +159,29 @@ def add_ir_parser(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     ma.add_argument("--json", action="store_true")
     ma.add_argument("--no-text", action="store_true", help="カードテキストの該当箇所を表示しない")
 
+    mf = cmds.add_parser("materials", help="指定したカードを素材にできるEXモンスターを探す")
+    mf.add_argument(
+        "--card", action="append", required=True, help="手札・盤面のカード名 (複数指定可)"
+    )
+    mf.add_argument("--copies", type=_positive_int, default=1, help="各カードの枚数 (盤面なら1)")
+    mf.add_argument(
+        "--restrict", action="append", default=[], help="使った効果「カード名:効果番号」の制約"
+    )
+    mf.add_argument(
+        "--context", action="append", default=[], help="デッキのカード名 (テーマのつながりで上げる)"
+    )
+    mf.add_argument("--all", action="store_true", help="召喚できないものも含めて表示する")
+    mf.add_argument("--limit", type=_positive_int, default=50)
+    mf.add_argument("--json", action="store_true")
+
+    tx = cmds.add_parser("text", help="カード名・テキストを正規表現で検索する (全カード)")
+    tx.add_argument("pattern", help="正規表現")
+    tx.add_argument("--limit", type=_positive_int, default=30)
+
+    rf = cmds.add_parser("refs", help="カード・テーマを名前で指定し合うカードを示す")
+    rf.add_argument("--card", required=True)
+    rf.add_argument("--limit", type=_positive_int, default=50)
+
     sh = cmds.add_parser("show", help="カードの効果表現を読みやすい形で表示する")
     sh.add_argument("card", nargs="+", help="カード名 (複数指定可)")
     sh.add_argument("--text", action="store_true", help="カードテキストも表示する")
@@ -207,6 +230,9 @@ def _handlers() -> dict[str, Handler]:
         "search": commands.run_search,
         "match": commands.run_match,
         "show": commands.run_show,
+        "materials": commands.run_materials,
+        "text": commands.run_text,
+        "refs": commands.run_refs,
         "inventory": commands.run_inventory,
     }
 

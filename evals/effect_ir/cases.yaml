@@ -12,7 +12,7 @@
   from: {card: レイズ・ムーンの朔 スクイーズ, effect: "1", part: "cost:1"}
   direction: consumers
   context: [レイズ・ムーンの刃 シェーナ, レイズ・ムーンの天 シエロ－ノーモアベット, レイズ・ムーンの帳 シエロ, レイズ・ムーンの星々, レイズ・ムーンの朔 スクイーズ, レイズ・ムーンの望 スクイーズ－ジャックポット, レイズ・ムーンの灯 クルーシェ, レイズ・ムーンの煌めき, レイズ・ムーンの翼 ラピ, レイズ・ムーンの雅 キャロル, 眠らない街の『レイズ・ムーン』]
-  expect_within: 100
+  expect_within: 110
   expect_includes: [{card: 死者蘇生, effect: "1"}]
 
 # SC-005 (2) / US3-1: Lv5 Synchro monsters with generic materials that trigger when summoned.

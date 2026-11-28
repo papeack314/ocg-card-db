@@ -130,7 +130,13 @@ class Ranker:
 
         def of(cid: int) -> frozenset[str]:
             facts = self.index.facts[cid]
-            return frozenset(a for a in self._archetype_names if facts.in_archetype(a))
+            # A one-letter name (「N」) would match many card names as a substring; such names
+            # count only when the IR lists the card as a member.
+            return frozenset(
+                a
+                for a in self._archetype_names
+                if (len(a) > 1 and facts.in_archetype(a)) or a in facts.archetypes
+            )
 
         return _Lazy(of)
 

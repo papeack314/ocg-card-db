@@ -15,6 +15,7 @@ import re
 import sys
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from ocg_card_db.ir.filters import EXTRA_DECK_TYPES, card_matches
 from ocg_card_db.ir.model import Restriction
@@ -181,6 +182,39 @@ def references(index: IRIndex, cid: int) -> References:
     )
 
 
+# ---------------------------------------------------------------- decks
+
+
+def deck_names(path: Path | None) -> list[str]:
+    """Card names of a deck recipe (none without a path)."""
+    if path is None:
+        return []
+    from ocg_card_db.decks import load_deck
+
+    return list(dict.fromkeys(c.name for c in load_deck(path).all_cards()))
+
+
+def run_deck(args: argparse.Namespace, repo: IRRepository) -> int:
+    from ocg_card_db.decks import DeckParseError, load_deck
+
+    try:
+        deck = load_deck(args.path)
+    except (OSError, DeckParseError) as exc:
+        print(f"エラー: {exc}", file=sys.stderr)
+        return 2
+    stored = repo.stored([c.cid for c in deck.all_cards()])
+    print(f"## {deck.name}")
+    for title, cards in (("メイン", deck.main), ("EX", deck.extra), ("サイド", deck.side)):
+        if not cards:
+            continue
+        print(f"{title} ({sum(c.count for c in cards)} 枚)")
+        for c in cards:
+            row = stored.get(c.cid)
+            state = "IR なし" if row is None or row.ir is None else row.status
+            print(f"- {c.name} ×{c.count} [{state}]")
+    return 0
+
+
 # ---------------------------------------------------------------- commands
 
 
@@ -202,7 +236,7 @@ def run_materials(args: argparse.Namespace, repo: IRRepository) -> int:
     except QueryError as exc:
         print(f"エラー: {exc}", file=sys.stderr)
         return 2
-    context = _ids(index, args.context)
+    context = _ids(index, [*args.context, *deck_names(getattr(args, "deck", None))])
     if context is None:
         return 2
     uses = materials_for(

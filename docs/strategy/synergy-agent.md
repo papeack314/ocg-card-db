@@ -63,7 +63,7 @@
 
 渡し方は2段で進める。
 
-1. **Claude Code のスキル** (`.claude/skills/synergy/SKILL.md`): 観点 (`src/ocg_card_db/ir/prompts/synergy_agent.md`)
+1. **Claude Code のスキル** (`.claude/skills/synergy/SKILL.md`): 観点 (`.claude/skills/synergy/lenses.md`)
    と道具の使い方をまとめ、CLI を呼ぶ。作るのが安く、試行の形 (サブエージェント) とそのまま同じ。
 2. 必要になったら **MCP サーバー**: Claude Desktop や他のクライアントからも使えるようにする。索引を
    読み込んだままにでき、1回の呼び出しの約3秒 (読み込み) がなくなる。

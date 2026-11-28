@@ -963,7 +963,10 @@ def run_match(args: argparse.Namespace, repo: IRRepository) -> int:
             hits = index.responders_to(ref)
         else:
             hits = index.simultaneous_with(ref)
-        context = card_ids(index, getattr(args, "context", []) or [])
+        from ocg_card_db.ir.tools import deck_names
+
+        names = [*(getattr(args, "context", []) or []), *deck_names(getattr(args, "deck", None))]
+        context = card_ids(index, names)
         restrictions = active_restrictions(index, getattr(args, "restrict", []) or [])
     except QueryError as exc:
         print(f"エラー: {exc}", file=sys.stderr)

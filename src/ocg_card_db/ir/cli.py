@@ -150,6 +150,9 @@ def add_ir_parser(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
         help="文脈のカード名 (デッキやエンジン、複数指定可)。順位付けに使う",
     )
     ma.add_argument(
+        "--deck", type=Path, default=None, help="文脈にするデッキレシピ (YAML か保存した HTML)"
+    )
+    ma.add_argument(
         "--restrict",
         action="append",
         default=[],
@@ -170,6 +173,9 @@ def add_ir_parser(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     mf.add_argument(
         "--context", action="append", default=[], help="デッキのカード名 (テーマのつながりで上げる)"
     )
+    mf.add_argument(
+        "--deck", type=Path, default=None, help="文脈にするデッキレシピ (YAML か保存した HTML)"
+    )
     mf.add_argument("--all", action="store_true", help="召喚できないものも含めて表示する")
     mf.add_argument("--limit", type=_positive_int, default=50)
     mf.add_argument("--json", action="store_true")
@@ -177,6 +183,9 @@ def add_ir_parser(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     tx = cmds.add_parser("text", help="カード名・テキストを正規表現で検索する (全カード)")
     tx.add_argument("pattern", help="正規表現")
     tx.add_argument("--limit", type=_positive_int, default=30)
+
+    dk = cmds.add_parser("deck", help="デッキレシピのカードと効果表現の状態を示す")
+    dk.add_argument("path", type=Path, help="デッキレシピ (YAML か保存した HTML)")
 
     rf = cmds.add_parser("refs", help="カード・テーマを名前で指定し合うカードを示す")
     rf.add_argument("--card", required=True)
@@ -233,6 +242,7 @@ def _handlers() -> dict[str, Handler]:
         "materials": commands.run_materials,
         "text": commands.run_text,
         "refs": commands.run_refs,
+        "deck": commands.run_deck,
         "inventory": commands.run_inventory,
     }
 

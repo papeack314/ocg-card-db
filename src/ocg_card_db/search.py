@@ -155,6 +155,7 @@ class CardFilter:
     texts: list[str] = field(default_factory=list)  # each regex must match the text
     not_texts: list[str] = field(default_factory=list)
     names: list[str] = field(default_factory=list)  # each regex must match the name
+    not_names: list[str] = field(default_factory=list)
     any_patterns: list[str] = field(default_factory=list)  # name or text or pendulum text
     card_types: list[str] = field(default_factory=list)
     spell_trap_types: list[str] = field(default_factory=list)
@@ -179,6 +180,7 @@ class CardFilter:
             "texts": [re.compile(p) for p in self.texts],
             "not_texts": [re.compile(p) for p in self.not_texts],
             "names": [re.compile(p) for p in self.names],
+            "not_names": [re.compile(p) for p in self.not_names],
             "any": [re.compile(p) for p in self.any_patterns],
         }
 
@@ -189,6 +191,8 @@ class CardFilter:
         if any(rx.search(body) for rx in self._rx["not_texts"]):
             return False
         if any(not rx.search(card.name) for rx in self._rx["names"]):
+            return False
+        if any(rx.search(card.name) for rx in self._rx["not_names"]):
             return False
         whole = f"{card.name}\n{body}"
         if any(not rx.search(whole) for rx in self._rx["any"]):
@@ -255,6 +259,10 @@ def _misses_timing(text: str) -> bool:
         return False
     if "発動した時" in head or "相手ターンでも発動できる" in text:
         return False
+    # A trigger at a moment of the game (「バトルフェイズ開始時」「エンドフェイズ時」
+    # 「ダメージ計算時」) is not caused by another process, so it does not miss its timing.
+    if re.search(r"(?:開始時|終了時|フェイズ時|計算時|計算前|計算後)", head):
+        return False
     return "自分・相手" not in head and "相手メインフェイズ" not in head
 
 
@@ -308,6 +316,7 @@ def filter_from_args(args: argparse.Namespace) -> CardFilter:
         texts=list(getattr(args, "text", []) or []),
         not_texts=list(getattr(args, "not_text", []) or []),
         names=list(getattr(args, "name", []) or []),
+        not_names=list(getattr(args, "not_name", []) or []),
         any_patterns=[p for p in [getattr(args, "pattern", None)] if p],
         card_types=list(getattr(args, "type", []) or []),
         spell_trap_types=list(getattr(args, "spell_trap_type", []) or []),

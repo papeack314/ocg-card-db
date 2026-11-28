@@ -79,6 +79,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     se.add_argument("--not-text", action="append", default=[], help="テキストに当たらない正規表現")
     se.add_argument("--name", action="append", default=[], help="カード名に当たる正規表現")
+    se.add_argument("--not-name", action="append", default=[], help="カード名に当たらない正規表現")
     se.add_argument(
         "--type", action="append", default=[], help="モンスター / 魔法 / 罠 (monster 等も可)"
     )

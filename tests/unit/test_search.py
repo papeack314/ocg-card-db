@@ -89,7 +89,10 @@ def test_timing_miss_only_for_optional_when_triggers() -> None:
     assert not split_effects(forced)[0].timing_miss
     either = "①：このカードが召喚に成功した時に発動できる（この効果は相手ターンでも発動できる）。"
     assert not split_effects(either)[0].timing_miss
+    phase = "①：バトルフェイズ開始時に発動できる。相手はLPを失う。"
+    assert not split_effects(phase)[0].timing_miss
     assert [c.name for c in search(CARDS, CardFilter(timing_miss=True))] == ["架空の剣士"]
+    assert search(CARDS, CardFilter(not_names=["架空"])) == []
 
 
 def test_split_effects_keeps_text_before_numbers() -> None:

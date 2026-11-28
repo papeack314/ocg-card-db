@@ -78,7 +78,9 @@ def build_parser() -> argparse.ArgumentParser:
         "--text", action="append", default=[], help="テキストに当たる正規表現 (複数は and)"
     )
     se.add_argument("--not-text", action="append", default=[], help="テキストに当たらない正規表現")
-    se.add_argument("--name", action="append", default=[], help="カード名に当たる正規表現")
+    se.add_argument(
+        "--name", action="append", default=[], help="カード名か読み (ルビ) に当たる正規表現"
+    )
     se.add_argument("--not-name", action="append", default=[], help="カード名に当たらない正規表現")
     se.add_argument(
         "--type", action="append", default=[], help="モンスター / 魔法 / 罠 (monster 等も可)"
@@ -113,6 +115,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     se.add_argument(
         "--not-adopted", action="store_true", help="集めた公開デッキに採用例がないカードだけ"
+    )
+    se.add_argument(
+        "--adopted-in",
+        action="append",
+        default=[],
+        help="この正規表現に当たるテーマ (ランキングの名前) のデッキに採用例があるカードだけ",
     )
 
     decks = sub.add_parser("decks", help="公式DBの公開デッキレシピを集める")

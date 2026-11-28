@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import re
+import unicodedata
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -192,9 +193,11 @@ class CardFilter:
             return False
         if any(rx.search(body) for rx in self._rx["not_texts"]):
             return False
-        if any(not rx.search(card.name) for rx in self._rx["names"]):
+        if any(
+            not (rx.search(card.name) or rx.search(card.ruby or "")) for rx in self._rx["names"]
+        ):
             return False
-        if any(rx.search(card.name) for rx in self._rx["not_names"]):
+        if any(rx.search(card.name) or rx.search(card.ruby or "") for rx in self._rx["not_names"]):
             return False
         whole = f"{card.name}\n{body}"
         if any(not rx.search(whole) for rx in self._rx["any"]):
@@ -285,12 +288,34 @@ def search(cards: Iterable[Card], flt: CardFilter) -> list[Card]:
     return [c for c in cards if flt.matches(c)]
 
 
+def normalize_name(name: str) -> str:
+    """Fold width (NFKC), drop spaces and unify hyphens, so a name typed with a space matches.
+
+    The long vowel mark (ー) is kept: it is part of katakana words.
+    """
+    folded = unicodedata.normalize("NFKC", name)
+    folded = re.sub(r"[\s\u3000]", "", folded)
+    return re.sub(r"[\u2010-\u2015\u2212]", "-", folded)
+
+
 def find_by_name(cards: Sequence[Card], name: str) -> tuple[Card | None, list[str]]:
-    """The card with this name, or None with up to 10 names containing it."""
+    """The card with this name, or None with up to 10 names containing it.
+
+    Names are compared after normalize_name, and the reading (ruby) also counts.
+    """
     for c in cards:
         if c.name == name:
             return c, []
-    return None, [c.name for c in cards if name in c.name][:10]
+    key = normalize_name(name)
+    same = [c for c in cards if normalize_name(c.name) == key]
+    if len(same) == 1:
+        return same[0], []
+    close = [
+        c.name
+        for c in cards
+        if key in normalize_name(c.name) or (c.ruby and key in normalize_name(c.ruby))
+    ]
+    return None, close[:10]
 
 
 # ---------------------------------------------------------------- commands
@@ -305,8 +330,7 @@ def _adoption_mark(card: Card, adoption: Mapping[int, Adoption]) -> str:
     a = adoption.get(card.cid)
     if a is None:
         return " [採用例なし]" if adoption else ""
-    cats = "、".join(a.categories[:3]) + ("ほか" if len(a.categories) > 3 else "")
-    return f" [採用例: {a.summary()} ({cats})]"
+    return f" [採用例: {a.summary()} ({a.category_summary()})]"
 
 
 def _print_card(
@@ -361,6 +385,13 @@ def run_search(
         hits = [c for c in hits if c.cid in adoption]
     if getattr(args, "not_adopted", False):
         hits = [c for c in hits if c.cid not in adoption]
+    for pattern in getattr(args, "adopted_in", []) or []:
+        rx = re.compile(pattern)
+        hits = [
+            c
+            for c in hits
+            if c.cid in adoption and any(rx.search(k) for k, _ in adoption[c.cid].by_category)
+        ]
     limit = int(getattr(args, "limit", 30))
     print(f"{len(hits)} 件 (新しい順に {min(len(hits), limit)} 件を表示)")
     for card in hits[:limit]:
@@ -381,7 +412,8 @@ def run_show(
             print(f"見つかりません: {name}{hint}")
             status = 2
             continue
-        print(f"## {card.name}")
+        reading = f" (読み: {card.ruby})" if card.ruby else ""
+        print(f"## {card.name}{reading}")
         print(card.summary() + _adoption_mark(card, adoption))
         for e in split_effects(card.text):
             mark = "  [任意の「時」の誘発効果: タイミングを逃し得る]" if e.timing_miss else ""

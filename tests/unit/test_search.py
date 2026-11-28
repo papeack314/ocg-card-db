@@ -2,7 +2,15 @@
 
 import pytest
 
-from ocg_card_db.search import Card, CardFilter, Range, find_by_name, search, split_effects
+from ocg_card_db.search import (
+    Card,
+    CardFilter,
+    Range,
+    find_by_name,
+    normalize_name,
+    search,
+    split_effects,
+)
 
 
 def _monster(cid: int, name: str, text: str, **kw: object) -> Card:
@@ -106,3 +114,17 @@ def test_find_by_name_suggests_close_names() -> None:
     card, close = find_by_name(CARDS, "架空")
     assert card is None
     assert len(close) == 4
+
+
+def test_find_by_name_ignores_spaces_and_width() -> None:
+    cards = [*CARDS, _monster(5, "架空の騎士－アルファ", "", ruby="かくうのきし－アルファ")]
+    assert find_by_name(cards, "架空の 騎士-アルファ")[0] is cards[4]
+    assert find_by_name(cards, "かくうのきし")[1] == ["架空の騎士－アルファ"]  # by reading
+    wide = "".join(chr(ord(ch) + 0xFEE0) for ch in "No.90")  # full-width letters and digits
+    assert normalize_name(wide + " ラーメン") == "No.90ラーメン"  # ー is kept
+
+
+def test_name_filter_also_matches_the_reading() -> None:
+    cards = [_monster(6, "燿の歌姫", "", ruby="エルフェンノーツうたひめ")]
+    assert search(cards, CardFilter(names=["エルフェンノーツ"])) == cards
+    assert search(cards, CardFilter(not_names=["エルフェンノーツ"])) == []

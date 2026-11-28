@@ -313,7 +313,11 @@ class Adoption:
     main: int = 0
     extra: int = 0
     side: int = 0
-    categories: tuple[str, ...] = ()
+    by_category: tuple[tuple[str, int], ...] = ()  # (category label, decks), most decks first
+
+    @property
+    def categories(self) -> tuple[str, ...]:
+        return tuple(k for k, _ in self.by_category)
 
     @property
     def decks(self) -> int:
@@ -327,6 +331,10 @@ class Adoption:
         ]
         return "・".join(parts)
 
+    def category_summary(self) -> str:
+        """「レイズ・ムーン 3、ブルーアイズ 1」: decks per category label."""
+        return "、".join(f"{k} {n}" for k, n in self.by_category)
+
 
 def load_adoption(conn: psycopg.Connection[tuple[object, ...]]) -> dict[int, Adoption]:
     """Adoption of every card that appears in a collected deck (empty if none collected)."""
@@ -338,13 +346,27 @@ def load_adoption(conn: psycopg.Connection[tuple[object, ...]]) -> dict[int, Ado
         SELECT c.cid,
                count(DISTINCT (c.cgid, c.dno)) FILTER (WHERE c.section = 'main'),
                count(DISTINCT (c.cgid, c.dno)) FILTER (WHERE c.section = 'extra'),
-               count(DISTINCT (c.cgid, c.dno)) FILTER (WHERE c.section = 'side'),
-               array_agg(DISTINCT d.category_label)
-        FROM public_deck_cards c JOIN public_decks d USING (cgid, dno)
+               count(DISTINCT (c.cgid, c.dno)) FILTER (WHERE c.section = 'side')
+        FROM public_deck_cards c
         GROUP BY c.cid
         """
     ).fetchall()
+    per_category: dict[int, list[tuple[str, int]]] = {}
+    for cid, label, n in conn.execute(
+        """
+        SELECT c.cid, d.category_label, count(DISTINCT (c.cgid, c.dno))
+        FROM public_deck_cards c JOIN public_decks d USING (cgid, dno)
+        GROUP BY c.cid, d.category_label
+        ORDER BY 3 DESC, 2
+        """
+    ).fetchall():
+        per_category.setdefault(int(cid), []).append((str(label), int(n)))  # type: ignore[call-overload]
     return {
-        int(r[0]): Adoption(int(r[1]), int(r[2]), int(r[3]), tuple(sorted(r[4] or ())))  # type: ignore[call-overload]
+        int(r[0]): Adoption(  # type: ignore[call-overload]
+            int(r[1]),  # type: ignore[call-overload]
+            int(r[2]),  # type: ignore[call-overload]
+            int(r[3]),  # type: ignore[call-overload]
+            tuple(per_category.get(int(r[0]), ())),  # type: ignore[call-overload]
+        )
         for r in rows
     }

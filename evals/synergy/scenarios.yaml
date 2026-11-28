@@ -5,6 +5,8 @@
 # given to the agent; the agent should find them again (or equivalent candidates) with the
 # reasons. expect: cards that must be named, with the points the explanation should contain.
 # Answers that only repeat cards already in the given recipe are not counted.
+# also_accepted: other candidates the operator judged valid. rejected: candidates the operator
+# judged not adopted, with the reason (used to improve the analysis lenses).
 
 - id: a1-raise-moon-breakers
   type: A  # テーマの強化
@@ -18,6 +20,12 @@
       points: [捨てた・墓地のレイズ・ムーンを特殊召喚して展開力を補う, ノーモアベットの成立を補助する]
     - card: マジックカード「死者蘇生」
       points: [同じ役割の2枚目以降]
+  also_accepted:
+    - card: 七星の宝刀
+      points: [手札・フィールドのレベル7を除外して2枚引く]
+  rejected:  # 運用者の判定 (2026-11-28、M3)
+    - {cards: [見えざる手ブレアス, 守護神官マハード, 超量士ブラックレイヤー], reason: タイミングを逃して特殊召喚できない場合がある}
+    - {cards: [光の天穿バハルティヤ, 怠慢な壺], reason: 相手の行動や盤面に依存して使いにくい}
 
 - id: a2-raise-moon-draw
   type: A
@@ -29,6 +37,9 @@
   expect:
     - card: ワンダー・ワンド
       points: [ノーモアベットを墓地へ送ってドローする, 何度もX召喚して使い回し、デッキの大半を引き込む]
+  also_accepted:
+    - card: 星の金貨
+      points: [2枚引く (採用する人はやや少ない)]
 
 - id: b1-elfnote-board
   type: B  # 盤面から次の手
@@ -45,6 +56,9 @@
       points: [同じくレベル5でサーチを守る, Sモンスターなのでコロゾの素材になる]
     - card: No.90 銀河眼の光子卿
       points: [アルス＝マグナのカード2枚から出せる, 原始生命態ニビルから盤面を守れる汎用の妨害]
+  also_accepted:
+    - card: アクセルシンクロ・スターダスト・ドラゴン
+      points: [獄神精②でレベルを上げてレベル8で出す型もある]
 
 - id: c1-harpie-amazoness-extra
   type: C  # 制約の下のEXデッキ
@@ -68,6 +82,8 @@
   # 初めから引いているか、スカルデットのドローで引き込み、スカルデットの効果で盤面に出す。
   # (2) ケルビーニでデッキからチューナーを墓地へ送り、クロシープで特殊召喚する。
   # (2026-11-23 の 分身③→リヴァーストーム→レボリューション・シンクロン→ヴィクテム は修正前のレシピの説明)
+  rejected:
+    - {cards: [巨骸竜フェルグラント], reason: "惜しいが、同じようなことができてニビルも止められる No.90 銀河眼の光子卿 が通常優先される"}
 
 - id: c2-raise-moon-locks
   type: C

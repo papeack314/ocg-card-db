@@ -10,12 +10,14 @@ from __future__ import annotations
 
 import argparse
 import re
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 import psycopg
+
+from ocg_card_db.public_decks import Adoption
 
 EXTRA_DECK_TYPES = frozenset({"融合", "シンクロ", "エクシーズ", "リンク"})
 CARD_TYPES = {"monster": "モンスター", "spell": "魔法", "trap": "罠"}
@@ -299,8 +301,22 @@ def _effect_marks(card: Card) -> str:
     return f" [タイミングを逃し得る: {''.join(labels)}]" if labels else ""
 
 
-def _print_card(card: Card, *, lines: Sequence[str] | None = None) -> None:
-    print(f"- {card.name} ({card.summary()}){_effect_marks(card)}")
+def _adoption_mark(card: Card, adoption: Mapping[int, Adoption]) -> str:
+    a = adoption.get(card.cid)
+    if a is None:
+        return " [採用例なし]" if adoption else ""
+    cats = "、".join(a.categories[:3]) + ("ほか" if len(a.categories) > 3 else "")
+    return f" [採用例: {a.summary()} ({cats})]"
+
+
+def _print_card(
+    card: Card,
+    *,
+    lines: Sequence[str] | None = None,
+    adoption: Mapping[int, Adoption] | None = None,
+) -> None:
+    mark = _adoption_mark(card, adoption or {})
+    print(f"- {card.name} ({card.summary()}){_effect_marks(card)}{mark}")
     for line in card.full_text().splitlines() if lines is None else lines:
         print(f"    {line}")
 
@@ -335,17 +351,28 @@ def filter_from_args(args: argparse.Namespace) -> CardFilter:
     )
 
 
-def run_search(args: argparse.Namespace, cards: Sequence[Card]) -> int:
+def run_search(
+    args: argparse.Namespace, cards: Sequence[Card], adoption: Mapping[int, Adoption] | None = None
+) -> int:
+    adoption = adoption or {}
     flt = filter_from_args(args)
     hits = search(cards, flt)
+    if getattr(args, "adopted", False):
+        hits = [c for c in hits if c.cid in adoption]
+    if getattr(args, "not_adopted", False):
+        hits = [c for c in hits if c.cid not in adoption]
     limit = int(getattr(args, "limit", 30))
     print(f"{len(hits)} 件 (新しい順に {min(len(hits), limit)} 件を表示)")
     for card in hits[:limit]:
-        _print_card(card, lines=None if getattr(args, "full", False) else flt.matched_lines(card))
+        lines = None if getattr(args, "full", False) else flt.matched_lines(card)
+        _print_card(card, lines=lines, adoption=adoption)
     return 0
 
 
-def run_show(args: argparse.Namespace, cards: Sequence[Card]) -> int:
+def run_show(
+    args: argparse.Namespace, cards: Sequence[Card], adoption: Mapping[int, Adoption] | None = None
+) -> int:
+    adoption = adoption or {}
     status = 0
     for name in getattr(args, "names", []):
         card, close = find_by_name(cards, name)
@@ -355,7 +382,7 @@ def run_show(args: argparse.Namespace, cards: Sequence[Card]) -> int:
             status = 2
             continue
         print(f"## {card.name}")
-        print(card.summary())
+        print(card.summary() + _adoption_mark(card, adoption))
         for e in split_effects(card.text):
             mark = "  [任意の「時」の誘発効果: タイミングを逃し得る]" if e.timing_miss else ""
             print(e.text + mark)
@@ -365,7 +392,10 @@ def run_show(args: argparse.Namespace, cards: Sequence[Card]) -> int:
     return status
 
 
-def run_deck(args: argparse.Namespace, cards: Sequence[Card]) -> int:
+def run_deck(
+    args: argparse.Namespace, cards: Sequence[Card], adoption: Mapping[int, Adoption] | None = None
+) -> int:
+    adoption = adoption or {}
     from ocg_card_db.decks import load_deck
 
     deck = load_deck(Path(args.path))
@@ -377,6 +407,33 @@ def run_deck(args: argparse.Namespace, cards: Sequence[Card]) -> int:
         print(f"{title} ({sum(c.count for c in part)} 枚)")
         for entry in part:
             card = by_cid.get(entry.cid)
-            info = f" ({card.summary()})" if card else " (ローカルDBにない)"
+            info = (
+                f" ({card.summary()}){_adoption_mark(card, adoption)}"
+                if card
+                else " (ローカルDBにない)"
+            )
             print(f"- {entry.name} ×{entry.count}{info}")
+    return 0
+
+
+def load_trends(conn: psycopg.Connection[tuple[object, ...]]) -> list[tuple[int, str, list[int]]]:
+    """The latest ranking: (rank, label, main card cids)."""
+    exists = conn.execute("SELECT to_regclass('deck_trends') IS NOT NULL").fetchone()
+    if not exists or not exists[0]:
+        return []
+    rows = conn.execute(
+        "SELECT rank, label, card_cids FROM deck_trends"
+        " WHERE fetched_on = (SELECT max(fetched_on) FROM deck_trends) ORDER BY rank"
+    ).fetchall()
+    return [(int(r[0]), str(r[1]), list(r[2])) for r in rows]  # type: ignore[call-overload]
+
+
+def run_trends(trends: Sequence[tuple[int, str, list[int]]], cards: Sequence[Card]) -> int:
+    if not trends:
+        print("ランキングが取り込まれていません (ocg-card-db decks fetch)")
+        return 2
+    names = {c.cid: c.name for c in cards}
+    print("人気デッキランキング (公式イベントに登録されたデッキから算出。取り込んだ時点のもの)")
+    for rank, label, cids in trends:
+        print(f"{rank:>2}. {label}: {'、'.join(names.get(c, str(c)) for c in cids)}")
     return 0

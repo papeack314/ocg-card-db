@@ -105,6 +105,33 @@ def build_parser() -> argparse.ArgumentParser:
     sh.add_argument("names", nargs="+", help="カード名 (複数可)")
     dk = csub.add_parser("deck", help="デッキレシピのカードとプロパティを示す")
     dk.add_argument("path", help="デッキレシピ (YAML か保存した HTML)")
+    csub.add_parser(
+        "trends", help="人気デッキランキング (取り込んだもの) とその主な採用カードを示す"
+    )
+    se.add_argument(
+        "--adopted", action="store_true", help="集めた公開デッキに採用例があるカードだけ"
+    )
+    se.add_argument(
+        "--not-adopted", action="store_true", help="集めた公開デッキに採用例がないカードだけ"
+    )
+
+    decks = sub.add_parser("decks", help="公式DBの公開デッキレシピを集める")
+    decks.add_argument("--database-url", default=None, help="接続文字列 (省略時は DATABASE_URL)")
+    dsub = decks.add_subparsers(dest="decks_command", required=True)
+    df = dsub.add_parser(
+        "fetch", help="人気デッキランキングと、上位のテーマのトーナメントデッキを取り込む"
+    )
+    df.add_argument("--top", type=_positive_int, default=30, help="ランキングの上位何件のテーマか")
+    df.add_argument("--per-category", type=_positive_int, default=5, help="テーマごとのデッキ数")
+    df.add_argument(
+        "--exclude-owner", action="append", default=[], help="取り込まないデッキの作成者 (cgid)"
+    )
+    df.add_argument(
+        "--interval",
+        type=_interval,
+        default=DEFAULT_INTERVAL,
+        help=f"リクエストの最小間隔 (秒, 既定 {DEFAULT_INTERVAL}, 下限 {MIN_INTERVAL})",
+    )
     return parser
 
 
@@ -178,21 +205,44 @@ def run_cards(args: argparse.Namespace) -> int:
     if not database_url:
         print("エラー: 接続情報がありません (DATABASE_URL か --database-url)", file=sys.stderr)
         return EXIT_USAGE
+    from ocg_card_db import public_decks
+
     try:
         with psycopg.connect(database_url) as conn:
             cards = search.load_cards(conn)
+            adoption = public_decks.load_adoption(conn)
+            trends = search.load_trends(conn) if args.cards_command == "trends" else []
     except psycopg.Error as exc:
         print(f"エラー: ローカルDBに接続できません: {exc}", file=sys.stderr)
         return EXIT_DB_UNAVAILABLE
     try:
         if args.cards_command == "search":
-            return search.run_search(args, cards)
+            return search.run_search(args, cards, adoption)
         if args.cards_command == "show":
-            return search.run_show(args, cards)
-        return search.run_deck(args, cards)
+            return search.run_show(args, cards, adoption)
+        if args.cards_command == "trends":
+            return search.run_trends(trends, cards)
+        return search.run_deck(args, cards, adoption)
     except (ValueError, re.error) as exc:
         print(f"エラー: {exc}", file=sys.stderr)
         return EXIT_USAGE
+
+
+def run_decks(args: argparse.Namespace) -> int:
+    from ocg_card_db import public_decks
+
+    database_url = resolve_database_url(args.database_url)
+    if not database_url:
+        print("エラー: 接続情報がありません (DATABASE_URL か --database-url)", file=sys.stderr)
+        return EXIT_USAGE
+    client = public_decks.DeckSiteClient(RateLimiter(args.interval))
+    trends, decks = public_decks.collect(
+        client, top=args.top, per_category=args.per_category, exclude_owners=args.exclude_owner
+    )
+    with psycopg.connect(database_url) as conn:
+        public_decks.save(conn, trends, decks)
+    print(f"取り込み: ランキング {len(trends)} 件、デッキ {len(decks)} 件")
+    return EXIT_OK
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -201,4 +251,6 @@ def main(argv: Sequence[str] | None = None) -> int:
         return run_fetch(args)
     if args.command == "cards":
         return run_cards(args)
+    if args.command == "decks":
+        return run_decks(args)
     return EXIT_USAGE  # pragma: no cover - argparse enforces a subcommand

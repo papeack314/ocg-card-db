@@ -126,6 +126,8 @@ def build_parser() -> argparse.ArgumentParser:
     df.add_argument(
         "--exclude-owner", action="append", default=[], help="取り込まないデッキの作成者 (cgid)"
     )
+    df.add_argument("--scan", type=_positive_int, default=15, help="テーマごとに開くデッキの上限")
+    df.add_argument("--rank", type=int, action="append", default=[], help="このランクだけ取り込む")
     df.add_argument(
         "--interval",
         type=_interval,
@@ -237,7 +239,12 @@ def run_decks(args: argparse.Namespace) -> int:
         return EXIT_USAGE
     client = public_decks.DeckSiteClient(RateLimiter(args.interval))
     trends, decks = public_decks.collect(
-        client, top=args.top, per_category=args.per_category, exclude_owners=args.exclude_owner
+        client,
+        top=args.top,
+        per_category=args.per_category,
+        exclude_owners=args.exclude_owner,
+        scan=args.scan,
+        ranks=args.rank,
     )
     with psycopg.connect(database_url) as conn:
         public_decks.save(conn, trends, decks)

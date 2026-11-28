@@ -184,6 +184,7 @@ def collect(
     per_category: int,
     exclude_owners: Iterable[str] = (),
     scan: int = 15,
+    ranks: Iterable[int] = (),
 ) -> tuple[list[TrendEntry], list[PublicDeck]]:
     """The ranking and up to ``per_category`` newest tournament decks of its top categories.
 
@@ -193,9 +194,12 @@ def collect(
     """
     excluded = set(exclude_owners)
     trends = client.trends()[:top]
+    only = set(ranks)
     decks: list[PublicDeck] = []
     seen: set[DeckRef] = set()
     for entry in trends:
+        if only and entry.rank not in only:
+            continue
         refs = [r for r in client.search(entry.category_ids) if r.cgid not in excluded]
         wanted = {x.strip() for x in entry.label.split("+")}
         taken = 0

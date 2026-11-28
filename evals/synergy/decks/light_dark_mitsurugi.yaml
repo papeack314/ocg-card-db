@@ -1,0 +1,84 @@
+name: 巳剣光と闇
+main:
+- name: 黒き混沌の魔術師ブラック・カオス
+  cid: 22976
+  count: 1
+- name: 光と闇の戦士カオス・ソルジャー
+  cid: 22977
+  count: 1
+- name: 天羽々斬之巳剣
+  cid: 21349
+  count: 3
+- name: 天叢雲之巳剣
+  cid: 21054
+  count: 1
+- name: 布都御魂之巳剣
+  cid: 21055
+  count: 1
+- name: グリフォー
+  cid: 22953
+  count: 3
+- name: 混沌の魔王－スカル・デーモン
+  cid: 22951
+  count: 1
+- name: 超魔剣士ブラック・カオス
+  cid: 22950
+  count: 3
+- name: 巳剣之尊 麁正
+  cid: 21347
+  count: 2
+- name: 巳剣之尊 佐士
+  cid: 21057
+  count: 1
+- name: 巳剣之尊 草那藝
+  cid: 21056
+  count: 1
+- name: 巳剣之皇子 小碓
+  cid: 21348
+  count: 1
+- name: 灰流うらら
+  cid: 12950
+  count: 2
+- name: 増殖するG
+  cid: 9455
+  count: 1
+- name: ドロール＆ロックバード
+  cid: 9279
+  count: 1
+- name: 調和ノ天救竜
+  cid: 22533
+  count: 3
+- name: マルチャミー・フワロス
+  cid: 20500
+  count: 3
+- name: 原始生命態ニビル
+  cid: 14741
+  count: 1
+- name: 巳剣勧請
+  cid: 21058
+  count: 1
+- name: 巳剣降臨
+  cid: 21059
+  count: 1
+- name: 巳剣之神鏡
+  cid: 21350
+  count: 1
+- name: 儀式の下準備
+  cid: 12337
+  count: 1
+- name: 金満で謙虚な壺
+  cid: 15756
+  count: 1
+- name: 光と闇の儀式
+  cid: 22993
+  count: 1
+- name: 朽ちた祭儀要録
+  cid: 23011
+  count: 3
+- name: 巳剣大祓
+  cid: 21060
+  count: 1
+- name: 二つの心
+  cid: 23014
+  count: 2
+extra: []

@@ -1,0 +1,76 @@
+# Synergy scenarios (docs/strategy/synergy-agent.md 3.3-3.4). Card names and short reasons only;
+# no card text. Supplied by the operator (2026-11-23, 2026-11-28).
+#
+# deck: a recipe in evals/synergy/decks/. held_out: cards removed from the recipe before it is
+# given to the agent; the agent should find them again (or equivalent candidates) with the
+# reasons. expect: cards that must be named, with the points the explanation should contain.
+# Answers that only repeat cards already in the given recipe are not counted.
+
+- id: a1-raise-moon-breakers
+  type: A  # テーマの強化
+  deck: raise_moon_breakers
+  held_out: [死者蘇生, マジックカード「死者蘇生」]
+  question: >-
+    この【レイズ・ムーン】(手札誘発を採用する捲り型) のレシピに、テーマ外のカードを足して強化したい。
+    相性の良いカードと、その理由を挙げてください。
+  expect:
+    - card: 死者蘇生
+      points: [捨てた・墓地のレイズ・ムーンを特殊召喚して展開力を補う, ノーモアベットの成立を補助する]
+    - card: マジックカード「死者蘇生」
+      points: [同じ役割の2枚目以降]
+
+- id: a2-raise-moon-draw
+  type: A
+  deck: raise_moon_draw
+  held_out: [ワンダー・ワンド]
+  question: >-
+    この【レイズ・ムーン】(手札誘発をほとんど採用しないドロー型) のレシピに、テーマ外のカードを足して
+    強化したい。相性の良いカードと、その理由を挙げてください。
+  expect:
+    - card: ワンダー・ワンド
+      points: [ノーモアベットを墓地へ送ってドローする, 何度もX召喚して使い回し、デッキの大半を引き込む]
+
+- id: b1-elfnote-board
+  type: B  # 盤面から次の手
+  deck: elfnote
+  held_out: [業神－不知火, No.90 銀河眼の光子卿]
+  question: >-
+    この【エルフェンノーツ】のレシピで、《無垢なる者 メディウス》の効果で《燿ける聖詩の獄神精》を出した
+    盤面から次にどのモンスターを作るのが良いですか。また、EXデッキに入れる価値のある汎用の妨害を
+    挙げてください。
+  expect:
+    - card: 業神－不知火
+      points: [獄神精とメディウスでレベル5, 特殊召喚時の効果を後に積み獄神精③のサーチを手札誘発から守る]
+    - card: 焔聖騎士導－ローラン
+      points: [同じくレベル5でサーチを守る, Sモンスターなのでコロゾの素材になる]
+    - card: No.90 銀河眼の光子卿
+      points: [アルス＝マグナのカード2枚から出せる, 原始生命態ニビルから盤面を守れる汎用の妨害]
+
+- id: c1-harpie-amazoness-extra
+  type: C  # 制約の下のEXデッキ
+  deck: null
+  held_out: []
+  question: >-
+    【ハーピィアマゾネス】デッキのEXデッキを組みたい。《ハーピィ・レディ－華麗なる分身－》の③の制約を
+    守りつつ強い盤面を作れるEXモンスターと、その展開ルートを挙げてください。
+  expect:
+    - card: ドラグニティロード－ゲオルギアス
+      points: [風属性でチューナーを含む素材, ハールーンとの装備のループで墓地のモンスター効果を封じ続ける]
+    - card: レボリューション・シンクロン
+      points: [リヴァーストームで手札に加える, 手札からヴィクテム・サンクチュアリの素材にし墓地から自身を出してチューナーを供給]
+
+- id: d1-light-dark-mitsurugi
+  type: D  # 足りない部品の供給元
+  deck: light_dark_mitsurugi
+  held_out: [天叢雲之巳剣, 天羽々斬之巳剣, 布都御魂之巳剣]
+  question: >-
+    《光と闇の儀式》による儀式召喚を主体とする【光と闇】は持久力が高い一方、相手の盤面をはがしたり LP を
+    取ったりする力がやや乏しい。この弱点を補うために組み合わせるテーマや個別のカードと、その理由を
+    挙げてください。
+  expect:
+    - card: 天叢雲之巳剣
+      points: [盤面をはがす・LPを取る力を補う, 儀式サポートを共有できる]
+    - card: 朽ちた祭儀要録
+      points: [両方のテーマにアクセスできる]
+    - card: 混沌の魔王－スカル・デーモン
+      points: [双方の儀式魔法を墓地へ送れる, 使用済みの巳剣勧請をデッキに戻して使い回せる]

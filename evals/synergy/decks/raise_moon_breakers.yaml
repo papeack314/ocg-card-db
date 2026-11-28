@@ -1,0 +1,96 @@
+name: YCSJ TOKYO 2026
+main:
+- name: レイズ・ムーンの帳 シエロ
+  cid: 23543
+  count: 3
+- name: レイズ・ムーンの刃 シェーナ
+  cid: 23546
+  count: 3
+- name: レイズ・ムーンの灯 クルーシェ
+  cid: 23547
+  count: 3
+- name: レイズ・ムーンの翼 ラピ
+  cid: 23545
+  count: 3
+- name: レイズ・ムーンの雅 キャロル
+  cid: 23544
+  count: 3
+- name: レイズ・ムーンの朔 スクイーズ
+  cid: 23548
+  count: 3
+- name: 灰流うらら
+  cid: 12950
+  count: 2
+- name: 増殖するG
+  cid: 9455
+  count: 1
+- name: ドロール＆ロックバード
+  cid: 9279
+  count: 1
+- name: 原始生命態ニビル
+  cid: 14741
+  count: 2
+- name: 眠らない街の『レイズ・ムーン』
+  cid: 23552
+  count: 3
+- name: レイズ・ムーンの星々
+  cid: 23551
+  count: 3
+- name: 三戦の才
+  cid: 15296
+  count: 1
+- name: おろかな副葬
+  cid: 12800
+  count: 1
+- name: The Fallen ＆ The Virtuous
+  cid: 22089
+  count: 2
+- name: 宇宙的ハリケーン
+  cid: 23390
+  count: 1
+- name: 死者蘇生
+  cid: 4842
+  count: 1
+- name: マジックカード「死者蘇生」
+  cid: 20029
+  count: 1
+- name: レイズ・ムーンの煌めき
+  cid: 23553
+  count: 3
+extra:
+- name: レイズ・ムーンの天 シエロ－ノーモアベット
+  cid: 23549
+  count: 3
+- name: レイズ・ムーンの望 スクイーズ－ジャックポット
+  cid: 23550
+  count: 2
+- name: No.76 諧調光師グラディエール
+  cid: 14565
+  count: 1
+- name: 高嶺の天仙カリン
+  cid: 23855
+  count: 1
+- name: 超神星輝士 セイクリッド・トレミスΩ７
+  cid: 22203
+  count: 1
+- name: No.89 電脳獣ディアブロシス
+  cid: 13166
+  count: 1
+- name: No.11 ビッグ・アイ
+  cid: 9861
+  count: 1
+- name: 黒智天至イリスフィール
+  cid: 22557
+  count: 1
+- name: 超銀河眼の光子龍－フォトン・ハウリング
+  cid: 22725
+  count: 1
+- name: 天霆號アーゼウス
+  cid: 15524
+  count: 1
+- name: 烙印竜アルビオン
+  cid: 15994
+  count: 1
+- name: 黒き竜のエクレシア
+  cid: 22144
+  count: 1

@@ -12,3 +12,4 @@ wheels/
 # Local environment and fetched data
 .env
 data/
+tmp/

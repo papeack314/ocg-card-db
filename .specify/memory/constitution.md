@@ -1,10 +1,12 @@
 <!--
 Sync Impact Report
-- Version change: 1.0.0 → 1.1.0
-- Modified principles: none renamed (I, II の内容は維持。本文を日本語化)
-- Added sections: III. Language Conventions (言語規約)
+- Version change: 1.1.0 → 1.2.0
+- Modified principles: none
+- Added sections: none (Development Workflow に「エージェントによるコミット」の項を追加)
 - Removed sections: none
-- Other: 作成ドキュメントは日本語とする新規則に従い、憲章本文を英語から日本語へ翻訳
+- Other: tasks.md まで整理された実装は、エージェントが自らの判断でコミットしてよいとした
+  (運用者、2026-12-02)。push・PR・マージは従来どおり運用者の指示による
+- Templates: plan / spec / tasks のテンプレートは変更不要 (コミット前の品質ゲートは既に含む)
 - Follow-up TODOs: none
 -->
 
@@ -69,6 +71,15 @@ Sync Impact Report
 - コミット前に、`ruff format`、`ruff check`、`mypy`、`pytest` の順で実行すること。
 - Spec Kit で生成する計画とタスク一覧には、テストタスクとコミット前の品質ゲート手順を含めること (MUST)。
 - レビュー担当者は、テストの存在と品質ゲートの成功を確認すること (MUST)。
+- **エージェントによるコミット**: Spec Kit のタスク一覧 (`tasks.md`) まで整理された実装については、
+  AI エージェントは運用者の個別の指示を待たずに、自らの判断でコミットしてよい (MAY)。その場合も次を守ること。
+  - 原則 II の品質ゲートを全て通してからコミットする (MUST)。
+  - 作業ブランチにコミットし、main へ直接コミットしない (MUST NOT)。
+  - 完了したタスクに `tasks.md` で印を付け、コミットの説明に対応するタスクを書く (SHOULD)。
+  - push、プルリクエストの作成、main へのマージは、従来どおり運用者の指示を待つ (MUST)。
+  - `tasks.md` にない作業 (仕様の外の変更、試行、測定の記録など) のコミットは、運用者の指示を待つ (MUST)。
+
+  理由: タスクとして合意済みの範囲は、区切りごとにコミットしたほうが変更を追いやすく、確認の往復も減るため。
 
 ## Governance
 
@@ -81,4 +92,4 @@ MINOR は原則・セクションの追加または指針の大幅な拡充、PA
 すべての変更とレビューは本憲章への準拠を確認しなければならない (MUST)。正当な理由による
 逸脱は、変更の説明に記録すること。
 
-**Version**: 1.1.0 | **Ratified**: 2026-11-23 | **Last Amended**: 2026-11-23
+**Version**: 1.2.0 | **Ratified**: 2026-11-23 | **Last Amended**: 2026-12-02

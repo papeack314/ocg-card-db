@@ -11,14 +11,14 @@ from __future__ import annotations
 import argparse
 import re
 import unicodedata
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence, Set
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 import psycopg
 
-from ocg_card_db.public_decks import Adoption
+from ocg_card_db.public_decks import Adoption, DeckCards, DeckRef, cooccurrence
 
 EXTRA_DECK_TYPES = frozenset({"融合", "シンクロ", "エクシーズ", "リンク"})
 CARD_TYPES = {"monster": "モンスター", "spell": "魔法", "trap": "罠"}
@@ -281,6 +281,36 @@ def split_effects(text: str) -> list[EffectText]:
     return out
 
 
+# ---------------------------------------------------------------- rule names
+
+_RULE_NAME = re.compile(
+    r"このカード(?:のカード名|名)?はルール上((?:「[^」]+」(?:カード)?、?)+)(として|としても)扱う"
+)
+
+
+@dataclass(frozen=True, slots=True)
+class RuleName:
+    """The names a card is treated as under the rules (「このカード名はルール上「X」…扱う」)."""
+
+    names: tuple[str, ...]
+    also: bool  # 「としても扱う」: also an X card; 「として扱う」: its name is X
+
+    def mark(self) -> str:
+        quoted = "".join(f"「{n}」" for n in self.names)
+        return f"ルール上{quoted}カードとしても扱う" if self.also else f"ルール上{quoted}として扱う"
+
+
+def rule_names(card: Card) -> RuleName | None:
+    """Read the rule name sentence from the text or the pendulum text (None if absent).
+
+    Display only: the name filters do not use it.
+    """
+    m = _RULE_NAME.search(card.full_text())
+    if not m:
+        return None
+    return RuleName(tuple(re.findall(r"「([^」]+)」", m.group(1))), m.group(2) == "としても")
+
+
 # ---------------------------------------------------------------- search
 
 
@@ -326,10 +356,18 @@ def _effect_marks(card: Card) -> str:
     return f" [タイミングを逃し得る: {''.join(labels)}]" if labels else ""
 
 
-def _adoption_mark(card: Card, adoption: Mapping[int, Adoption]) -> str:
+def _rule_name_mark(card: Card) -> str:
+    rn = rule_names(card)
+    return f" [{rn.mark()}]" if rn else ""
+
+
+def _adoption_mark(card: Card, adoption: Mapping[int, Adoption] | None) -> str:
+    """No mark when no deck was collected (None); 「採用例なし」 for a card in no collected deck."""
+    if adoption is None:
+        return ""
     a = adoption.get(card.cid)
     if a is None:
-        return " [採用例なし]" if adoption else ""
+        return " [採用例なし]"
     return f" [採用例: {a.summary()} ({a.category_summary()})]"
 
 
@@ -339,8 +377,8 @@ def _print_card(
     lines: Sequence[str] | None = None,
     adoption: Mapping[int, Adoption] | None = None,
 ) -> None:
-    mark = _adoption_mark(card, adoption or {})
-    print(f"- {card.name} ({card.summary()}){_effect_marks(card)}{mark}")
+    mark = _adoption_mark(card, adoption)
+    print(f"- {card.name} ({card.summary()}){_effect_marks(card)}{_rule_name_mark(card)}{mark}")
     for line in card.full_text().splitlines() if lines is None else lines:
         print(f"    {line}")
 
@@ -378,19 +416,19 @@ def filter_from_args(args: argparse.Namespace) -> CardFilter:
 def run_search(
     args: argparse.Namespace, cards: Sequence[Card], adoption: Mapping[int, Adoption] | None = None
 ) -> int:
-    adoption = adoption or {}
     flt = filter_from_args(args)
     hits = search(cards, flt)
+    adopted: Mapping[int, Adoption] = adoption or {}
     if getattr(args, "adopted", False):
-        hits = [c for c in hits if c.cid in adoption]
+        hits = [c for c in hits if c.cid in adopted]
     if getattr(args, "not_adopted", False):
-        hits = [c for c in hits if c.cid not in adoption]
+        hits = [c for c in hits if c.cid not in adopted]
     for pattern in getattr(args, "adopted_in", []) or []:
         rx = re.compile(pattern)
         hits = [
             c
             for c in hits
-            if c.cid in adoption and any(rx.search(k) for k, _ in adoption[c.cid].by_category)
+            if c.cid in adopted and any(rx.search(k) for k, _ in adopted[c.cid].by_category)
         ]
     limit = int(getattr(args, "limit", 30))
     print(f"{len(hits)} 件 (新しい順に {min(len(hits), limit)} 件を表示)")
@@ -403,7 +441,6 @@ def run_search(
 def run_show(
     args: argparse.Namespace, cards: Sequence[Card], adoption: Mapping[int, Adoption] | None = None
 ) -> int:
-    adoption = adoption or {}
     status = 0
     for name in getattr(args, "names", []):
         card, close = find_by_name(cards, name)
@@ -415,6 +452,9 @@ def run_show(
         reading = f" (読み: {card.ruby})" if card.ruby else ""
         print(f"## {card.name}{reading}")
         print(card.summary() + _adoption_mark(card, adoption))
+        rn = rule_names(card)
+        if rn:
+            print(f"ルール上の名前: {rn.mark().removeprefix('ルール上')}")
         for e in split_effects(card.text):
             mark = "  [任意の「時」の誘発効果: タイミングを逃し得る]" if e.timing_miss else ""
             print(e.text + mark)
@@ -427,7 +467,6 @@ def run_show(
 def run_deck(
     args: argparse.Namespace, cards: Sequence[Card], adoption: Mapping[int, Adoption] | None = None
 ) -> int:
-    adoption = adoption or {}
     from ocg_card_db.decks import load_deck
 
     deck = load_deck(Path(args.path))
@@ -440,7 +479,7 @@ def run_deck(
         for entry in part:
             card = by_cid.get(entry.cid)
             info = (
-                f" ({card.summary()}){_adoption_mark(card, adoption)}"
+                f" ({card.summary()}){_rule_name_mark(card)}{_adoption_mark(card, adoption)}"
                 if card
                 else " (ローカルDBにない)"
             )
@@ -468,4 +507,29 @@ def run_trends(trends: Sequence[tuple[int, str, list[int]]], cards: Sequence[Car
     print("人気デッキランキング (公式イベントに登録されたデッキから算出。取り込んだ時点のもの)")
     for rank, label, cids in trends:
         print(f"{rank:>2}. {label}: {'、'.join(names.get(c, str(c)) for c in cids)}")
+    return 0
+
+
+def run_cooccur(
+    args: argparse.Namespace,
+    cards: Sequence[Card],
+    deck_cards: Mapping[DeckRef, DeckCards],
+    hidden: Set[int] = frozenset(),
+) -> int:
+    name = str(args.name)
+    card, close = find_by_name(cards, name)
+    if card is None:
+        hint = f" (候補: {'、'.join(close)})" if close else ""
+        print(f"見つかりません: {name}{hint}")
+        return 2
+    if not deck_cards:
+        print("公開デッキが取り込まれていません (ocg-card-db decks fetch)")
+        return 2
+    co = cooccurrence(deck_cards, card.cid, getattr(args, "section", None), hidden)
+    names = {c.cid: c.name for c in cards}
+    note = "取り込んだ公開デッキでの集計。採用率ではない"
+    print(f"{card.name} を含む公開デッキ: {co.decks} 件 ({note})")
+    for row in co.rows[: int(getattr(args, "limit", 30))]:
+        cats = "、".join(f"{k} {n}" for k, n in row.by_category)
+        print(f"- {names.get(row.cid, str(row.cid))} {row.decks}/{co.decks} ({cats})")
     return 0

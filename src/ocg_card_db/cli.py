@@ -5,6 +5,8 @@ import os
 import re
 import sys
 from collections.abc import Sequence
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 
 import psycopg
 from dotenv import find_dotenv, load_dotenv
@@ -18,6 +20,10 @@ from ocg_card_db.repository import CardRepository, PostgresCardRepository, Repos
 
 MIN_INTERVAL = 1.0
 DEFAULT_INTERVAL = 3.0
+
+if TYPE_CHECKING:
+    from ocg_card_db.public_decks import Adoption, DeckCards, DeckRef
+    from ocg_card_db.search import Card
 
 EXIT_OK = 0
 EXIT_ERROR = 1
@@ -110,6 +116,17 @@ def build_parser() -> argparse.ArgumentParser:
     csub.add_parser(
         "trends", help="人気デッキランキング (取り込んだもの) とその主な採用カードを示す"
     )
+    co = csub.add_parser(
+        "cooccur", help="指定したカードと同じ公開デッキに入っているカードを、デッキ数とともに示す"
+    )
+    co.add_argument("name", help="カード名")
+    co.add_argument(
+        "--section",
+        choices=("main", "extra", "side"),
+        default=None,
+        help="指定したカードがこの区分に入っているデッキだけを数える",
+    )
+    co.add_argument("--limit", type=_positive_int, default=30)
     se.add_argument(
         "--adopted", action="store_true", help="集めた公開デッキに採用例があるカードだけ"
     )
@@ -208,31 +225,60 @@ def run_fetch(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+@dataclass
+class CardsData:
+    cards: list[Card]
+    adoption: dict[int, Adoption]
+    trends: list[tuple[int, str, list[int]]] = field(default_factory=list)
+    deck_cards: dict[DeckRef, DeckCards] = field(default_factory=dict)
+
+
+def load_cards_data(database_url: str, command: str) -> CardsData:
+    """Read what the ``cards`` commands need from the local database."""
+    from ocg_card_db import public_decks, search
+
+    with psycopg.connect(database_url) as conn:
+        return CardsData(
+            cards=search.load_cards(conn),
+            adoption=public_decks.load_adoption(conn),
+            trends=search.load_trends(conn) if command == "trends" else [],
+            deck_cards=public_decks.load_deck_cards(conn) if command == "cooccur" else {},
+        )
+
+
 def run_cards(args: argparse.Namespace) -> int:
-    from ocg_card_db import search
+    from ocg_card_db import public_decks, search
 
     database_url = resolve_database_url(args.database_url)
     if not database_url:
         print("エラー: 接続情報がありません (DATABASE_URL か --database-url)", file=sys.stderr)
         return EXIT_USAGE
-    from ocg_card_db import public_decks
-
     try:
-        with psycopg.connect(database_url) as conn:
-            cards = search.load_cards(conn)
-            adoption = public_decks.load_adoption(conn)
-            trends = search.load_trends(conn) if args.cards_command == "trends" else []
+        data = load_cards_data(database_url, args.cards_command)
     except psycopg.Error as exc:
         print(f"エラー: ローカルDBに接続できません: {exc}", file=sys.stderr)
         return EXIT_DB_UNAVAILABLE
+    load_env_file()  # OCG_HIDE_ADOPTION may be in .env even with --database-url
+    # Measurement condition (OCG_HIDE_ADOPTION): hide held-out cards from every adoption
+    # evidence. Nothing about it is printed to stdout, so the agent cannot tell.
+    hidden, unknown = public_decks.parse_hidden(
+        os.environ.get(public_decks.HIDE_ENV, ""), data.cards
+    )
+    for name in unknown:
+        print(f"警告: {public_decks.HIDE_ENV} の名前が見つかりません: {name}", file=sys.stderr)
+    # None: no deck collected (no marks at all). Hiding every adopted card must still show
+    # 「採用例なし」, so the emptiness of the hidden map is not used for that.
+    adoption = public_decks.hide_adoption(data.adoption, hidden) if data.adoption else None
     try:
         if args.cards_command == "search":
-            return search.run_search(args, cards, adoption)
+            return search.run_search(args, data.cards, adoption)
         if args.cards_command == "show":
-            return search.run_show(args, cards, adoption)
+            return search.run_show(args, data.cards, adoption)
         if args.cards_command == "trends":
-            return search.run_trends(trends, cards)
-        return search.run_deck(args, cards, adoption)
+            return search.run_trends(public_decks.hide_trends(data.trends, hidden), data.cards)
+        if args.cards_command == "cooccur":
+            return search.run_cooccur(args, data.cards, data.deck_cards, hidden)
+        return search.run_deck(args, data.cards, adoption)
     except (ValueError, re.error) as exc:
         print(f"エラー: {exc}", file=sys.stderr)
         return EXIT_USAGE

@@ -1,16 +1,25 @@
 """Parsing of the deck ranking, deck search results and deck pages (fictional fragments)."""
 
+from collections.abc import Set
+
 from ocg_card_db.decks import Deck, DeckCard
 from ocg_card_db.public_decks import (
+    Adoption,
+    DeckCards,
     DeckRef,
     TrendEntry,
     collect,
+    cooccurrence,
     form_token,
+    hide_adoption,
+    hide_trends,
     parse_categories,
+    parse_hidden,
     parse_likes,
     parse_search_results,
     parse_trends,
 )
+from ocg_card_db.search import Card
 
 MARK = chr(0x2228)  # the toggle mark after each label on the ranking page
 CARD = '<a href="/yugiohdb/card_search.action?ope=2&cid={}">x</a>'
@@ -88,3 +97,67 @@ def test_collect_keeps_decks_of_the_whole_combination() -> None:
     assert DeckRef("me", 1) not in client.opened  # excluded owner is not opened
     assert decks[0].categories == ("架空", "幻影")
     assert trends[0].label == "架空 + 幻影"
+
+
+# ---------------------------------------------------------------- hiding (FR-051)
+
+
+def _card(cid: int, name: str) -> Card:
+    return Card(cid, name, card_type="魔法", text="", spell_trap_type="通常")
+
+
+HIDE_CARDS = [
+    _card(1, "架空の蘇生"),
+    _card(2, "マジックカード「架空の蘇生」"),
+    _card(3, "架空の壺"),
+]
+
+
+def test_parse_hidden_splits_and_resolves_names() -> None:
+    cids, unknown = parse_hidden(
+        "架空の 蘇生\nマジックカード「架空の蘇生」,存在しない、", HIDE_CARDS
+    )
+    assert cids == {1, 2}
+    assert unknown == ["存在しない"]
+    assert parse_hidden("", HIDE_CARDS) == (set(), [])
+
+
+def test_hide_removes_adoption_and_trend_cards() -> None:
+    adoption = {1: Adoption(main=3), 3: Adoption(main=1)}
+    assert hide_adoption(adoption, {1}) == {3: Adoption(main=1)}
+    trends = [(1, "架空", [1, 3]), (2, "幻影", [1])]
+    assert hide_trends(trends, {1}) == [(1, "架空", [3]), (2, "幻影", [])]
+
+
+# ---------------------------------------------------------------- co-occurrence (FR-052)
+
+
+def _deck(
+    label: str, main: Set[int], extra: Set[int] = frozenset(), side: Set[int] = frozenset()
+) -> DeckCards:
+    return DeckCards(
+        label, {"main": frozenset(main), "extra": frozenset(extra), "side": frozenset(side)}
+    )
+
+
+DECKS = {
+    DeckRef("a", 1): _deck("架空", {10, 11, 12}),
+    DeckRef("a", 2): _deck("架空", {10, 11}, extra={20}),
+    DeckRef("b", 1): _deck("幻影", {11, 13}, side={10}),
+    DeckRef("c", 1): _deck("幻影", {12, 13}),
+}
+
+
+def test_cooccurrence_counts_decks_with_the_target() -> None:
+    co = cooccurrence(DECKS, 10)
+    assert co.decks == 3
+    assert [(r.cid, r.decks) for r in co.rows] == [(11, 3), (20, 1), (13, 1), (12, 1)]
+    assert co.rows[0].by_category == (("架空", 2), ("幻影", 1))
+
+
+def test_cooccurrence_section_and_hidden() -> None:
+    co = cooccurrence(DECKS, 10, section="main", hidden={11})
+    assert co.decks == 2
+    assert [(r.cid, r.decks) for r in co.rows] == [(20, 1), (12, 1)]
+    assert cooccurrence(DECKS, 10, hidden={10}).decks == 0
+    assert cooccurrence(DECKS, 99).rows == ()

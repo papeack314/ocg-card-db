@@ -1,13 +1,20 @@
 """Card search by text and properties (fictional cards)."""
 
+import argparse
+
 import pytest
 
+from ocg_card_db.public_decks import Adoption
 from ocg_card_db.search import (
     Card,
     CardFilter,
     Range,
+    RuleName,
     find_by_name,
     normalize_name,
+    rule_names,
+    run_search,
+    run_show,
     search,
     split_effects,
 )
@@ -128,3 +135,82 @@ def test_name_filter_also_matches_the_reading() -> None:
     cards = [_monster(6, "燿の歌姫", "", ruby="エルフェンノーツうたひめ")]
     assert search(cards, CardFilter(names=["エルフェンノーツ"])) == cards
     assert search(cards, CardFilter(not_names=["エルフェンノーツ"])) == []
+
+
+# ---------------------------------------------------------------- shown count (FR-050)
+
+
+def _search_args(**kw: object) -> argparse.Namespace:
+    return argparse.Namespace(**{"limit": 30, "full": False, **kw})
+
+
+def _shown(out: str) -> tuple[str, int]:
+    lines = out.splitlines()
+    return lines[0], sum(1 for line in lines if line.startswith("- "))
+
+
+@pytest.mark.parametrize("limit", [1, 3, 4, 10])
+def test_search_shows_min_of_hits_and_limit(limit: int, capsys: pytest.CaptureFixture[str]) -> None:
+    run_search(_search_args(limit=limit), CARDS)
+    header, shown = _shown(capsys.readouterr().out)
+    assert header == f"4 件 (新しい順に {min(4, limit)} 件を表示)"
+    assert shown == min(4, limit)
+
+
+def test_search_count_after_adoption_filter(capsys: pytest.CaptureFixture[str]) -> None:
+    adoption = {1: Adoption(main=1), 2: Adoption(main=2), 3: Adoption(extra=1)}
+    run_search(_search_args(limit=2, adopted=True), CARDS, adoption)
+    header, shown = _shown(capsys.readouterr().out)
+    assert header == "3 件 (新しい順に 2 件を表示)"
+    assert shown == 2
+
+
+# ---------------------------------------------------------------- rule names (FR-053)
+
+
+@pytest.mark.parametrize(
+    ("text", "names", "also"),
+    [
+        ("このカード名はルール上「架空」カードとしても扱う。", ("架空",), True),
+        ("このカードはルール上「架空」カードとしても扱う。", ("架空",), True),
+        ("このカード名はルール上「架空の剣士」として扱う。", ("架空の剣士",), False),
+        ("このカードのカード名はルール上「架空」としても扱う。", ("架空",), True),
+        (
+            "このカード名はルール上「架空」カード、「幻影」カードとしても扱う。",
+            ("架空", "幻影"),
+            True,
+        ),
+        (
+            "このカード名はルール上「架空」、「幻影」、「夢」カードとしても扱う。",
+            ("架空", "幻影", "夢"),
+            True,
+        ),
+    ],
+)
+def test_rule_names(text: str, names: tuple[str, ...], also: bool) -> None:
+    card = _monster(7, "架空の何か", text + "\n①：１枚ドローする。")
+    assert rule_names(card) == RuleName(names, also)
+
+
+def test_rule_names_ignores_level_and_reads_pendulum_text() -> None:
+    level = _monster(8, "架空の巨人", "ルール上、このカードのレベルは１２として扱う。")
+    assert rule_names(level) is None
+    pend = _monster(
+        9, "架空の振り子", "", pendulum_text="このカード名はルール上「架空」カードとしても扱う。"
+    )
+    assert rule_names(pend) == RuleName(("架空",), True)
+
+
+def test_rule_name_marks_in_search_and_show(capsys: pytest.CaptureFixture[str]) -> None:
+    cards = [
+        _monster(10, "架空の別名", "このカード名はルール上「幻影」カードとしても扱う。"),
+        _monster(11, "架空の改名", "このカード名はルール上「架空の剣士」として扱う。"),
+    ]
+    run_search(_search_args(), cards)
+    out = capsys.readouterr().out
+    assert "[ルール上「幻影」カードとしても扱う]" in out
+    assert "[ルール上「架空の剣士」として扱う]" in out
+    run_show(argparse.Namespace(names=["架空の別名"]), cards)
+    assert "ルール上の名前: 「幻影」カードとしても扱う" in capsys.readouterr().out
+    # not part of the name condition
+    assert search(cards, CardFilter(names=["幻影"])) == []

@@ -15,8 +15,9 @@ from __future__ import annotations
 import html
 import re
 import sys
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence, Set
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 
 import psycopg
 import requests
@@ -24,6 +25,9 @@ import requests
 from ocg_card_db.client import HEADERS
 from ocg_card_db.decks import Deck, parse_deck_html
 from ocg_card_db.rate_limit import RateLimiter
+
+if TYPE_CHECKING:
+    from ocg_card_db.search import Card
 
 SITE = "https://www.db.yugioh-card.com/yugiohdb"
 TRENDS_URL = f"{SITE}/trends_search.action"
@@ -370,3 +374,129 @@ def load_adoption(conn: psycopg.Connection[tuple[object, ...]]) -> dict[int, Ado
         )
         for r in rows
     }
+
+
+# ---------------------------------------------------------------- hiding (measurement)
+
+HIDE_ENV = "OCG_HIDE_ADOPTION"
+
+
+def parse_hidden(value: str, cards: Sequence[Card]) -> tuple[set[int], list[str]]:
+    """Resolve card names separated by newlines, commas or 「、」 to cids.
+
+    Names are matched like ``cards show`` (spaces and width ignored). Returns the cids and the
+    names that matched no card.
+    """
+    from ocg_card_db.search import find_by_name
+
+    cids: set[int] = set()
+    unknown: list[str] = []
+    for name in re.split(r"[\n,、]", value):
+        name = name.strip()
+        if not name:
+            continue
+        card, _ = find_by_name(cards, name)
+        if card is None:
+            unknown.append(name)
+        else:
+            cids.add(card.cid)
+    return cids, unknown
+
+
+def hide_adoption(adoption: Mapping[int, Adoption], hidden: Set[int]) -> dict[int, Adoption]:
+    """Adoption without the hidden cards: they look like cards with no collected deck."""
+    return {cid: a for cid, a in adoption.items() if cid not in hidden}
+
+
+def hide_trends(
+    trends: Sequence[tuple[int, str, list[int]]], hidden: Set[int]
+) -> list[tuple[int, str, list[int]]]:
+    """The ranking without the hidden cards among the main cards of each entry."""
+    return [(rank, label, [c for c in cids if c not in hidden]) for rank, label, cids in trends]
+
+
+# ---------------------------------------------------------------- co-occurrence
+
+SECTIONS = ("main", "extra", "side")
+
+
+@dataclass(frozen=True, slots=True)
+class DeckCards:
+    """The cards of one collected deck, by section."""
+
+    category_label: str
+    sections: Mapping[str, frozenset[int]]
+
+    def all_cards(self) -> frozenset[int]:
+        return frozenset().union(*self.sections.values())
+
+
+@dataclass(frozen=True, slots=True)
+class CooccurRow:
+    cid: int
+    decks: int  # decks with the target that also hold this card
+    by_category: tuple[tuple[str, int], ...]  # (category label, decks), most decks first
+
+
+@dataclass(frozen=True, slots=True)
+class Cooccurrence:
+    target: int
+    decks: int  # decks holding the target (in the given section)
+    rows: tuple[CooccurRow, ...]
+
+
+def load_deck_cards(conn: psycopg.Connection[tuple[object, ...]]) -> dict[DeckRef, DeckCards]:
+    """The cards of every collected deck (empty if none collected)."""
+    exists = conn.execute("SELECT to_regclass('public_deck_cards') IS NOT NULL").fetchone()
+    if not exists or not exists[0]:
+        return {}
+    labels = {
+        DeckRef(str(r[0]), int(r[1])): str(r[2])  # type: ignore[call-overload]
+        for r in conn.execute("SELECT cgid, dno, category_label FROM public_decks").fetchall()
+    }
+    parts: dict[DeckRef, dict[str, set[int]]] = {}
+    for cgid, dno, section, cid in conn.execute(
+        "SELECT cgid, dno, section, cid FROM public_deck_cards"
+    ).fetchall():
+        ref = DeckRef(str(cgid), int(dno))  # type: ignore[call-overload]
+        parts.setdefault(ref, {s: set() for s in SECTIONS})[str(section)].add(int(cid))  # type: ignore[call-overload]
+    return {
+        ref: DeckCards(labels.get(ref, ""), {s: frozenset(c) for s, c in secs.items()})
+        for ref, secs in parts.items()
+    }
+
+
+def cooccurrence(
+    decks: Mapping[DeckRef, DeckCards],
+    target: int,
+    section: str | None = None,
+    hidden: Set[int] = frozenset(),
+) -> Cooccurrence:
+    """Cards found in the same collected decks as ``target``.
+
+    A deck counts when it holds the target (in ``section`` if given); its other cards count in
+    any section. Hidden cards are neither a target nor a result. Most decks first, then newest
+    (higher cid) first. A count of decks, not an adoption rate.
+    """
+    if target in hidden:
+        return Cooccurrence(target, 0, ())
+    with_target = [
+        d
+        for d in decks.values()
+        if target in (d.sections.get(section, frozenset()) if section else d.all_cards())
+    ]
+    per_card: dict[int, dict[str, int]] = {}
+    for d in with_target:
+        for cid in d.all_cards() - {target} - hidden:
+            cats = per_card.setdefault(cid, {})
+            cats[d.category_label] = cats.get(d.category_label, 0) + 1
+    rows = [
+        CooccurRow(
+            cid,
+            sum(cats.values()),
+            tuple(sorted(cats.items(), key=lambda kv: (-kv[1], kv[0]))),
+        )
+        for cid, cats in per_card.items()
+    ]
+    rows.sort(key=lambda r: (-r.decks, -r.cid))
+    return Cooccurrence(target, len(with_target), tuple(rows))

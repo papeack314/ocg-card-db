@@ -39,6 +39,30 @@ uv run ocg-card-db fetch --max-pages 1
 > 通常モードは最新側の既存カードに到達した時点で停止するため、未取得の古いカードを補完できません。
 > エラッタ (テキスト修正) の反映も `--full` で行います。
 
+## カードを探す (シナジー探し)
+
+取り込んだカードを、テキストの正規表現とプロパティで探せます。Claude Code のスキル `synergy`
+(`.claude/skills/synergy/`) がこれらのコマンドを使って、デッキに相性の良いカードを根拠つきで探します。
+
+```sh
+# 光属性・ランク7のエクシーズモンスター
+uv run ocg-card-db cards search --type monster --attribute 光 --monster-type エクシーズ --rank 7
+# カードのプロパティとテキストを効果ごとに表示
+uv run ocg-card-db cards show 死者蘇生
+# デッキレシピの中身
+uv run ocg-card-db cards deck evals/synergy/decks/elfnote.yaml
+
+# 公式DBの人気デッキランキングと公開デッキを取り込み、カードに採用例を示す (一定間隔でアクセスする)
+uv run ocg-card-db decks fetch
+uv run ocg-card-db cards trends
+uv run ocg-card-db cards cooccur 'レイズ・ムーンの帳 シエロ'
+```
+
+- コマンドの詳細は [CLI 契約](specs/003-synergy-text-search/contracts/cli.md) と
+  [道具の使い方](.claude/skills/synergy/reference.md) を参照してください。
+- 方針は [シナジー探しの戦略](docs/strategy/synergy-agent.md)、質の測り方は
+  [quickstart](specs/003-synergy-text-search/quickstart.md) の 6 にあります。
+
 ## ローカルDBの操作
 
 ```sh

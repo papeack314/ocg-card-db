@@ -4,8 +4,10 @@ from typing import Any
 import psycopg
 import pytest
 
-from ocg_card_db import cli, sync
+from ocg_card_db import cli, public_decks, sync
+from ocg_card_db.cli import CardsData
 from ocg_card_db.models import SyncResult
+from ocg_card_db.search import Card
 from tests.unit.fakes import InMemoryCardRepository
 
 URL = "postgresql://example/db"
@@ -164,3 +166,77 @@ def test_interrupt_exits_130_and_prints_summary(
     calls["result"] = SyncResult(inserted=100, pages_fetched=1, stop_reason="interrupted")
     assert cli.main(["fetch"]) == 130
     assert "停止理由: interrupted" in capsys.readouterr().out
+
+
+# ---------------------------------------------------------------- cards (003)
+
+
+@pytest.fixture
+def cards_data(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> CardsData:
+    """Replace the local database read of the ``cards`` commands with fictional data."""
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("DATABASE_URL", URL)
+    monkeypatch.delenv(public_decks.HIDE_ENV, raising=False)
+    cards = [
+        Card(1, "架空の蘇生", card_type="魔法", text="", spell_trap_type="通常"),
+        Card(2, "架空の壺", card_type="魔法", text="", spell_trap_type="通常"),
+    ]
+    data = CardsData(
+        cards=cards,
+        adoption={1: public_decks.Adoption(main=2, by_category=(("架空", 2),))},
+        trends=[(1, "架空", [1, 2])],
+        deck_cards={
+            public_decks.DeckRef("a", 1): public_decks.DeckCards(
+                "架空", {"main": frozenset({1, 2}), "extra": frozenset(), "side": frozenset()}
+            )
+        },
+    )
+    monkeypatch.setattr(cli, "load_cards_data", lambda url, command: data)
+    return data
+
+
+def test_hidden_card_shows_no_adoption_silently(
+    cards_data: CardsData, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert cli.main(["cards", "show", "架空の蘇生"]) == 0
+    assert "[採用例: 2 メイン (架空 2)]" in capsys.readouterr().out
+    monkeypatch.setenv(public_decks.HIDE_ENV, "架空の蘇生、存在しない")
+    assert cli.main(["cards", "show", "架空の蘇生"]) == 0
+    captured = capsys.readouterr()
+    assert "[採用例なし]" in captured.out
+    assert "隠" not in captured.out and public_decks.HIDE_ENV not in captured.out
+    assert "存在しない" in captured.err
+
+
+def test_hidden_card_is_removed_from_trends_and_cooccur(
+    cards_data: CardsData, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv(public_decks.HIDE_ENV, "架空の蘇生")
+    assert cli.main(["cards", "trends"]) == 0
+    assert "架空の蘇生" not in capsys.readouterr().out
+    assert cli.main(["cards", "cooccur", "架空の壺"]) == 0
+    out = capsys.readouterr().out
+    assert "架空の壺 を含む公開デッキ: 1 件" in out
+    assert "架空の蘇生" not in out.split("\n", 1)[1]
+
+
+def test_cooccur_output_and_options(
+    cards_data: CardsData, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert cli.main(["cards", "cooccur", "架空の蘇生", "--section", "main"]) == 0
+    assert "- 架空の壺 1/1 (架空 1)" in capsys.readouterr().out
+    assert cli.main(["cards", "cooccur", "架空の蘇生", "--section", "extra"]) == 0
+    assert "を含む公開デッキ: 0 件" in capsys.readouterr().out
+    assert cli.main(["cards", "cooccur", "存在しない"]) == 2
+    args = cli.build_parser().parse_args(["cards", "cooccur", "架空の壺"])
+    assert args.limit == 30 and args.section is None
+    with pytest.raises(SystemExit):
+        cli.build_parser().parse_args(["cards", "cooccur", "架空の壺", "--section", "deck"])
+
+
+def test_cooccur_without_collected_decks(
+    cards_data: CardsData, capsys: pytest.CaptureFixture[str]
+) -> None:
+    cards_data.deck_cards = {}
+    assert cli.main(["cards", "cooccur", "架空の壺"]) == 2
+    assert "decks fetch" in capsys.readouterr().out

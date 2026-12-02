@@ -127,6 +127,19 @@ def build_parser() -> argparse.ArgumentParser:
         help="指定したカードがこの区分に入っているデッキだけを数える",
     )
     co.add_argument("--limit", type=_positive_int, default=30)
+    so = csub.add_parser(
+        "sources",
+        help="指定したカードを手札に加える・セット・墓地へ送る・特殊召喚する等の効果を逆に引く",
+    )
+    so.add_argument("name", help="カード名")
+    so.add_argument(
+        "--verb",
+        action="append",
+        default=[],
+        help="手札 / セット / 墓地 / 特殊召喚 / 装備 / 除外 (複数は or)",
+    )
+    so.add_argument("--theme", default=None, help="効果を持つカードをこのテーマのカードに限る")
+    so.add_argument("--limit", type=_positive_int, default=50)
     se.add_argument(
         "--adopted", action="store_true", help="集めた公開デッキに採用例があるカードだけ"
     )
@@ -276,6 +289,10 @@ def run_cards(args: argparse.Namespace) -> int:
             return search.run_show(args, data.cards, adoption)
         if args.cards_command == "trends":
             return search.run_trends(public_decks.hide_trends(data.trends, hidden), data.cards)
+        if args.cards_command == "sources":
+            from ocg_card_db import sources
+
+            return sources.run_sources(args, data.cards, adoption)
         if args.cards_command == "cooccur":
             return search.run_cooccur(args, data.cards, data.deck_cards, hidden)
         return search.run_deck(args, data.cards, adoption)

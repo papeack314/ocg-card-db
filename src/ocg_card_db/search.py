@@ -450,7 +450,7 @@ def run_show(
             status = 2
             continue
         reading = f" (読み: {card.ruby})" if card.ruby else ""
-        print(f"## {card.name}{reading}")
+        print(f"## {card.name}{reading} (cid {card.cid})")
         print(card.summary() + _adoption_mark(card, adoption))
         rn = rule_names(card)
         if rn:

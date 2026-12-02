@@ -207,6 +207,12 @@ GENERIC_HEADS = frozenset(
 )
 # Specificity of a match, for ordering: the card's name, a theme, properties, a spell / trap kind.
 SCORE_NAME, SCORE_THEME, SCORE_PROPERTY, SCORE_KIND = 3, 2, 1, 0
+SCORE_HEADINGS = {
+    SCORE_NAME: "カード名で指定",
+    SCORE_THEME: "テーマ (「X」) で指定",
+    SCORE_PROPERTY: "性質 (属性・種族・数値・種類) で指定",
+    SCORE_KIND: "魔法・罠の種類だけで指定",
+}
 
 
 def _phrase_score(segment: str, head: str, quotes: Sequence[str], card: Card) -> int | None:
@@ -342,7 +348,11 @@ def run_sources(
     limit = int(getattr(args, "limit", 50))
     print(f"《{target.name}》({target.summary()}) を手札・場・墓地などへ動かせる効果の候補")
     print(f"{len(hits)} 件 (新しい順に {min(len(hits), limit)} 件を表示)")
+    heading = None
     for h in hits[:limit]:
+        if SCORE_HEADINGS[h.score] != heading:
+            heading = SCORE_HEADINGS[h.score]
+            print(f"## {heading}")
         zone = f"{h.zone}→" if h.zone else ""
         print(f"- {h.card.name} {h.label} [{zone}{h.verb}]{_adoption_mark(h.card, adoption)}")
         print(f"    {h.sentence}")

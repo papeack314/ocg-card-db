@@ -163,6 +163,7 @@ def test_run_sources_orders_by_score_and_filters(capsys: pytest.CaptureFixture[s
     assert run_sources(args, cards) == 0
     out = capsys.readouterr().out
     assert out.index("架空の呼び手") < out.index("架空乙女リバイブ")
+    assert out.index("## カード名で指定") < out.index("## テーマ (「X」) で指定")
     args = argparse.Namespace(
         name="架空乙女ノーマル", verb=["手札"], theme="カクウオトメ", limit=50
     )

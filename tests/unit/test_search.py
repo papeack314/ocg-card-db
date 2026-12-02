@@ -211,6 +211,8 @@ def test_rule_name_marks_in_search_and_show(capsys: pytest.CaptureFixture[str]) 
     assert "[ルール上「幻影」カードとしても扱う]" in out
     assert "[ルール上「架空の剣士」として扱う]" in out
     run_show(argparse.Namespace(names=["架空の別名"]), cards)
-    assert "ルール上の名前: 「幻影」カードとしても扱う" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "ルール上の名前: 「幻影」カードとしても扱う" in out
+    assert "## 架空の別名 (cid 10)" in out
     # not part of the name condition
     assert search(cards, CardFilter(names=["幻影"])) == []

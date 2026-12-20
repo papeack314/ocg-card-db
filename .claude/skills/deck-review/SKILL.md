@@ -26,7 +26,7 @@ disable-model-invocation: false
 
 1. `knowledge/decks/<デッキ>/README.md` (今の構築・方針・入れ替えの前提・未解決の問い)、`decisions.md` (これまでの決定と理由)、
    `matchups.md` (相手ごとの見立て・入れ替え表)、`results.md` (成績) を読む。
-2. 問いに関係する相手の `knowledge/opponents/<相手>.md` と、`knowledge/regulation.md` (枚数の制限) を読む。
+2. 問いに関係する相手の `knowledge/opponents/<相手>.md` と、枚数の上限 (`limit-regulation` スキルの `check`。リストが古ければ取り込み直す) を確かめる。
 3. デッキのフォルダがなければ、knowledge-base.md の雛形で作る。
 
 - 今の構築は、README の「今の構築」(recipes/ の基のレシピと、そこからの差分) を正とする。`tmp/` の HTML は元の資料で、

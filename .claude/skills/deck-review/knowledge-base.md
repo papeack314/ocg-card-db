@@ -8,7 +8,8 @@
 ```
 knowledge/
 ├── README.md                  # この置き場所の説明 (このファイルを指す)
-├── regulation.md              # 枚数の制限 (DBにないので、ユーザーに聞いたものを日付つきで)
+├── regulation.md              # 枚数の制限の索引 (limit-regulation スキルが管理)
+├── regulation/<適用日>.md     # 公式のリミットレギュレーション (fetch の出力。手で直さない)
 ├── opponents/<相手>.md        # 相手のデッキの動き・耐性・除く手段。自分のデッキの視点を入れない
 └── decks/<デッキ>/
     ├── README.md              # 今の構築、方針、指標、未解決の問い、ファイルの一覧
@@ -141,8 +142,4 @@ DBのリスト (`cards deck` の対象、採用数)、記事、ユーザーが�
 
 ### regulation.md
 
-```markdown
-| カード | 枚数 | 聞いた日 | 出典 |
-```
-
-制限は改訂で変わる。新しい改訂の時期を過ぎたら、ユーザーに確かめ直す。
+`limit-regulation` スキル (`../limit-regulation/SKILL.md`) が管理する。取り込んだ公式のリストの索引。

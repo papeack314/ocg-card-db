@@ -1,0 +1,51 @@
+# Provisional cards of PRIDE AND SOUL (2027-01-23), not yet in the sources of ocgsim.
+# One row of the table `datas` per card; the script is c<id>.lua. Link markers are in `def`:
+# those of 001 and 002 are guesses. Remove this directory once ocgsim ships the real cards.
+
+[[card]]
+name = "Evil★Twin リィラ・ジェイル"
+id = 100999001
+alias = 0
+setcode = 22282581
+type = 67108897
+atk = 100
+def = 8
+level = 1
+race = 8
+attribute = 32
+
+[[card]]
+name = "Evil★Twin's テッキー"
+id = 100999002
+alias = 0
+setcode = 341
+type = 67108897
+atk = 500
+def = 34
+level = 2
+race = 8
+attribute = 32
+
+[[card]]
+name = "Evil★Twin リリートゥ"
+id = 100999003
+alias = 0
+setcode = 1456016195925
+type = 67108897
+atk = 3300
+def = 170
+level = 4
+race = 8
+attribute = 32
+
+[[card]]
+name = "Evil★Twin レガシー"
+id = 100999004
+alias = 0
+setcode = 341
+type = 1048580
+atk = 0
+def = 0
+level = 0
+race = 0
+attribute = 0

@@ -144,6 +144,7 @@ python3 .claude/skills/deck-review/scripts/hand_odds.py --deck 40 --seen 5 --see
 - 公式のQ&A・補足情報かユーザーで確かめた裁定は `../synergy/rulings.md` に書き足す。確かめていない裁定は
   README の「未解決の問い」に置く。
 - 見直しが要るが、まだ検討していないことは README の「未解決の問い」に書く (`decisions.md` には書かない)。
-- `knowledge/` と `rulings.md` の更新は、話題の区切りごとに確認なしで main へ直接コミットし、返答で1行報告する。
-  push はしない。ナレッジ以外の変更 (SKILL.md・スクリプト・コード) は同じコミットに入れない
+- `knowledge/` と `rulings.md` は確認なしで更新してよいが、コミットはユーザーの指示があるまでしない。指示があれば
+  main へ直接コミットする (ブランチ・PR は不要)。更新したら、内容と未コミットであることを返答で1行報告する。
+  push も指示を待つ。ナレッジ以外の変更 (SKILL.md・スクリプト・コード) は同じコミットに入れない
   (constitution の「ナレッジの更新のコミット」、運用者、2026-12-20)。

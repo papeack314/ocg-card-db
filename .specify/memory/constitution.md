@@ -1,15 +1,3 @@
-<!--
-Sync Impact Report
-- Version change: 1.1.0 → 1.2.0
-- Modified principles: none
-- Added sections: none (Development Workflow に「エージェントによるコミット」の項を追加)
-- Removed sections: none
-- Other: tasks.md まで整理された実装は、エージェントが自らの判断でコミットしてよいとした
-  (運用者、2026-12-02)。push・PR・マージは従来どおり運用者の指示による
-- Templates: plan / spec / tasks のテンプレートは変更不要 (コミット前の品質ゲートは既に含む)
-- Follow-up TODOs: none
--->
-
 # ocg-card-db Constitution
 
 ## Core Principles
@@ -78,8 +66,22 @@ Sync Impact Report
   - 完了したタスクに `tasks.md` で印を付け、コミットの説明に対応するタスクを書く (SHOULD)。
   - push、プルリクエストの作成、main へのマージは、従来どおり運用者の指示を待つ (MUST)。
   - `tasks.md` にない作業 (仕様の外の変更、試行、測定の記録など) のコミットは、運用者の指示を待つ (MUST)。
+    ただし、下の「ナレッジの更新のコミット」に当たるものを除く。
 
   理由: タスクとして合意済みの範囲は、区切りごとにコミットしたほうが変更を追いやすく、確認の往復も減るため。
+- **ナレッジの更新のコミット**: `knowledge/` 配下と、各スキルの裁定のファイル (`.claude/skills/*/rulings.md`)
+  の更新は、次のとおり扱う (運用者、2026-12-20)。
+  - AI エージェントは、内容の区切り (1つの話題の追記・修正) ごとに、運用者の確認を待たずに main へ直接
+    コミットしてよい (MAY)。作業ブランチとプルリクエストは作らない。
+  - Markdown などのコードでないファイルは、原則 II の品質ゲートの対象外とする。`knowledge/` 配下の Python
+    (シミュレーションのスクリプトなど) は、`ruff format` と `ruff check` を通してからコミットする (MUST)。
+  - コミットしたら、その返答でコミットした内容を1行で報告する (MUST)。
+  - push は運用者の指示を待つ (MUST)。
+  - 同じコミットに、ナレッジ以外の変更 (`src/`・`tests/` のコード、スキルの手順 (`SKILL.md`)、スキルの
+    スクリプト、本憲章) を含めてはならない (MUST NOT)。それらは従来の手順に従う。
+
+  理由: ナレッジは会話の中で少しずつ増え、誤りは後の会話や `git revert` で直せる。確認の往復を減らし、
+  書いた知見がコミットされずに残るのを防ぐため。
 
 ## Governance
 
@@ -92,4 +94,4 @@ MINOR は原則・セクションの追加または指針の大幅な拡充、PA
 すべての変更とレビューは本憲章への準拠を確認しなければならない (MUST)。正当な理由による
 逸脱は、変更の説明に記録すること。
 
-**Version**: 1.2.0 | **Ratified**: 2026-11-23 | **Last Amended**: 2026-12-02
+**Version**: 1.4.0 | **Ratified**: 2026-11-23 | **Last Amended**: 2026-12-20

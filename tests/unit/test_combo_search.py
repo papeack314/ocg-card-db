@@ -5,7 +5,7 @@ import importlib.util
 import json
 import sqlite3
 from pathlib import Path
-from types import ModuleType
+from types import ModuleType, SimpleNamespace
 from typing import Any
 
 import pytest
@@ -130,6 +130,22 @@ def test_saved_hands_match_their_seeds(model: Any) -> None:
         assert search.sample_hand(model, build, int(seed)) == hand.split()
 
 
+def test_combo_hands_respect_the_copies_in_the_build() -> None:
+    fake = SimpleNamespace(BUILDS={"b": {"A": 1, "B": 2, "C": 0}})
+    assert search.combo_hands(fake, "b", 2) == [("A", "B"), ("B", "B")]
+
+
+def test_minimal_combinations_count_the_lines_of_their_parts() -> None:
+    values = {
+        ("A",): {"worst": 0.0},
+        ("A", "B"): {"worst": 3.0},
+        ("A", "B", "C"): {"worst": 2.0},  # reaches 3 through A+B: not minimal
+        ("B", "C"): {"worst": 1.0},
+        ("B", "C", "D"): {"worst": 3.5},
+    }
+    assert search.minimal(values, "worst", 3) == [("A", "B"), ("B", "C", "D")]
+
+
 def test_merge_keeps_the_better_value_per_hand() -> None:
     row = {"build": "x", "lock": "2", "seed": "0", "hand": "KS DR"}
     a = {**row, "open": "5", "ash": "1", "imperm": "3", "worst": "1"}
@@ -170,6 +186,6 @@ def test_provisional_cards_go_only_into_the_copy(
 def test_engine_files_of_the_routes_exist() -> None:
     folder = COMBOS / DECK / "engine"
     for route in search.load_routes(DECK).values():
-        for scenario, steps in route["engine"]:
+        for scenario, steps, *_ in route["engine"]:
             assert json.loads((folder / scenario).read_text("utf-8"))["version"] == 1
             assert (folder / steps).read_text("utf-8").strip()

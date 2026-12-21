@@ -70,6 +70,8 @@ python3 $S best <デッキ> --hand KS,DR,DR,DR,DR --draws fw --width 250   # フ
 python3 $S hits <デッキ> <ルート>                              # 保存したルートに手札誘発を1枚ずつ当てる
 python3 $S hands <デッキ> --seeds 0-25 --out tmp/hands.csv     # ランダムな初手の平均 (約1分。番号を変えて書き足す)
 python3 $S table tmp/hands.csv                                 # 合わせて表にする
+python3 $S combos <デッキ> --size 2 --out tmp/combos.csv        # 2枚の組ごとに、手札誘発を受けた後の残り (残りは DR)
+python3 $S minimal tmp/combos.csv                              # 悪いほうを受けても3以上残る、最小の組
 ```
 
 - 値はすべて「少なくともこれだけ届く」という下限。届かないと言う前に、幅 (`--width`) と時間 (`--seconds`) を広げ、
@@ -77,6 +79,8 @@ python3 $S table tmp/hands.csv                                 # 合わせて表
 - 時間で打ち切る探索なので、ほかの重い処理と同時に走らせない。値が低く出る。
 - いちばん大きい盤面のルートと、手札誘発に強いルートは、たいてい別のもの。両方を探して並べる。
 - 手札誘発への強さは、いちばん効く1か所に1枚受けた後の残りで比べる。受ける機会の数では比べない。
+  「どんな手札なら貫通できるか」は `combos` で組ごとに測る。大きい組の探索は小さい組のルートを取りこぼすことがあるので、
+  `minimal` は一部のカードで届く値もその組の値として数える。
 
 ### 4. エンジンで確かめる
 
@@ -87,6 +91,10 @@ python3 $S table tmp/hands.csv                                 # 合わせて表
 python3 knowledge/combos/engine.py home <デッキ>    # 未収録のカードがあるときだけ。元の保存場所は変えない
 python3 knowledge/combos/engine.py check <デッキ>   # routes.toml の engine に書いた組をすべて再生する
 ```
+
+`.route` の1行は、選択肢の表示のうち1つだけに含まれる文字列でなければならない。ある表示が別の表示の先頭と同じで選べない
+(2体を選ぶ「カード A・B」と3体を選ぶ「カード A・B・C」) ときは、そこまでを選択肢の番号の列 (`ocgsim route --moves`) で進め、
+残りを別の `.route` に分ける。routes.toml の engine には `[場面, 手順, 番号のファイル]` と3つ目を書く (例: ピィニャの PEPO)。
 
 未収録の新カードは `engine/provisional/` に仮のスクリプトを置く。テキストの出どころ (OCR・転載記事) と、推測で埋めた点
 (リンクマーカーなど) を書く。既存のスクリプトを元にしたら、作者とライセンスも残す。

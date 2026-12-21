@@ -151,6 +151,9 @@ EXTRA = dict(
 DK = tuple(BUILDS["デモンスミス型"])
 W_LOCK = 2.0  # value of the lock of グリフォン② (decided by the operator, 2026-12-21)
 DRAW = 0.5  # value of one draw (decided by the operator)
+# ① of シーザー has no once-per-turn limit: up to two negations with its two materials, but only of
+# activations that include a Special Summon. Counted 1 unless the opponent makes two of those.
+W_CAESAR = 1.0
 COUNT = ""  # "fw" / "g": keep states apart by the opponent's draws (フワロス / 増殖するG)
 ML_SRC = {"KS", "LS", "KF", "SW", "LT", "KD", "LJ", "RQ", "EK", "EL", "CR"}
 
@@ -1348,7 +1351,7 @@ def evaluate(t):
         v += 1
         p += ("ディエスイレ①の無効",)
     if "CS" in f:
-        v += 1
+        v += W_CAESAR
         p += ("シーザー①の無効",)
     if "JB" in f:
         v += 1
@@ -1387,11 +1390,13 @@ DEFAULT_BUILD = "デモンスミス型"
 TRAPS = ("うらら", "泡影/ヴェーラー", "わらし")
 
 
-def configure(lock=None, count=None):
+def configure(lock=None, count=None, caesar=None):
     """Set the value of the lock and which draws of the opponent keep states apart."""
-    global W_LOCK, COUNT
+    global W_LOCK, COUNT, W_CAESAR
     if lock is not None:
         W_LOCK = lock
+    if caesar is not None:
+        W_CAESAR = caesar
     if count is not None:
         COUNT = count
 

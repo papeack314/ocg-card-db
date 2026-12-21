@@ -182,16 +182,21 @@ def hits(model: ModuleType, labels: list[str], states: list[State]) -> list[tupl
 _model: ModuleType
 
 
-def _init(deck: str, lock: float | None, count: str) -> None:
+def weights(args: argparse.Namespace) -> dict[str, float]:
+    """Other weights of the model, from ``--weight NAME=VALUE`` (passed to ``configure``)."""
+    return {k: float(v) for k, v in (w.split("=", 1) for w in args.weight)}
+
+
+def _init(deck: str, lock: float | None, count: str, other: dict[str, float]) -> None:
     global _model
     _model = load_model(deck)
-    _model.configure(lock=lock, count=count)
+    _model.configure(lock=lock, count=count, **other)
 
 
 def _pool(args: argparse.Namespace, count: str = "") -> Any:
     # Leave one core free: the searches are limited by time, so an overloaded machine lowers them.
     n = args.jobs or max(1, (os.cpu_count() or 2) - 1)
-    return Pool(n, initializer=_init, initargs=(args.deck, args.lock, count))
+    return Pool(n, initializer=_init, initargs=(args.deck, args.lock, count, weights(args)))
 
 
 def _show(model: ModuleType, f: Found) -> None:
@@ -206,7 +211,7 @@ def _show(model: ModuleType, f: Found) -> None:
 
 def cmd_best(args: argparse.Namespace) -> None:
     model = load_model(args.deck)
-    model.configure(lock=args.lock, count=args.draws or "")
+    model.configure(lock=args.lock, count=args.draws or "", **weights(args))
     start = model.initial(args.hand.split(","), args.build or model.DEFAULT_BUILD)
     count = {"fw": 0, "g": 1}.get(args.draws)
     best, per = beam(model, start, args.width, args.seconds, count=count)
@@ -233,7 +238,7 @@ def cmd_hits(args: argparse.Namespace) -> None:
     """
     route = load_routes(args.deck)[args.route]
     model = load_model(args.deck)
-    model.configure(lock=args.lock)
+    model.configure(lock=args.lock, **weights(args))
     hand = route["hand"] + ["DR"] * (HAND_SIZE - len(route["hand"]))
     start = model.initial(hand, args.build or route.get("build", model.DEFAULT_BUILD))
     labels, states = replay(model, start, route["steps"])
@@ -362,7 +367,7 @@ def _hand_job(job: tuple[str, int, float]) -> dict[str, Any]:
 def cmd_hands(args: argparse.Namespace) -> None:
     lo, hi = map(int, args.seeds.split("-"))
     model = load_model(args.deck)
-    model.configure(lock=args.lock)
+    model.configure(lock=args.lock, **weights(args))
     build = args.build or model.DEFAULT_BUILD
     with _pool(args) as p:
         rows = p.map(_hand_job, [(build, s, args.seconds) for s in range(lo, hi)], chunksize=1)
@@ -424,6 +429,13 @@ def main(argv: list[str] | None = None) -> None:
         p.set_defaults(run=run)
         p.add_argument("deck", help="knowledge/combos/ のフォルダ名")
         p.add_argument("--lock", type=float, help="封殺の重み (省略時はモデルの値)")
+        p.add_argument(
+            "--weight",
+            action="append",
+            default=[],
+            metavar="NAME=VALUE",
+            help="モデルのほかの重み。configure に渡す (例: caesar=2)",
+        )
         p.add_argument("--jobs", type=int, help="並列の数")
         if width:
             p.add_argument("--width", type=int, default=width, help="探索の幅")

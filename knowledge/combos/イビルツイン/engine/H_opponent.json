@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "seed": 1,
+  "names": "names.json",
+  "turn": 2,
+  "turn_player": "opponent",
+  "phase": "main1",
+  "opponent_control": "agent",
+  "you": {
+    "main": [
+      {"code": 36326160, "count": 3},
+      {"code": 73810864, "count": 3},
+      {"code": 54257392, "count": 1},
+      {"code": 82699999, "count": 3},
+      {"code": 37582948, "count": 3},
+      {"code": 98360333, "count": 1},
+      {"code": 34365442, "count": 1},
+      {"code": 100999004, "count": 1},
+      {"code": 14558127, "count": 3},
+      {"code": 97268402, "count": 3},
+      {"code": 10045474, "count": 3},
+      {"code": 60764609, "count": 1},
+      {"code": 28803166, "count": 1},
+      {"code": 98567237, "count": 1},
+      {"code": 26434972, "count": 1}
+    ],
+    "extra": [
+      {"code": 9205573, "count": 2},
+      {"code": 36609518, "count": 2},
+      {"code": 6636319, "count": 1},
+      {"code": 93672138, "count": 1},
+      {"code": 100999001, "count": 1},
+      {"code": 100999002, "count": 1},
+      {"code": 100999003, "count": 1},
+      {"code": 65330383, "count": 1},
+      {"code": 4731783, "count": 1},
+      {"code": 2463794, "count": 1},
+      {"code": 49867899, "count": 1},
+      {"code": 46640168, "count": 1},
+      {"code": 32991300, "count": 1},
+      {"code": 79559912, "count": 1}
+    ],
+    "field": [
+      {"code": 79559912, "zone": "M1", "position": "attack", "materials": [60764609, 46640168]},
+      {"code": 4731783, "zone": "M0", "position": "attack"},
+      {"code": 34365442, "zone": "S0", "position": "set"},
+      {"code": 98360333, "zone": "S1", "position": "set"},
+      {"code": 100999004, "zone": "S2", "position": "set"}
+    ],
+    "hand": [
+      97268402
+    ],
+    "grave": [
+      14558127,
+      49867899,
+      9205573,
+      100999003,
+      36609518,
+      36326160,
+      100999001,
+      82699999,
+      36326160
+    ]
+  },
+  "opponent": {
+    "main": [
+      {"code": 33599853, "count": 3},
+      {"code": 70405001, "count": 2},
+      {"code": 88570003, "count": 2},
+      {"code": 97631303, "count": 2},
+      {"code": 41350417, "count": 2},
+      {"code": 36996508, "count": 2},
+      {"code": 48680970, "count": 1}
+    ],
+    "hand": [
+      33599853,
+      33599853,
+      70405001,
+      41350417,
+      88570003,
+      97631303
+    ],
+    "field": []
+  }
+}

@@ -1,5 +1,6 @@
 """Tests of the combo search in knowledge/combos (the Evil Twin model is the example)."""
 
+import argparse
 import importlib.util
 import json
 import sqlite3
@@ -42,7 +43,7 @@ def board(model: Any, **parts: Any) -> Any:
 def test_saved_routes_keep_their_values(capsys: pytest.CaptureFixture[str]) -> None:
     search.main(["check", DECK])
     out = capsys.readouterr().out
-    assert [line[:2] for line in out.splitlines()] == ["OK"] * 5
+    assert [line[:2] for line in out.splitlines()] == ["OK"] * len(search.load_routes(DECK))
 
 
 def test_check_fails_when_a_recorded_value_is_wrong(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -83,6 +84,19 @@ def test_lock_weight_is_configurable(model: Any) -> None:
     assert model.evaluate(state)[0] == 2
     model.configure(lock=0)
     assert model.evaluate(state)[0] == 0
+
+
+def test_caesar_can_count_two_negations(model: Any) -> None:
+    # ① of シーザー has no once-per-turn limit: one negation per material
+    state = board(model, mons=[("CS", "")])
+    assert model.evaluate(state)[0] == 1
+    model.configure(caesar=2)
+    assert model.evaluate(state)[0] == 2
+
+
+def test_weight_option_reaches_the_model() -> None:
+    args = argparse.Namespace(weight=["caesar=2", "lock=0.5"])
+    assert search.weights(args) == {"caesar": 2.0, "lock": 0.5}
 
 
 def test_hand_trap_and_nibiru_states(model: Any) -> None:

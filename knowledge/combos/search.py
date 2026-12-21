@@ -5,6 +5,7 @@
     python3 knowledge/combos/search.py hits  イビルツイン E
     python3 knowledge/combos/search.py check イビルツイン
     python3 knowledge/combos/search.py hands イビルツイン --seeds 0-50 --out tmp/hands.csv
+    python3 knowledge/combos/search.py combos ピィニャ --size 2 --out tmp/combos.csv
     python3 knowledge/combos/search.py table knowledge/combos/イビルツイン/hands.csv tmp/hands.csv
 
 Every number is a lower bound: the beam search can miss a better line, so widen it (``--width``,
@@ -17,6 +18,7 @@ from __future__ import annotations
 import argparse
 import csv
 import importlib.util
+import itertools
 import os
 import random
 import statistics
@@ -275,7 +277,9 @@ def sample_hand(model: ModuleType, build: str, seed: int) -> list[str]:
     return random.Random(seed).sample(deck, HAND_SIZE)
 
 
-def _candidates(model: ModuleType, start: State, width: int) -> list[tuple[float, list[str]]]:
+def _candidates(
+    model: ModuleType, start: State, width: int, scale: int = 1
+) -> list[tuple[float, list[str]]]:
     """Good routes of different shapes, not only the largest board.
 
     The route that survives a hand trap best is often not the one with the largest board, so keep
@@ -301,7 +305,7 @@ def _candidates(model: ModuleType, start: State, width: int) -> list[tuple[float
                     if k not in keep or len(steps) < len(keep[k]):
                         keep[k] = steps
                 cand.append((model.potential(ns, v), ns, np))
-        if not cand or time.monotonic() - t0 > 6:
+        if not cand or time.monotonic() - t0 > 6 * scale:
             break
         cand.sort(key=lambda x: -x[0])
         frontier = [(s, p) for _, s, p in cand[:width]]
@@ -312,17 +316,23 @@ def _candidates(model: ModuleType, start: State, width: int) -> list[tuple[float
     for v in sorted(by_value, reverse=True):
         if v >= max(by_value) - 3:
             out += [(v, x) for x in sorted(by_value[v], key=len)[:8]]
-    return out[:44]
+    return out[: 44 * scale]
 
 
 def _hand_job(job: tuple[str, int, float]) -> dict[str, Any]:
     """Best value left for one random hand: open, and after one hand trap at the worst place."""
     build, seed, seconds = job
+    hand = sample_hand(_model, build, seed)
+    return {"build": build, "seed": seed, "hand": " ".join(hand), **_measure(build, hand, seconds)}
+
+
+def _measure(build: str, hand: list[str], seconds: float, scale: int = 1) -> dict[str, float]:
+    """open / ash / imperm / worst of ``hand``: the value left after one hand trap at the worst
+    place, for the route that keeps the most. ``scale`` widens every search by that factor."""
     m, t0 = _model, time.monotonic()
-    hand = sample_hand(m, build, seed)
     start = m.initial(hand, build)
-    wide = beam(m, start, 600, seconds / 2, depth=32)[0]
-    routes = [(wide.value, wide.steps), *_candidates(m, start, 60)]
+    wide = beam(m, start, 600 * scale, seconds / 2, depth=32)[0]
+    routes = [(wide.value, wide.steps), *_candidates(m, start, 60 * scale, scale)]
     quick: dict[Any, float] = {}
     sure: dict[Any, float] = {}
     after: dict[Any, State] = {}
@@ -339,7 +349,7 @@ def _hand_job(job: tuple[str, int, float]) -> dict[str, Any]:
                 k = m.key(state)
                 after[k] = state
                 if k not in quick:
-                    quick[k] = beam(m, state, 30, 1.2, depth=26)[0].value
+                    quick[k] = beam(m, state, 30 * scale, 1.2 * scale, depth=26)[0].value
                 places[trap].append(k)
         found.append((value, places))
 
@@ -351,17 +361,18 @@ def _hand_job(job: tuple[str, int, float]) -> dict[str, Any]:
         for _ in range(6):
             places = r[1][trap]
             k = min(places, key=lambda k: sure.get(k, quick[k]), default=None)
-            if k is None or k in sure or quick[k] >= r[0] or time.monotonic() - t0 > 2 * seconds:
+            late = time.monotonic() - t0 > 2 * seconds * scale
+            if k is None or k in sure or quick[k] >= r[0] or late:
                 break
-            sure[k] = max(quick[k], beam(m, after[k], 250, 2.5, depth=32)[0].value)
+            sure[k] = max(quick[k], beam(m, after[k], 250 * scale, 2.5 * scale, depth=32)[0].value)
         return rough(r, trap)
 
     row: dict[str, Any] = {"open": max([v for v, _ in routes], default=0.0)}
     for col, group in (("imperm", ["imperm"]), ("ash", ["ash"]), ("worst", ["ash", "imperm"])):
         names = [traps[g] for g in group]
-        top = sorted(found, key=lambda r: (-min(rough(r, n) for n in names), -r[0]))[:4]
+        top = sorted(found, key=lambda r: (-min(rough(r, n) for n in names), -r[0]))[: 4 * scale]
         row[col] = max([0.0, *(min(fine(r, n) for n in names) for r in top)])
-    return {"build": build, "seed": seed, "hand": " ".join(hand), **row}
+    return row
 
 
 def cmd_hands(args: argparse.Namespace) -> None:
@@ -383,6 +394,90 @@ def cmd_hands(args: argparse.Namespace) -> None:
                 w.writeheader()
             w.writerows(rows)
     print_table(merge(rows))
+
+
+def combo_hands(model: ModuleType, build: str, size: int) -> list[tuple[str, ...]]:
+    """Every combination of ``size`` cards of the build (as many copies as it has)."""
+    counts = model.BUILDS[build]
+    kinds = [k for k, n in counts.items() if n]
+    out = []
+    for combo in itertools.combinations_with_replacement(kinds, size):
+        if all(combo.count(k) <= counts[k] for k in set(combo)):
+            out.append(combo)
+    return out
+
+
+def _combo_job(job: tuple[str, tuple[str, ...], float, int]) -> dict[str, Any]:
+    build, cards, seconds, scale = job
+    hand = [*cards, *["DR"] * (HAND_SIZE - len(cards))]
+    return {"build": build, "cards": " ".join(cards), **_measure(build, hand, seconds, scale)}
+
+
+def minimal(
+    values: dict[tuple[str, ...], dict[str, float]], column: str, at_least: float
+) -> list[tuple[str, ...]]:
+    """The combinations that keep ``at_least`` in ``column``, without a smaller one that does.
+
+    A hand can always play the line of a part of it, so a combination counts as reaching the value
+    when any measured part of it does (the search of a larger hand may miss that line).
+    """
+
+    def parts(c: tuple[str, ...]) -> Iterable[tuple[str, ...]]:
+        for n in range(1, len(c)):
+            yield from set(itertools.combinations(c, n))
+
+    def best(c: tuple[str, ...]) -> float:
+        return max([values[c][column], *(values[p][column] for p in parts(c) if p in values)])
+
+    hit = {c for c in values if best(c) >= at_least}
+    return sorted(
+        (c for c in hit if not any(p in hit for p in parts(c))), key=lambda c: (len(c), c)
+    )
+
+
+def cmd_combos(args: argparse.Namespace) -> None:
+    """Measure every combination of ``--size`` cards (the rest of the hand is DR)."""
+    model = load_model(args.deck)
+    model.configure(lock=args.lock, **weights(args))
+    build = args.build or model.DEFAULT_BUILD
+    jobs = [(build, c, args.seconds, args.scale) for c in combo_hands(model, build, args.size)]
+    with _pool(args) as p:
+        rows = p.map(_combo_job, jobs, chunksize=1)
+    if args.out:
+        out = Path(args.out)
+        new = not out.exists()
+        out.parent.mkdir(parents=True, exist_ok=True)
+        with out.open("a", newline="", encoding="utf-8") as f:
+            w = csv.DictWriter(f, ["build", "cards", *COLUMNS], lineterminator="\n")
+            if new:
+                w.writeheader()
+            w.writerows(rows)
+    print("| 手札 | " + " | ".join(COLUMNS.values()) + " |\n|---" * (len(COLUMNS) + 1) + "|")
+    for r in sorted(rows, key=lambda r: (-r["worst"], -r["ash"], -r["imperm"])):
+        print(f"| {r['cards']} | " + " | ".join(f"{r[c]:g}" for c in COLUMNS) + " |")
+    print_minimal(rows, args.at_least)
+
+
+def print_minimal(rows: Iterable[dict[str, Any]], at_least: float) -> None:
+    builds: dict[str, dict[tuple[str, ...], dict[str, float]]] = {}
+    for r in rows:
+        c = tuple(sorted(r["cards"].split()))
+        old = builds.setdefault(r["build"], {}).setdefault(c, dict.fromkeys(COLUMNS, 0.0))
+        for k in COLUMNS:
+            old[k] = max(old[k], float(r[k]))
+    for build, values in sorted(builds.items()):
+        print(f"\n{build}: 2つの悪いほうで {at_least:g} 以上残る最小の組")
+        for c in minimal(values, "worst", at_least):
+            cells = " ".join(f"{COLUMNS[k]} {values[c][k]:g}" for k in COLUMNS)
+            print(f"  {'＋'.join(c)}  {cells}")
+
+
+def cmd_minimal(args: argparse.Namespace) -> None:
+    rows: list[dict[str, Any]] = []
+    for name in args.files:
+        with open(name, encoding="utf-8") as f:
+            rows += csv.DictReader(f)
+    print_minimal(rows, args.at_least)
 
 
 def merge(rows: Iterable[dict[str, Any]]) -> dict[tuple[str, float], dict[int, dict[str, Any]]]:
@@ -455,6 +550,16 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--build")
     p.add_argument("--seeds", default="0-50", help="初手の番号 (例: 0-50)")
     p.add_argument("--out", help="結果を書き足す CSV")
+    p = command("combos", cmd_combos, "決めた枚数の組ごとに、手札誘発を受けた後の残り", 0, 16)
+    p.add_argument("--build")
+    p.add_argument("--size", type=int, default=2, help="組の枚数 (残りは DR)")
+    p.add_argument("--scale", type=int, default=3, help="探索を広げる倍率 (hands は 1)")
+    p.add_argument("--at-least", type=float, default=3, help="最小の組を出す基準")
+    p.add_argument("--out", help="結果を書き足す CSV")
+    p = sub.add_parser("minimal", help="combos の CSV を合わせて、最小の組を出す")
+    p.set_defaults(run=cmd_minimal)
+    p.add_argument("files", nargs="+")
+    p.add_argument("--at-least", type=float, default=3)
     p = sub.add_parser("table", help="hands の CSV を、手札ごとの良いほうで合わせて表にする")
     p.set_defaults(run=cmd_table)
     p.add_argument("files", nargs="+")

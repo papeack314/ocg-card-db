@@ -5,7 +5,8 @@
 
 ``home`` copies the current data of ocgsim to ``tmp/ocgsim-home/<deck>`` and adds the cards in
 ``<deck>/engine/provisional`` to the copy; the original data is never changed. ``check`` replays
-the routes listed in ``routes.toml`` (``engine = [[scenario, route], ...]``).
+the routes listed in ``routes.toml`` (``engine = [[scenario, route], ...]``; a third item names a
+file of choice numbers to start from).
 """
 
 from __future__ import annotations
@@ -63,9 +64,16 @@ def make_home(deck: str) -> Path:
     return target
 
 
-def replay(deck: str, scenario: str, route: str) -> dict[str, Any]:
+def replay(deck: str, scenario: str, route: str, moves: str = "") -> dict[str, Any]:
+    """Replay ``route``; with ``moves`` (a file of choice numbers) it starts after those choices.
+
+    The numbers are for a choice that no line of a route file can pick: a label that is contained in
+    another label of the same decision (two monsters, when three including them can also be chosen).
+    """
     folder = ROOT / deck / "engine"
     command = ["ocgsim", "route", str(folder / scenario), str(folder / route)]
+    if moves:
+        command += ["--moves", (folder / moves).read_text(encoding="utf-8").strip()]
     home = HOMES / deck
     if home.exists():
         command += ["--home", str(home)]
@@ -83,8 +91,8 @@ def check(deck: str) -> None:
         routes = tomllib.load(f)
     bad = 0
     for item in routes.values():
-        for scenario, route in item.get("engine", []):
-            status = replay(deck, scenario, route)["status"]
+        for scenario, route, *moves in item.get("engine", []):
+            status = replay(deck, scenario, route, *moves)["status"]
             bad += status != "completed"
             print(f"{'OK ' if status == 'completed' else 'NG '} {route}: {status}")
     if bad:

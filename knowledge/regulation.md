@@ -8,6 +8,7 @@
 | 適用日 | ファイル | 出典 | 取得日 |
 |---|---|---|---|
 | 2026-10-01 | [regulation/2026-10-01.md](regulation/2026-10-01.md) | https://www.yugioh-card.com/japan/event/limitregulation/?list=202610 | 2026-12-20 |
+| 2027-01-01 | [regulation/2027-01-01.md](regulation/2027-01-01.md) | https://www.yugioh-card.com/japan/event/limitregulation/?list=202701 | 2026-12-24 |
 
 ## ユーザーに聞いたもの (公式のリストを取り込む前の記録)
 

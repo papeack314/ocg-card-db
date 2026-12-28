@@ -30,13 +30,14 @@ def model() -> Any:
 
 def board(model: Any, **parts: Any) -> Any:
     """A state with the given monsters, set cards, Pendulum Zones and opponent's tokens."""
-    s = model.thaw(model.initial(parts.get("hand", ["DR"])))
+    s = model.thaw(model.initial(parts.get("hand", ["DR"]), parts.get("build", "純構築")))
     s.mons = [[k, flags, list(mats)] for k, flags, mats in parts.get("mons", [])]
     s.gy = list(parts.get("gy", []))
     s.st = list(parts.get("st", []))
     s.pz = list(parts.get("pz", []))
     s.fs = parts.get("fs", "")
     s.ot = parts.get("ot", 0)
+    s.lock = parts.get("lock", "")
     return s.freeze()
 
 
@@ -125,6 +126,32 @@ def test_opponents_tokens_count_only_with_the_fill_weight(model: Any) -> None:
         model.configure(fill=0)
 
 
+def test_generic_extra_deck_monsters_only_with_the_switch(model: Any) -> None:
+    assert "BA" not in model.initial(["DR"])[4]
+    model.configure(generic=1)
+    try:
+        assert {"BA", "LK", "SK"} <= set(model.initial(["DR"])[4])
+    finally:
+        model.configure(generic=0)
+
+
+def test_monsters_revived_by_shika_are_not_summon_material(model: Any) -> None:
+    model.configure(generic=1)
+    try:
+        state = board(model, gy=["PE", "RA"], mons=[("SK", "", [])])
+        moves = {x: after for after, x in model.successors(state)}
+        after = moves["四花繚乱② (ペロロ・ラパパンを墓地から)"]
+        labels = [x for _, x in model.successors(after)]
+        assert not any(x.startswith("S召喚") for x in labels)
+        # but プププニコール① may still attach them (attaching is not an Xyz Summon)
+        px = model.thaw(after)
+        px.mons.append(["PX", "", ["PU"]])
+        labels = [x for _, x in model.successors(px.freeze())]
+        assert any(x.startswith("プププニコール① (ペロロ・ラパパンを素材に)") for x in labels)
+    finally:
+        model.configure(generic=0)
+
+
 def test_dive_needs_a_token_but_keeps_it(model: Any) -> None:
     assert model.evaluate(board(model, st=["DV"]))[0] == 0
     state = board(model, st=["DV"], mons=[("PT", "", []), ("TK", "", [])])
@@ -152,6 +179,69 @@ def test_pendulum_summon_needs_both_scales(model: Any) -> None:
     one = board(model, hand=hand, pz=["PT"])
     assert any(x.startswith("P召喚") for _, x in model.successors(both))
     assert not any(x.startswith("P召喚") for _, x in model.successors(one))
+
+
+def test_a_ryzeal_hand_summon_locks_the_extra_deck_to_rank_4(model: Any) -> None:
+    state = board(
+        model, build="ライゼオル型", hand=["IC", "DR"], mons=[("PE", "", []), ("RA", "", [])]
+    )
+    labels = [x for _, x in model.successors(state)]
+    assert "S召喚 パレード (ラパパン＋ペロロ)" in labels
+    after = dict((x, s) for s, x in model.successors(state))[
+        "アイス・ライゼオル① (手札から特殊召喚) (その他の手札を墓地へ)"
+    ]
+    labels = [x for _, x in model.successors(after)]
+    assert not any(x.startswith("S召喚") for x in labels)
+    assert "X召喚 デュオドライブ (ペロロ＋ラパパン)" in labels
+
+
+def test_no_ryzeal_or_enma_after_poppom(model: Any) -> None:
+    # ポッポム①: only 幻想魔族 for the rest of the turn (ライゼオル, 炎魔, 罪宝 are not)
+    ryzeal = board(
+        model,
+        build="ライゼオル型",
+        hand=["IC", "DR"],
+        mons=[("PE", "", []), ("KR", "", [])],
+        lock="I",
+    )
+    labels = [x for _, x in model.successors(ryzeal)]
+    # a Normal Summon is still allowed, but not アイス① or デュオドライブ
+    assert [x for x in labels if "ライゼオル" in x or "デュオドライブ" in x] == [
+        "通常召喚 アイス・ライゼオル"
+    ]
+    s = model.thaw(ryzeal)
+    model.summon(s, "IC", "ns")
+    assert [x for _, x in model.successors(s.freeze())] == [""]  # アイス② can only decline
+    marte = board(model, build="白鴉型", mons=[("MT", "", [])], lock="I")
+    labels = [x for _, x in model.successors(marte) if x.startswith("マルト①")]
+    assert labels and all("炎魔" not in x and "罪宝" not in x for x in labels)
+
+
+def test_ice_summons_from_the_deck_only_when_normal_summoned(model: Any) -> None:
+    for src, pending in (("ns", ["IC2"]), ("p", [])):
+        s = model.thaw(board(model, build="ライゼオル型"))
+        model.summon(s, "IC", src)
+        assert s.pend == pending
+
+
+def test_ryzeal_and_hakua_interruptions(model: Any) -> None:
+    ryzeal = board(model, build="ライゼオル型", st=["HT"], mons=[("DN", "", ["IC", "SW", "PE"])])
+    assert model.evaluate(ryzeal)[0] == 4
+    # 幻姿 needs ディアベルゼ and a Fusion or Synchro Monster in the Extra Deck or on the field
+    hakua = board(model, build="白鴉型", st=["GS"], mons=[("ZH", "", [])])
+    assert model.evaluate(hakua)[0] == 2
+    assert model.evaluate(board(model, st=["GS"], mons=[("ZH", "", [])]))[0] == 1
+
+
+def test_marte_places_itself_and_summons_two_from_the_deck(model: Any) -> None:
+    state = board(model, build="白鴉型", hand=["DR"], mons=[("MT", "", [])])
+    moves = dict((x, s) for s, x in model.successors(state))
+    after = model.thaw(
+        moves["マルト① (その他の手札を墓地へ、白鴉の森の炎魔・白鴉の森の罪宝をデッキから)"]
+    )
+    assert sorted(m[0] for m in after.mons) == ["EN", "ZH"]
+    assert after.st == ["MTc"]
+    assert after.pend == ["EN2"]
 
 
 def test_engine_files_of_the_routes_exist() -> None:

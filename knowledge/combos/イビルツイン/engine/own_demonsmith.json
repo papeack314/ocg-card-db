@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "seed": 1,
+  "names": "names.json",
+  "you": {
+    "main": [
+      {"code": 36326160, "count": 3},
+      {"code": 73810864, "count": 3},
+      {"code": 54257392, "count": 1},
+      {"code": 82699999, "count": 3},
+      {"code": 37582948, "count": 3},
+      {"code": 98360333, "count": 1},
+      {"code": 34365442, "count": 1},
+      {"code": 100999004, "count": 1},
+      {"code": 14558127, "count": 3},
+      {"code": 97268402, "count": 3},
+      {"code": 10045474, "count": 3},
+      {"code": 60764609, "count": 1},
+      {"code": 28803166, "count": 1},
+      {"code": 98567237, "count": 1},
+      {"code": 26434972, "count": 1}
+    ],
+    "extra": [
+      {"code": 9205573, "count": 2},
+      {"code": 36609518, "count": 2},
+      {"code": 6636319, "count": 1},
+      {"code": 93672138, "count": 1},
+      {"code": 100999001, "count": 1},
+      {"code": 100999002, "count": 1},
+      {"code": 100999003, "count": 1},
+      {"code": 65330383, "count": 1},
+      {"code": 4731783, "count": 1},
+      {"code": 2463794, "count": 1},
+      {"code": 49867899, "count": 1},
+      {"code": 46640168, "count": 1},
+      {"code": 32991300, "count": 1}
+    ],
+    "hand": [
+      36326160,
+      14558127
+    ]
+  }
+}

@@ -23,6 +23,10 @@ It is written for speed, so it is not a rules engine:
   Summons from the Extra Deck are not modelled (whether a never-summoned Fusion/Synchro Pendulum
   monster may be Pendulum Summoned from there is not checked).
 
+- Builds ライゼオル型 and 白鴉型 add 7 cards of another theme (see ``BUILDS``); their effects are in
+  ``ryzeal_moves``, ``hakua_moves`` and ``mix_pending``. "R" in ``lock`` = only Rank 4 Xyz Monsters
+  from the Extra Deck (the hand summon of a ライゼオル).
+
 ``search.py`` in the parent directory drives the functions listed under "interface" at the bottom.
 """
 
@@ -47,47 +51,68 @@ N = dict(
     PX="プププニコール",
     AI="アイトワラス",
     FB="フォボスコボス",
+    BA="バロネス",
+    LK="リトルナイト",
+    SK="四花繚乱",
     TK="欠片トークン",
     NB="ニビルトークン",
+    IC="アイス・ライゼオル",
+    SW="ソード・ライゼオル",
+    ND="ノード・ライゼオル",
+    ST="スター・ライゼオル",
+    HT="ホールスラスター",
+    DD="デュオドライブ",
+    DN="デッドネーダー",
+    AN="白鴉の騎士アン",
+    MT="白鴉の騎士マルト",
+    EN="白鴉の森の炎魔",
+    ZH="白鴉の森の罪宝",
+    GS="白鴉の魔女の幻姿",
+    DB="ディアベルゼ",
+    ANc="アン(永続魔法)",
+    MTc="マルト(永続魔法)",
+    ENc="炎魔(永続魔法)",
+    ZHc="罪宝(永続魔法)",
 )
 ATTR = dict(PU="地", PE="水", RA="炎", PO="風", PT="闇", PR="闇", PX="光")
 PIN = {"PU", "PE", "RA", "PO", "PT", "PR", "PX"}  # ピィニャ monsters
 PINMAIN = ("PU", "PE", "RA", "PO")
 PINCARDS = ("PU", "PE", "RA", "PO", "PL", "CI", "DV")  # ピィニャ cards of the Main Deck
 TRIG = {"PE", "RA", "PO", "PU"}  # monsters with a "when targeted" effect
-EXK = {"PT", "PR", "PX", "AI", "FB"}
+EXK = {"PT", "PR", "PX", "AI", "FB", "BA", "LK", "SK", "DD", "DN", "DB"}
 PMON = ("PT", "PR")  # ピィニャ Pendulum monsters (Extra Deck)
-L4 = {"PE", "RA", "PO", "KR"}
+# Mixes (builds ライゼオル型 and 白鴉型): ライゼオル monsters of the Main Deck (level 4, 炎族
+# or 雷族), its Rank 4 Xyz Monsters, and the 白鴉 monsters (アン and マルト are level 4 幻想魔族
+# tuners; 炎魔 is a level 1 炎族, 罪宝 a level 7 魔法使い族 tuner).
+RYZ = ("IC", "SW", "ND", "ST")
+RYZX = ("DD", "DN")
+HAKUA = ("AN", "MT", "EN", "ZH")
+XYZ = {"PX", "FB", "DD", "DN"}
+L4 = {"PE", "RA", "PO", "KR", *RYZ, "AN", "MT"}
 L8 = {"PU", "PT", "PR"}
-PSUM = {"PU", "PE", "RA", "PO", "KR", "MN"}  # levels 1-8 in the hand (scales 0 and 9)
+NONTUNER4 = ("PE", "KR", *RYZ)  # level 4 non-tuners (パレード with a level 4 tuner)
+TUNER4 = ("RA", "PO", "AN", "MT")  # level 4 幻想魔族 tuners
+NOT_ILLUSION = {*RYZ, *RYZX, "EN", "ZH"}  # cannot be Special Summoned after ポッポム①
+PSUM = {"PU", "PE", "RA", "PO", "KR", "MN", *RYZ, *HAKUA}  # levels 1-8 (scales 0 and 9)
 ILLUSION_SEARCH = ("PU", "PE", "RA", "PO", "KR")  # 見習い魔術師② (幻想魔族, not itself)
 KR_SS = ("PE", "RA", "PO", "MN")  # 綺羅星① (level 7 or lower 幻想魔族, not itself)
+_PURE = dict(PU=3, PE=3, RA=3, PO=2, PL=3, CI=2, DV=2, KR=0, MN=0)
+_PURE.update(dict.fromkeys((*RYZ, "HT", *HAKUA, "GS"), 0))
 BUILDS = {
-    "純構築": {
-        "PU": 3,
-        "PE": 3,
-        "RA": 3,
-        "PO": 2,
-        "PL": 3,
-        "CI": 2,
-        "DV": 2,
-        "KR": 0,
-        "MN": 0,
-    },
-    "幻惑型": {
-        "PU": 2,
-        "PE": 3,
-        "RA": 3,
-        "PO": 2,
-        "PL": 3,
-        "CI": 2,
-        "DV": 2,
-        "KR": 2,
-        "MN": 1,
-    },
+    "純構築": _PURE,
+    "幻惑型": {**_PURE, "PU": 2, "KR": 2, "MN": 1},
+    # 純構築 plus 7 cards of the other theme (アイス・ソード・エクス are limited to 1, 2026-10-01).
+    # ホールスラスター is a trap of the ライゼオル; 幻姿 a trap of the 白鴉.
+    "ライゼオル型": {**_PURE, "IC": 1, "SW": 1, "ND": 2, "ST": 2, "HT": 1},
+    "白鴉型": {**_PURE, "AN": 1, "MT": 2, "EN": 2, "ZH": 1, "GS": 1},
 }
 DK = tuple(BUILDS["純構築"])
 EXTRA = dict(PT=2, PR=2, PX=2, AI=1, FB=1)
+# Generic Extra Deck monsters that are not 幻想魔族 (so not after ポッポム①), added with
+# ``--weight generic=1``: フルール・ド・バロネス (S10), S:Pリトルナイト (L2), 四花繚乱の霊使い (L4).
+GENERIC_EXTRA = dict(BA=1, LK=1, SK=1)
+BUILD_EXTRA = {"ライゼオル型": dict(DD=1, DN=1), "白鴉型": dict(DB=1)}
+GENERIC = 0
 DEFAULT_BUILD = "純構築"
 TRAPS = ("うらら", "泡影/ヴェーラー", "わらし")
 W_LOCK = 0.0  # no lock in this deck; kept for search.py
@@ -183,7 +208,8 @@ def initial(hand, build=DEFAULT_BUILD):
         if k != "DR":
             s.deck[k] -= 1
     s.gy, s.ban, s.mons, s.st, s.pz, s.pend = [], [], [], [], [], []
-    s.ex = [k for k, n in EXTRA.items() for _ in range(n)]
+    extra = {**EXTRA, **(GENERIC_EXTRA if GENERIC else {}), **BUILD_EXTRA.get(build, {})}
+    s.ex = [k for k, n in extra.items() for _ in range(n)]
     s.fs, s.ns, s.opt, s.lock, s.ot = "", False, set(), "", 0
     s.fw = s.g = s.nsum = 0
     s.tmp = None
@@ -218,8 +244,24 @@ def live(m):
     return "n" not in m[1]
 
 
+def mat(m):
+    """``m`` may be material for a Fusion, Synchro, Xyz or Link Summon (四花繚乱② marks "x")."""
+    return "x" not in m[1]
+
+
 def flag(m, f):
     m[1] = "".join(sorted(set(m[1]) | set(f)))
+
+
+def can_ss(s, code):
+    """``code`` may be Special Summoned under the locks of ``s``.
+
+    "I" (ポッポム①): only 幻想魔族. "R" (the hand summon of a ライゼオル, ①): from the Extra Deck,
+    only Rank 4 Xyz Monsters.
+    """
+    if "I" in s.lock and code in NOT_ILLUSION | {"BA", "LK", "SK"}:
+        return False
+    return not ("R" in s.lock and code in EXK and code not in ("FB", *RYZX))
 
 
 def lock(s, c):
@@ -240,6 +282,14 @@ def summon(s, code, src, flags=""):
         s.pend.append("KR1")
     if code == "MN" and "MN2" not in s.opt:
         s.pend.append("MN2")
+    # summon triggers of the mixes (アイス②: Normal Summon only; スター②: Special Summon only)
+    trig = dict(SW="SW2", EN="EN2", DD="DD1", DN="DN1")
+    if src == "ns":
+        trig["IC"] = "IC2"
+    else:
+        trig["ST"] = "ST2"
+    if code in trig and trig[code] not in s.opt and "n" not in flags:
+        s.pend.append(trig[code])
     return m
 
 
@@ -320,6 +370,319 @@ def fire(s, m, choice=None):
 def protected(ms):
     """A targeted monster puts its forced effect on top of the chain."""
     return any(m[0] in TRIG and live(m) for m in ms)
+
+
+def generic_moves(s0, M, toks):
+    """バロネス, リトルナイト, 四花繚乱 (they are in the Extra Deck only with generic=1)."""
+
+    def put(code, idxs):
+        def pre(s):
+            ms = [s.mons[i] for i in idxs]
+            for m in ms:
+                leave(s, m, "gy")
+            if room_ex(s):
+                take_ex(s, code)
+                summon(s, code, "ex")
+
+        names = "＋".join(N[s0.mons[i][0]] for i in idxs)
+        kind = "S召喚" if code == "BA" else "L召喚"
+        M(f"{kind} {N[code]} ({names})", "", None, pre, lambda s: None)
+
+    if "I" not in s0.lock:  # none of them is 幻想魔族
+        if "BA" in s0.ex:  # level 10: a level 4 tuner + level 4 + two tokens, or + 見習い (6)
+            for ti in distinct(s0, lambda m: m[0] in ("RA", "PO") and mat(m)):
+                l4 = distinct(s0, lambda m: m[0] in ("PE", "KR") and mat(m))
+                sets = [[j, *toks[:2]] for j in l4] if len(toks) >= 2 else []
+                sets += [[j] for j in distinct(s0, lambda m: m[0] == "MN" and mat(m))]
+                for ms in sets:
+                    put("BA", [ti, *ms])
+        if "LK" in s0.ex:  # 2 effect monsters
+            eff = [i for i, m in enumerate(s0.mons) if m[0] not in ("TK", "NB") and mat(m)]
+            for c in combos(s0, eff, (2,)):
+                put("LK", list(c))
+        if "SK" in s0.ex:  # 2 or more monsters, link rating 4 (tokens only without ペロロ③)
+            ok = [
+                i
+                for i, m in enumerate(s0.mons)
+                if mat(m) and m[0] != "LK" and (m[0] not in ("TK", "NB") or "L" not in s0.lock)
+            ]
+            for c in combos(s0, ok, (4,)):
+                put("SK", list(c))
+            for k in [i for i, m in enumerate(s0.mons) if m[0] == "LK" and mat(m)]:
+                for c in combos(s0, ok, (2,)):
+                    put("SK", [k, *c])
+    # 四花繚乱②: Special Summon 2 幻想魔族 of different Attributes from the graveyard (they cannot
+    # be material for a Fusion, Synchro, Xyz or Link Summon; プププニコール① may still attach them)
+    for si in distinct(s0, lambda m: m[0] == "SK" and live(m) and "1" not in m[1]):
+        kinds = sorted({k for k in s0.gy if k in ("PU", "PE", "RA", "PO", "KR", "MN")})
+        if 5 - used_main(s0) < 2:
+            continue
+        for a, b in itertools.combinations(kinds, 2):
+
+            def pre(s, si=si, a=a, b=b):
+                flag(s.mons[si], "1")
+                for k in (a, b):
+                    s.gy.remove(k)
+                    summon(s, k, "gy", "x")
+
+            M(f"四花繚乱② ({N[a]}・{N[b]}を墓地から)", "", None, pre, lambda s: None)
+
+
+def _costs(s0, H, keep=None):
+    """Cards of the hand (not one ``keep``) or our tokens that a cost may send to the graveyard."""
+    out = []
+    rest = Counter(H)
+    if keep:
+        rest[keep] -= 1
+    for x in sorted(k for k, n in rest.items() if n > 0):
+
+        def take(s, x=x):
+            s.hand.remove(x)
+            s.gy.append(x)
+
+        out.append((N[x], take))
+    if any(m[0] == "TK" for m in s0.mons):
+
+        def take(s):
+            s.mons.remove(next(m for m in s.mons if m[0] == "TK"))
+
+        out.append(("トークン", take))
+    return out
+
+
+def _sig(m):
+    return (m[0], m[1], tuple(sorted(m[2])))
+
+
+def _detach(s0, n):
+    """Ways to detach ``n`` materials from our Xyz Monsters: [(label, do)] (``do`` runs first)."""
+    pos = [(i, j) for i, m in enumerate(s0.mons) if m[0] in XYZ for j in range(len(m[2]))]
+    out, seen = [], set()
+    for c in itertools.combinations(pos, n):
+        picks = [(i, s0.mons[i][2][j]) for i, j in c]
+        sig = tuple(sorted((_sig(s0.mons[i]), k) for i, k in picks))
+        if sig in seen:
+            continue
+        seen.add(sig)
+
+        def do(s, picks=picks):
+            for i, k in picks:
+                s.mons[i][2].remove(k)
+                s.gy.append(k)
+
+        out.append(("・".join(f"{N[s0.mons[i][0]]}の{N[k]}" for i, k in picks), do))
+    return out
+
+
+def ryzeal_moves(s0, M, H, D):
+    """ライゼオル: hand summons (①), ノード②, the Rank 4 Xyz Summons and デュオドライブ③.
+
+    Every ① locks the Extra Deck to Rank 4 Xyz Monsters for the turn ("R"); the ② summon effects
+    do not. None of them is 幻想魔族, so none can be Special Summoned after ポッポム① ("I").
+    """
+    opt = s0.opt
+
+    def nop(s):
+        return None
+
+    field = {m[0] for m in s0.mons}
+    gy = set(s0.gy)
+    if room_main(s0) and "I" not in s0.lock:
+        conds = dict(
+            IC=True,
+            SW=bool((field | gy) & {*RYZ, *RYZX}),
+            ND=bool((field | gy) & XYZ),
+            ST=any(m[0] in XYZ and m[2] for m in s0.mons),
+        )
+        for k in RYZ:
+            if k not in H or k + "1" in opt or not conds[k]:
+                continue
+            costs = _costs(s0, H, "IC") if k == "IC" else _detach(s0, 1) if k == "ST" else []
+            for label, cost in costs or [("", nop)]:
+
+                def pre(s, k=k, cost=cost):
+                    cost(s)
+                    s.opt.add(k + "1")
+                    lock(s, "R")
+                    s.hand.remove(k)
+                    summon(s, k, "hand")
+
+                how = {"IC": f" ({label}を墓地へ)", "ST": f" ({label}を取り除く)"}.get(k, "")
+                M(f"{N[k]}① (手札から特殊召喚){how}", "", None, pre, nop)
+    # ノード②: send a card, Special Summon another ライゼオル from the graveyard (negated)
+    srcs = distinct(s0, lambda m: m[0] == "ND" and live(m))
+    targets = sorted({k for k in s0.gy if k in RYZ and k != "ND"})
+    if srcs and targets and "ND2" not in opt and "I" not in s0.lock:
+        for label, cost in _costs(s0, H):
+            for x in targets:
+
+                def pre(s, cost=cost):
+                    cost(s)
+                    s.opt.add("ND2")
+
+                def main(s, x=x):
+                    if room_main(s) and x in s.gy:
+                        s.gy.remove(x)
+                        summon(s, x, "gy", "n")
+
+                M(f"ノード② ({label}を墓地へ、{N[x]}を墓地から)", "mw", srcs[0], pre, main)
+    # X召喚: デュオドライブ (level 4 x2), デッドネーダー (level 4 ライゼオル x2)
+    l4 = [i for i, m in enumerate(s0.mons) if m[0] in L4 and mat(m)]
+    for code, pool in (("DD", l4), ("DN", [i for i in l4 if s0.mons[i][0] in RYZ])):
+        if code not in s0.ex or not can_ss(s0, code):
+            continue
+        for c in combos(s0, pool, (2,)):
+
+            def pre(s, c=c, code=code):
+                ms = [s.mons[i] for i in c]
+                mats = [leave(s, m, "mat") for m in ms]
+                take_ex(s, code)
+                summon(s, code, "ex")[2] = mats
+
+            M(f"X召喚 {N[code]} ({'＋'.join(N[s0.mons[i][0]] for i in c)})", "", None, pre, nop)
+    # デュオドライブ③: detach 2 of our materials, add 2 ライゼオル cards of different names
+    srcs = distinct(s0, lambda m: m[0] == "DD" and live(m))
+    pairs = list(itertools.combinations([k for k in (*RYZ, "HT") if k in D], 2))
+    if srcs and pairs and "DD3" not in opt:
+        for label, cost in _detach(s0, 2):
+            for a, b in pairs:
+
+                def pre(s, cost=cost):
+                    cost(s)
+                    s.opt.add("DD3")
+
+                def main(s, a=a, b=b):
+                    search(s, a)
+                    search(s, b)
+
+                M(
+                    f"デュオドライブ③ ({label}を取り除き、{N[a]}・{N[b]}をサーチ)",
+                    "am",
+                    srcs[0],
+                    pre,
+                    main,
+                )
+
+
+def hakua_face_up(s0):
+    """A face-up 白鴉 card on our field (炎魔①)."""
+    return any(m[0] in (*HAKUA, "AI", "DB") for m in s0.mons) or any(k.endswith("c") for k in s0.st)
+
+
+def hakua_moves(s0, M, H, D):
+    """白鴉: アン①②, マルト①, 炎魔①③, 罪宝①. 炎魔 and 罪宝 are not 幻想魔族."""
+    opt = s0.opt
+
+    def nop(s):
+        return None
+
+    # アン① (reveal it): Special Summon another 白鴉 monster from the hand
+    if "AN" in H and "AN1" not in opt and room_main(s0):
+        for x in sorted({k for k in H if k in ("MT", "EN", "ZH") and can_ss(s0, k)}):
+
+            def pre(s, x=x):
+                s.opt.add("AN1")
+                s.hand.remove(x)
+                summon(s, x, "hand")
+
+            M(f"アン① ({N[x]}を手札から)", "", None, pre, nop)
+    # アン②: place a 白鴉 monster of ours as a Continuous Spell, Special Summon another from the
+    # hand or the graveyard (not アン)
+    srcs = distinct(s0, lambda m: m[0] == "AN" and live(m))
+    if srcs and "AN2" not in opt and stroom(s0):
+        for i in distinct(s0, lambda m: m[0] in HAKUA):
+            for where in ("hand", "gy"):
+                for x in sorted({k for k in getattr(s0, where) if k in ("MT", "EN", "ZH")}):
+                    if not can_ss(s0, x):
+                        continue
+
+                    def pre(s, i=i):
+                        s.opt.add("AN2")
+                        s.tmp = s.mons[i]
+
+                    def main(s, where=where, x=x):
+                        m = s.tmp
+                        if m in s.mons:
+                            s.mons.remove(m)
+                            s.st.append(m[0] + "c")
+                        if room_main(s) and x in getattr(s, where):
+                            getattr(s, where).remove(x)
+                            summon(s, x, where)
+
+                    w = "手札" if where == "hand" else "墓地"
+                    tags = "m" if where == "hand" else "mw"
+                    lab = f"アン② ({N[s0.mons[i][0]]}を魔法・罠ゾーンへ、{N[x]}を{w}から)"
+                    M(lab, tags, srcs[0], pre, main)
+    # マルト①: send a card, place this as a Continuous Spell, up to 2 白鴉 monsters from the deck
+    srcs = distinct(s0, lambda m: m[0] == "MT" and live(m))
+    pool = [k for k in ("AN", "EN", "ZH") if k in D and can_ss(s0, k)]
+    if srcs and "MT1" not in opt and pool:
+        picks = [c for n in (1, 2) for c in itertools.combinations(pool, n)]
+        for label, cost in _costs(s0, H):
+            for c in picks:
+
+                def pre(s, cost=cost):
+                    cost(s)
+                    s.opt.add("MT1")
+
+                def main(s, c=c):
+                    m = next((m for m in s.mons if m[0] == "MT" and live(m)), None)
+                    if m is None or not stroom(s):
+                        return
+                    s.mons.remove(m)
+                    s.st.append("MTc")
+                    for k in c:
+                        if room_main(s):
+                            s.deck[k] -= 1
+                            summon(s, k, "deck")
+
+                names = "・".join(N[k] for k in c)
+                M(f"マルト① ({label}を墓地へ、{names}をデッキから)", "am", srcs[0], pre, main)
+    # 炎魔① (hand): while a 白鴉 card is face-up on our field
+    if "EN" in H and "EN1" not in opt and hakua_face_up(s0) and room_main(s0) and can_ss(s0, "EN"):
+
+        def pre(s):
+            s.opt.add("EN1")
+            s.hand.remove("EN")
+            summon(s, "EN", "hand")
+
+        M("炎魔① (手札から特殊召喚)", "", None, pre, nop)
+    # 炎魔③: Special Summon a 白鴉 monster card from a Spell & Trap Zone
+    srcs = distinct(s0, lambda m: m[0] == "EN" and live(m))
+    if srcs and "EN3" not in opt and room_main(s0):
+        for c in sorted({k for k in s0.st if k.endswith("c")}):
+            if not can_ss(s0, c[:-1]):
+                continue
+
+            def pre(s):
+                s.opt.add("EN3")
+
+            def main(s, c=c):
+                if c in s.st and room_main(s):
+                    s.st.remove(c)
+                    summon(s, c[:-1], "st")
+
+            M(f"炎魔③ ({N[c]}を特殊召喚)", "m", srcs[0], pre, main)
+    # 罪宝① (hand): return a face-up 炎魔 of ours or one in the graveyard to the deck
+    if "ZH" in H and "ZH1" not in opt and can_ss(s0, "ZH") and room_main(s0):
+        for where in ("field", "gy"):
+            if where == "gy" and "EN" not in s0.gy:
+                continue
+            if where == "field" and not any(m[0] == "EN" for m in s0.mons):
+                continue
+
+            def pre(s, where=where):
+                s.opt.add("ZH1")
+                if where == "gy":
+                    s.gy.remove("EN")
+                else:
+                    s.mons.remove(next(m for m in s.mons if m[0] == "EN"))
+                s.deck["EN"] += 1
+                s.hand.remove("ZH")
+                summon(s, "ZH", "hand")
+
+            w = "場" if where == "field" else "墓地"
+            M(f"罪宝① ({w}の炎魔をデッキへ戻して特殊召喚)", "", None, pre, nop)
 
 
 def search(s, k):
@@ -410,7 +773,7 @@ def moves(t):
 
     # normal summon
     if not s0.ns and room_main(s0):
-        for k in sorted(set(H) & L4):
+        for k in sorted(set(H) & (L4 | {"EN"})):
 
             def r(s, k=k):
                 s.hand.remove(k)
@@ -574,10 +937,10 @@ def moves(t):
                 M("サークル① (相手のトークンを対象)", "", None, pre, nop)
     # サークル② (graveyard): Fusion Summon パーティー with materials that include a token, ours or
     # the opponent's (ocgsim script: the set of materials only has to contain a token)
-    if "CI" in s0.gy and "CI2" not in opt and "PT" in s0.ex:
+    if "CI" in s0.gy and "CI2" not in opt and "PT" in s0.ex and can_ss(s0, "PT"):
         own_t = [i for i, m in enumerate(s0.mons) if m[0] in ("TK", "NB")]
         if own_t or s0.ot:
-            for i in distinct(s0, lambda m: m[0] in PIN):
+            for i in distinct(s0, lambda m: m[0] in PIN and mat(m)):
                 for ko in sorted({0, min(1, len(own_t)), len(own_t)}):
                     for kt in sorted({0, min(1, s0.ot), s0.ot}):
                         if ko + kt == 0:  # パーティー: 1 ピィニャ + 1 or more tokens
@@ -609,19 +972,26 @@ def moves(t):
                             pre,
                             nop,
                         )
-    # Synchro Summon (パレード: level 8, アイトワラス: level 5 with a 幻想魔族 tuner)
-    tuners = distinct(s0, lambda m: m[0] in ("RA", "PO"))
+    # Synchro Summon (パレード: level 8, any tuner; アイトワラス: level 5 with a 幻想魔族 tuner)
+    tuners = distinct(s0, lambda m: m[0] in (*TUNER4, "ZH") and mat(m))
     toks = [i for i, m in enumerate(s0.mons) if m[0] == "TK"]
+    ones = toks[:1] or distinct(s0, lambda m: m[0] == "EN" and mat(m))[:1]  # level 1
     for ti in tuners:
         sets = []
-        if "PR" in s0.ex:
-            for j in distinct(s0, lambda m: m[0] in ("PE", "KR")):
-                sets.append(("PR", [j]))
-            if len(toks) >= 4:
-                sets.append(("PR", toks[:4]))
-        if "AI" in s0.ex and toks:
-            sets.append(("AI", toks[:1]))
+        if s0.mons[ti][0] == "ZH":  # level 7 (魔法使い族: not for アイトワラス)
+            if "PR" in s0.ex:
+                sets += [("PR", [j]) for j in [*toks[:1], *distinct(s0, lambda m: m[0] == "EN")]]
+        else:
+            if "PR" in s0.ex:
+                for j in distinct(s0, lambda m: m[0] in NONTUNER4 and mat(m)):
+                    sets.append(("PR", [j]))
+                if len(toks) >= 4:
+                    sets.append(("PR", toks[:4]))
+            if "AI" in s0.ex and ones:
+                sets.append(("AI", ones))
         for target, mats in sets:
+            if not can_ss(s0, target):
+                continue
 
             def pre(s, ti=ti, mats=mats, target=target):
                 ms = [s.mons[ti]] + [s.mons[j] for j in mats]
@@ -638,9 +1008,9 @@ def moves(t):
             M(f"S召喚 {N[target]} ({names})", "", None, pre, nop)
     # Xyz Summon
     tok_any = s0.ot > 0 or any(m[0] in ("TK", "NB") for m in s0.mons)
-    if "PX" in s0.ex:
+    if "PX" in s0.ex and can_ss(s0, "PX"):
         if tok_any:
-            for i in distinct(s0, lambda m: m[0] in L8):
+            for i in distinct(s0, lambda m: m[0] in L8 and mat(m)):
 
                 def pre(s, i=i):
                     base = s.mons[i]
@@ -651,7 +1021,8 @@ def moves(t):
                     m[2] = mats
 
                 M(f"X召喚 プププニコール ({N[s0.mons[i][0]]}に重ねて)", "", None, pre, nop)
-        for c in combos(s0, [i for i, m in enumerate(s0.mons) if m[0] in L8], (2, 3)):
+        l8 = [i for i, m in enumerate(s0.mons) if m[0] in L8 and mat(m)]
+        for c in combos(s0, l8, (2, 3)):
 
             def pre(s, c=c):
                 ms = [s.mons[i] for i in c]
@@ -668,7 +1039,7 @@ def moves(t):
                 nop,
             )
     if "FB" in s0.ex:
-        for c in combos(s0, [i for i, m in enumerate(s0.mons) if m[0] in L4], (2,)):
+        for c in combos(s0, [i for i, m in enumerate(s0.mons) if m[0] in L4 and mat(m)], (2,)):
 
             def pre(s, c=c):
                 ms = [s.mons[i] for i in c]
@@ -684,6 +1055,12 @@ def moves(t):
                 pre,
                 nop,
             )
+    if "R" not in s0.lock:
+        generic_moves(s0, M, toks)
+    if any(s0.deck[k] for k in (*RYZ, "HT")) or set(s0.hand) & {*RYZ, "HT"} or "DD" in s0.ex:
+        ryzeal_moves(s0, M, H, D)
+    if any(s0.deck[k] for k in HAKUA) or set(s0.hand) & {*HAKUA, "GS"}:
+        hakua_moves(s0, M, H, D)
     # プププニコール①: attach up to three other ピィニャ monsters (each target fires first)
     for xi in distinct(s0, lambda m: m[0] == "PX" and live(m) and "1" not in m[1]):
         others = [i for i in pin if i != xi]
@@ -705,7 +1082,7 @@ def moves(t):
                 M(f"プププニコール① ({names}を素材に){note}", "m", xi, pre, main)
     # Pendulum Summon from the hand (scales 0 and 9)
     if "PS" not in opt and "PT" in s0.pz and "PR" in s0.pz:
-        cand = [k for k in s0.hand if k in PSUM]
+        cand = [k for k in s0.hand if k in PSUM and can_ss(s0, k)]
         room = 5 - used_main(s0)
         seen = set()
         for n in range(1, min(len(cand), room) + 1):
@@ -759,7 +1136,7 @@ def moves(t):
 
             M(f"見習い魔術師① ({N[x]}を捨てて特殊召喚)", "", None, pre, nop)
     # set
-    for k in ("DV", "CI"):
+    for k in ("DV", "CI", "HT", "GS"):
         if k in H and k not in s0.st and stroom(s0):
 
             def pre(s, k=k):
@@ -885,7 +1262,68 @@ def pending_moves(s0, t):
 
                     names = "・".join(N[s0.mons[i][0]] for i in c)
                     M(f"パーティー① ({names}を手札へ){note}", "m", src, pre, main)
+        else:
+            mix_pending(s0, p, M, done, D)
     return out
+
+
+GY_MONSTERS = {*PIN, "KR", "MN", *RYZ, *RYZX, *HAKUA, "FB", "AI", "BA", "LK", "SK", "DB"}
+
+
+def mix_pending(s0, p, M, done, D):
+    """Summon triggers of the ライゼオル and 白鴉 cards."""
+    code = {"IC2": "IC", "SW2": "SW", "ST2": "ST", "DD1": "DD", "DN1": "DN", "EN2": "EN"}.get(p)
+    if code is None:
+        return
+    srcs = [i for i, m in enumerate(s0.mons) if m[0] == code and live(m)]
+    if not srcs:
+        return
+    src = srcs[-1]
+    if p == "IC2":  # アイス②: a ライゼオル other than アイス from the deck
+        for x in ("SW", "ND", "ST"):
+            if x in D and can_ss(s0, x):
+
+                def main(s, x=x):
+                    if room_main(s):
+                        s.deck[x] -= 1
+                        summon(s, x, "deck")
+
+                M(f"アイス② ({N[x]}をデッキから)", "am", src, done, main)
+    elif p == "SW2":  # ソード②: a 炎族・光属性 monster
+        for x in ("IC", "ST"):
+            if x in D:
+
+                def main(s, x=x):
+                    search(s, x)
+
+                M(f"ソード② ({N[x]}をサーチ)", "am", src, done, main)
+    elif p == "ST2":  # スター②: set a ライゼオル Spell/Trap from the deck (not an うらら target)
+        if "HT" in D and stroom(s0):
+
+            def main(s):
+                if stroom(s):
+                    s.deck["HT"] -= 1
+                    s.st.append("HT")
+
+            M("スター② (ホールスラスターをセット)", "m", src, done, main)
+    elif p in ("DD1", "DN1"):  # attach a monster (デュオドライブ: a ライゼオル) from the graveyard
+        pool = {*RYZ, *RYZX} if p == "DD1" else GY_MONSTERS
+        for x in sorted({k for k in s0.gy if k in pool}):
+
+            def main(s, x=x, src=src):
+                if x in s.gy:
+                    s.gy.remove(x)
+                    s.mons[src][2].append(x)
+
+            M(f"{N[code]}① ({N[x]}を素材に)", "mw", src, done, main)
+    elif p == "EN2":  # 炎魔②: a 白鴉 Spell/Trap or a 罪宝 card
+        for x in ("GS", "ZH"):
+            if x in D:
+
+                def main(s, x=x):
+                    search(s, x)
+
+                M(f"炎魔② ({N[x]}をサーチ)", "am", src, done, main)
 
 
 def successors(t):
@@ -932,6 +1370,35 @@ def evaluate(t):
     if any(m[0] == "FB" and m[2] for m in mons):
         v += 1
         p.append("フォボスコボス①")
+    if any(m[0] == "BA" and live(m) and "1" not in m[1] for m in mons):
+        v += 1
+        p.append("バロネス② (魔法・罠・モンスター)")
+    if any(m[0] == "LK" and live(m) for m in mons):
+        v += 1
+        p.append("リトルナイト②")
+    # mixes. 泡影 / ヴェーラー on our turn do not reach the opponent's turn, so live() is not asked
+    dn = sum(len(m[2]) for m in mons if m[0] == "DN")
+    if dn:
+        v += dn
+        p.append(f"デッドネーダー②×{dn} (破壊)")
+    if "HT" in t[6] and any(c in RYZX for c in codes):
+        v += 1
+        p.append("ホールスラスター① (破壊)")
+    if "ZH" in codes:
+        v += 1
+        p.append("罪宝② (モンスター1体を永続魔法扱いに)")
+    if "GS" in t[6] and "DB" in t[4]:
+        # ディアベルゼ (融合・Sモンスター＋魔法使い族・幻想魔族) from our Extra Deck and field
+        ex = [k.rstrip("+") for k in t[4]]
+        fs = sum(1 for k in ex if k in ("PT", "PR", "AI")) + sum(
+            1 for c in codes if c in ("PT", "PR", "AI")
+        )
+        ill = sum(1 for k in ex if k in ("PT", "PR", "AI", "PX", "FB")) + sum(
+            1 for c in codes if c not in NOT_ILLUSION
+        )
+        if fs and ill >= 2:
+            v += 1
+            p.append("幻姿→ディアベルゼ① (魔法・罠の数までバウンス)")
     # Our tokens are spent in the order that is worst for us but still open to us: ダイブ① (needs
     # one, keeps it) and パーティー② (releases one) can answer the first effects. プププニコール②
     # can only be activated while a 幸せの欠片トークン is on the field (the ocgsim script; the text
@@ -979,9 +1446,11 @@ def evaluate(t):
 # ---- interface used by search.py
 
 
-def configure(lock=None, count=None, px=None, draw=None, facedown=None, fill=None):
+def configure(lock=None, count=None, px=None, draw=None, facedown=None, fill=None, generic=None):
     """Set the weights, the reading of プニコール② and which draws keep states apart."""
-    global COUNT, W_PX, DRAW, FACEDOWN, FILL
+    global COUNT, W_PX, DRAW, FACEDOWN, FILL, GENERIC
+    if generic is not None:
+        GENERIC = int(generic)
     if fill is not None:
         FILL = fill
     if count is not None:
@@ -1013,6 +1482,7 @@ def potential(t, v):
     p = 10 * v
     p += 1.2 * sum(1 for c in codes if c in PIN) + 0.5 * codes.count("TK") + 0.3 * t[12]
     p += 0.6 * sum(1 for c in t[0] if c in PINCARDS) + 0.8 * len(t[7])
+    p += 0.4 * sum(1 for c in t[0] if c in (*RYZ, *HAKUA))
     p += 0.5 * sum(len(m[2]) for m in t[5])
     keys = ("PE1", "PE2", "RA1", "RA2", "PO1", "PU1", "PLact", "PL2", "CI1", "CI2", "PS", "PTp")
     p += 0.3 * sum(1 for k in keys if k not in t[10])
@@ -1030,16 +1500,22 @@ def answer(s, trap):
     """
     own = any(m[0] == "TK" for m in s.mons)
     pt = any(m[0] == "PT" and live(m) for m in s.mons)
-    if trap != "ヴェーラー" and own and pt and "PT2" not in s.opt:
+    if trap not in ("ヴェーラー", "泡影") and own and pt and "PT2" not in s.opt:
         return "PT"
-    if (own or s.ot) and any(m[0] == "PX" and live(m) and m[2] for m in s.mons):
+    mon = trap != "泡影"
+    if mon and (own or s.ot) and any(m[0] == "PX" and live(m) and m[2] for m in s.mons):
         return "PX"
+    if any(m[0] == "BA" and live(m) and "1" not in m[1] for m in s.mons):
+        return "BA"  # バロネス② stops any effect, once while it is face-up
     return None
 
 
 def pay(s, how):
     """Pay for the answer ``how``. The token is taken after our effect resolved; ours first."""
     own = [m for m in s.mons if m[0] == "TK"]
+    if how == "BA":
+        flag(next(m for m in s.mons if m[0] == "BA" and "1" not in m[1]), "1")
+        return
     if how == "PT":
         s.opt.add("PT2")
     else:
@@ -1081,7 +1557,8 @@ def negated(t, label):
         if "m" in mv.tags and mv.src is not None:
             q = thaw(t)
             mv.pre(q)
-            how = None if t[12] == 0 else answer(thaw(t), "ヴェーラー") and answer(q, "ヴェーラー")
+            trap = "泡影" if t[12] == 0 else "ヴェーラー"
+            how = answer(thaw(t), trap) and answer(q, trap)
             src = t[5][mv.src]
             for m in q.mons:
                 if m[0] == src[0] and live(m):

@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "seed": 1,
+  "names": "names.json",
+  "you": {
+    "main": [
+      {"code": 64756282, "count": 1},
+      {"code": 21744288, "count": 1},
+      {"code": 70686400, "count": 1},
+      {"code": 6071005, "count": 1},
+      {"code": 22623509, "count": 1},
+      {"code": 7656689, "count": 1},
+      {"code": 100462004, "count": 1},
+      {"code": 42544773, "count": 3},
+      {"code": 100462003, "count": 2},
+      {"code": 875572, "count": 1},
+      {"code": 72498838, "count": 1},
+      {"code": 96228804, "count": 1},
+      {"code": 32353566, "count": 2},
+      {"code": 6958567, "count": 2},
+      {"code": 57916305, "count": 1},
+      {"code": 69748261, "count": 1},
+      {"code": 73664385, "count": 1},
+      {"code": 100462027, "count": 2},
+      {"code": 38943357, "count": 2},
+      {"code": 39123673, "count": 2},
+      {"code": 34041788, "count": 1},
+      {"code": 22283204, "count": 1},
+      {"code": 101403067, "count": 3},
+      {"code": 23434538, "count": 1},
+      {"code": 14558127, "count": 2},
+      {"code": 42141493, "count": 3},
+      {"code": 84192580, "count": 3}
+    ],
+    "extra": [
+      {"code": 9603252, "count": 2},
+      {"code": 69964858, "count": 1},
+      {"code": 37260677, "count": 1},
+      {"code": 59400890, "count": 1},
+      {"code": 37818794, "count": 1},
+      {"code": 34755994, "count": 1},
+      {"code": 20714553, "count": 1},
+      {"code": 45819647, "count": 1},
+      {"code": 66532962, "count": 1},
+      {"code": 100462002, "count": 1},
+      {"code": 27548199, "count": 1},
+      {"code": 86066372, "count": 1},
+      {"code": 27519978, "count": 1},
+      {"code": 29301450, "count": 1}
+    ],
+    "hand": [
+      42544773,
+      14558127,
+      42141493,
+      84192580,
+      101403067
+    ]
+  }
+}

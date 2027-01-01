@@ -1,0 +1,96 @@
+{
+ "version": 1,
+ "seed": 1,
+ "names": "names.json",
+ "turn": 2,
+ "turn_player": "opponent",
+ "phase": "main1",
+ "opponent_control": "agent",
+ "you": {
+  "main": [
+   {"code": 101403007, "count": 3},
+   {"code": 50486289, "count": 3},
+   {"code": 101403006, "count": 2},
+   {"code": 84539520, "count": 1},
+   {"code": 101403008, "count": 3},
+   {"code": 57312333, "count": 3},
+   {"code": 32807846, "count": 1},
+   {"code": 101403053, "count": 1},
+   {"code": 101403054, "count": 2},
+   {"code": 101403074, "count": 3},
+   {"code": 10045474, "count": 3},
+   {"code": 97268402, "count": 3},
+   {"code": 14558127, "count": 2},
+   {"code": 23434538, "count": 1},
+   {"code": 97045737, "count": 3},
+   {"code": 73642296, "count": 3},
+   {"code": 59438930, "count": 2},
+   {"code": 27204311, "count": 1}
+  ],
+  "extra": [
+   {"code": 101403032, "count": 1},
+   {"code": 23965033, "count": 1},
+   {"code": 86038337, "count": 1},
+   {"code": 6983839, "count": 1},
+   {"code": 97661969, "count": 1},
+   {"code": 65741786, "count": 1},
+   {"code": 29301450, "count": 1},
+   {"code": 74997493, "count": 1},
+   {"code": 98127546, "count": 1},
+   {"code": 92422871, "count": 1},
+   {"code": 101403050, "count": 1},
+   {"code": 7594154, "count": 1},
+   {"code": 13203964, "count": 1},
+   {"code": 66011101, "count": 1},
+   {"code": 93568288, "count": 1}
+  ],
+  "hand": [
+   14558127,
+   59438930,
+   10045474,
+   27204311,
+   73642296
+  ],
+  "grave": [
+   7594154,
+   92422871,
+   74997493,
+   101403006,
+   66011101,
+   101403006,
+   50486289,
+   23965033,
+   84539520,
+   101403032,
+   57312333,
+   101403008,
+   57312333,
+   101403007,
+   50486289
+  ],
+  "banished": [
+   101403053,
+   101403074
+  ],
+  "field": [
+   {"code": 13203964, "zone": "M5", "position": "attack"},
+   {"code": 101403074, "zone": "S0", "position": "set"},
+   {"code": 101403054, "zone": "S1", "position": "set"}
+  ]
+ },
+ "opponent": {
+  "main": [
+   {"code": 12580477, "count": 1},
+   {"code": 89631139, "count": 3},
+   {"code": 46986414, "count": 3}
+  ],
+  "hand": [
+   12580477
+  ],
+  "field": [
+   {"code": 89631139, "zone": "M1", "position": "attack"},
+   {"code": 89631139, "zone": "M2", "position": "attack"},
+   {"code": 46986414, "zone": "M3", "position": "attack"}
+  ]
+ }
+}

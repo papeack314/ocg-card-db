@@ -1,4 +1,6 @@
-"""先攻1ターン目 (妨害なし) に《ノーモアベット》の素材 (レベル7のレイズ・ムーン2体) を場に揃えられる確率。
+"""先攻1ターン目 (妨害なし) に《ノーモアベット》の素材を場に揃えられる確率。
+
+素材はレベル7のレイズ・ムーン2体。
 
 各局面で成功確率が最大になる行動を選ぶ (期待値の探索)。デッキの並びは知らない前提で、ドローは残りの
 デッキから一様に引く。デッキの一番下に戻したカードと、強欲で貪欲な壺で除外したカードは、このターンには
@@ -9,14 +11,27 @@
 """
 
 import sys
-from functools import lru_cache
-from itertools import product
+from functools import cache
 from math import comb
 
 # 種類
 C, S, K, L, R, Q, T, M, G, Y, F, X, H, P = range(14)
-NAMES = ["シエロ", "シェーナ", "クルーシェ", "ラピ", "キャロル", "スクイーズ", "星々", "街", "煌めき",
-         "死者蘇生", "副葬", "その他", "七星の宝刀", "強欲で貪欲な壺"]
+NAMES = [
+    "シエロ",
+    "シェーナ",
+    "クルーシェ",
+    "ラピ",
+    "キャロル",
+    "スクイーズ",
+    "星々",
+    "街",
+    "煌めき",
+    "死者蘇生",
+    "副葬",
+    "その他",
+    "七星の宝刀",
+    "強欲で貪欲な壺",
+]
 MON = (C, S, K, L, R, Q)
 STAR_TARGETS = (C, S, K, L, R, Q, M, G)  # 星々で一番上に置ける「レイズ・ムーン」カード (星々以外)
 NT = 14
@@ -33,7 +48,7 @@ def inc(t, i, d):
     return tuple(lst)
 
 
-@lru_cache(maxsize=None)
+@cache
 def V(hand, deck, top, field, cielo, flags, chosen, mf, mu, gyr, gys, gyk):
     if field >= 2:
         return 1.0
@@ -43,10 +58,41 @@ def V(hand, deck, top, field, cielo, flags, chosen, mf, mu, gyr, gys, gyk):
     st = (hand, deck, top, field, cielo, flags, chosen, mf, mu, gyr, gys, gyk)
 
     def upd(**kw):
-        d = dict(zip(("hand", "deck", "top", "field", "cielo", "flags", "chosen", "mf", "mu", "gyr", "gys", "gyk"), st))
+        d = dict(
+            zip(
+                (
+                    "hand",
+                    "deck",
+                    "top",
+                    "field",
+                    "cielo",
+                    "flags",
+                    "chosen",
+                    "mf",
+                    "mu",
+                    "gyr",
+                    "gys",
+                    "gyk",
+                ),
+                st,
+                strict=True,
+            )
+        )
         d.update(kw)
-        return (d["hand"], d["deck"], d["top"], d["field"], d["cielo"], d["flags"], d["chosen"], d["mf"], d["mu"],
-                d["gyr"], d["gys"], d["gyk"])
+        return (
+            d["hand"],
+            d["deck"],
+            d["top"],
+            d["field"],
+            d["cielo"],
+            d["flags"],
+            d["chosen"],
+            d["mf"],
+            d["mu"],
+            d["gyr"],
+            d["gys"],
+            d["gyk"],
+        )
 
     cands = []
     # 1. キャロルを召喚 -> ③ドロー
@@ -57,8 +103,8 @@ def V(hand, deck, top, field, cielo, flags, chosen, mf, mu, gyr, gys, gyk):
     if hand[C] > 0:
         h1 = inc(hand, C, -1)
         for h in cost_choices(h1):
-                s2 = upd(hand=inc(h1, h, -1), field=field + 1, cielo=1)
-                cands.append(1.0 if s2[3] >= 2 else V(*s2))
+            s2 = upd(hand=inc(h1, h, -1), field=field + 1, cielo=1)
+            cands.append(1.0 if s2[3] >= 2 else V(*s2))
         if mf > 0:
             s2 = upd(hand=h1, field=field + 1, cielo=1, mf=mf - 1, mu=max(0, mu - 1))
             cands.append(1.0 if s2[3] >= 2 else V(*s2))
@@ -72,8 +118,17 @@ def V(hand, deck, top, field, cielo, flags, chosen, mf, mu, gyr, gys, gyk):
     # 7. 星々① (一番上に置く)
     if hand[T] > 0:
         for t in star_choices(deck, chosen):
-                cands.append(V(*upd(hand=inc(hand, T, -1), deck=inc(deck, t, -1), top=(t,) + top,
-                                    chosen=chosen | (1 << t), gys=gys + 1)))
+            cands.append(
+                V(
+                    *upd(
+                        hand=inc(hand, T, -1),
+                        deck=inc(deck, t, -1),
+                        top=(t, *top),
+                        chosen=chosen | (1 << t),
+                        gys=gys + 1,
+                    )
+                )
+            )
     # 8. 星々② (お互い1枚ドロー)
     if gys > 0:
         cands.append(draw1(upd(gys=gys - 1)))
@@ -86,7 +141,7 @@ def V(hand, deck, top, field, cielo, flags, chosen, mf, mu, gyr, gys, gyk):
             if hand[t] > 0:
                 h1 = inc(hand, t, -1)
                 if t in MON:  # 一番上に戻して引き直す -> ①で特殊召喚
-                    cands.append(draw1(upd(hand=h1, top=(t,) + top, mu=mu + 1)))
+                    cands.append(draw1(upd(hand=h1, top=(t, *top), mu=mu + 1)))
                 if t in cost_choices(hand):
                     cands.append(draw1(upd(hand=h1, mu=mu + 1)))  # 一番下に戻す
     # 11. おろかな副葬
@@ -124,12 +179,12 @@ def star_choices(deck, chosen):
     pref = [t for t in ok if t in (L, R)]
     out = pref if pref else [t for t in ok if t in MON]
     if METRIC == "B" and G in ok:
-        out = out + [G]
+        out = [*out, G]
     return tuple(out)
 
 
 def cost_choices(hand):
-    """手札から捨てる・戻すカードの候補。役に立たないカード (その他) があればそれだけを候補にする。"""
+    """手札から捨てる・戻すカードの候補。役に立たないカード (その他) があればそれだけにする。"""
     if hand[X] > 0:
         return (X,)
     return tuple(t for t in range(NT) if hand[t] > 0)
@@ -170,7 +225,7 @@ def draw1(s):
         return V(*s)
     ev = 0.0
     for p, t, d2, top2 in outcomes1(deck, top):
-        ev += p * after_draw((inc(hand, t, 1), d2, top2) + s[3:], (t,))
+        ev += p * after_draw((inc(hand, t, 1), d2, top2, *s[3:]), (t,))
     return ev
 
 
@@ -179,7 +234,7 @@ def draw2(s):
     ev = 0.0
     for p1, a, d1, t1 in outcomes1(deck, top):
         for p2, b, d2, t2 in outcomes1(d1, t1):
-            ev += p1 * p2 * after_draw((inc(inc(hand, a, 1), b, 1), d2, t2) + s[3:], (a, b))
+            ev += p1 * p2 * after_draw((inc(inc(hand, a, 1), b, 1), d2, t2, *s[3:]), (a, b))
     return ev
 
 

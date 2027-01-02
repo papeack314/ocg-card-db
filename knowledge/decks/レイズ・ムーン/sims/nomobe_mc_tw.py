@@ -11,6 +11,7 @@
   - "none": 相手はこちらのターンにモンスター効果を使わない。瞬きは使えない。
   - "G": 相手は《増殖するG》などを、こちらが動き始めたときに使う。こちらの手順は
     止まらず、瞬きはすぐ使える。
+  - "trap": 下の "urara" と同じ所を罠 (《無限泡影》《聖王の粉砕》) で止める。瞬きは使えない。
   - "urara": 相手は《灰流うらら》(か、場のドローの効果への《エフェクト・ヴェーラー》) を、
     こちらの最初のドローの効果に使う。そのドローは行われない。その後、瞬きを使える。
 - 瞬きの2枚ドローは、使えるようになったらすぐ使う (純粋に手札が1枚増える)。
@@ -36,9 +37,13 @@ HAND = 5  # 初手の枚数。後攻の代わりに測るときは 6
 base.NT = NT  # det_reachable の《シエロ》②のコストの候補に瞬きを含める
 det_path = base.det_path
 COST = (X, TW, G, F, H, P, W, Y, T, S, K, Q, L, C, R, M)  # 《シエロ》②のコストにする順
+# 手札誘発 (X) をなるべく残すときの順 (full=True。ユーザーの動かし方、2027-01-02)
+COST_KEEP = (L, S, K, R, H, W, F, Y, Q, C, P, T, M, TW, G, X)
 
 
-def simulate(cards, opp, rng):
+def simulate(cards, opp, rng, full=False, hits=1):
+    """full=True なら、手札誘発を残す順でコストを払い、2体を並べた時点の状態
+    (st, 手札, 残りのデッキ) を返す。hits = opp が "urara"・"trap" のとき、止められるドローの数。"""
     deck = cards[:]
     rng.shuffle(deck)
     hand = [0] * NT
@@ -63,12 +68,14 @@ def simulate(cards, opp, rng):
         gyk=0,
         chosen=set(),
         live=(opp == "G"),
-        urara=(opp == "urara"),
+        urara=hits if opp in ("urara", "trap") else 0,
         tw_used=False,
+        types=[],
     )
 
     def ss(t):
         st["field"] += 1
+        st["types"].append(t)
         if t == C:
             st["cielo"] = True
         if st["field"] < 2 and t in (L, R):
@@ -76,8 +83,9 @@ def simulate(cards, opp, rng):
 
     def draw(n):
         if st["urara"]:
-            st["urara"] = False
-            st["live"] = True  # 相手がモンスター効果 (うらら) を発動した
+            st["urara"] -= 1
+            if opp == "urara":
+                st["live"] = True  # 相手がモンスター効果 (うらら) を発動した
             return
         got = [deck.pop(0) for _ in range(min(n, len(deck)))]
         for t in got:
@@ -88,6 +96,19 @@ def simulate(cards, opp, rng):
                 ss(t)
 
     def junk():
+        if full:  # 《シェーナ》《クルーシェ》の2枚目、召喚権の後の《キャロル》から先に払う
+            spare = (
+                (S, hand[S] > (not st["s3"])),
+                (K, hand[K] > (not st["k3"])),
+                (R, hand[R] > (not st["ns"])),
+                (L, hand[L] > 0 and st["mf"] <= st["mu"]),
+            )
+            pick = next((t for t, ok in spare if ok), None)
+            if pick is not None:
+                return pick
+            if hand[TW] > 0 and not st["live"]:
+                return TW
+            return next((t for t in (X, G) if hand[t] > 0), None)
         return next((t for t in (X, TW, G) if hand[t] > 0), None)
 
     def apply(move):
@@ -96,6 +117,7 @@ def simulate(cards, opp, rng):
             hand[R] -= 1
             st["ns"] = True
             st["field"] += 1
+            st["types"].append(R)
             if st["field"] < 2:
                 draw(1)
         elif kind == "cielo":
@@ -123,6 +145,7 @@ def simulate(cards, opp, rng):
             hand[Y] -= 1
             st["gyr"] -= 1
             st["field"] += 1
+            st["types"].append(Q)
         elif kind == "discard":
             hand[move[1]] -= 1
             st[move[2]] = True
@@ -134,6 +157,7 @@ def simulate(cards, opp, rng):
             hand[R] -= 1
             st["ns"] = True
             st["field"] += 1
+            st["types"].append(R)
             if st["field"] < 2:
                 draw(1)
             return True
@@ -161,7 +185,7 @@ def simulate(cards, opp, rng):
             ss(C)
             return True
         if act == "star" and hand[T] > 0:
-            prefs = (L, R, C, S, K, Q) if det_only else (L, R, C)
+            prefs = (L, R, C, S, K) if det_only else (L, R, C)
             pick = next((t for t in prefs if t not in st["chosen"] and t in deck), None)
             if pick is None:
                 return False
@@ -172,7 +196,7 @@ def simulate(cards, opp, rng):
             draw(1)
             return True
         if act == "town" and st["mf"] > st["mu"]:
-            t = next((t for t in (L, R, S, K, Q, C) if hand[t] > 0), None)
+            t = next((t for t in (L, R, S, K, C) if hand[t] > 0), None)
             if t is None:
                 return False
             hand[t] -= 1
@@ -184,6 +208,7 @@ def simulate(cards, opp, rng):
             hand[Y] -= 1
             st["gyr"] -= 1
             st["field"] += 1
+            st["types"].append(Q)
             return True
         if act == "discard":
             for t, key in ((Q, "q2"), (K, "k3"), (S, "s3")):
@@ -206,7 +231,23 @@ def simulate(cards, opp, rng):
             hand[M] -= 1
             st["mf"] += 1
             continue
-        if st["live"] and hand[TW] > 0 and not st["tw_used"]:
+        sure = None
+        if full:  # 確実に出せるなら、2枚ドローに使わずに残す (《三戦の才》で手札を見るため)
+            sure = det_path(
+                list(hand),
+                st["field"],
+                st["ns"],
+                st["gyr"],
+                st["mf"],
+                st["mu"],
+                frozenset(st["chosen"]),
+                set(deck),
+                st["s3"],
+                st["k3"],
+                st["q2"],
+                COST_KEEP,
+            )
+        if st["live"] and hand[TW] > 0 and not st["tw_used"] and not sure:
             hand[TW] -= 1
             st["tw_used"] = True
             draw(2)
@@ -223,7 +264,7 @@ def simulate(cards, opp, rng):
             st["s3"],
             st["k3"],
             st["q2"],
-            COST,
+            COST_KEEP if full else COST,
         )
         if path:
             apply(path[0])  # 確実に届く手順を1手ずつ実行する (ドローを含む手は、うららで止まりうる)
@@ -287,7 +328,7 @@ def simulate(cards, opp, rng):
         if do_det():
             continue
         break
-    return st["field"] >= 2
+    return (st, hand, deck) if full else st["field"] >= 2
 
 
 def comp(**kw):

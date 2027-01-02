@@ -32,7 +32,7 @@ NAMES = [
     "七星の宝刀",
     "強欲で貪欲な壺",
 ]
-MON = (C, S, K, L, R, Q)
+MON = (C, S, K, L, R)  # 《スクイーズ》に「ドローした時」の効果はない (2027-01-02 訂正)
 STAR_TARGETS = (C, S, K, L, R, Q, M, G)  # 星々で一番上に置ける「レイズ・ムーン」カード (星々以外)
 NT = 14
 
@@ -160,7 +160,7 @@ def V(hand, deck, top, field, cielo, flags, chosen, mf, mu, gyr, gys, gyk):
     # 14. 七星の宝刀 (手札のレベル7を除外して2枚ドロー)
     if hand[H] > 0 and not flags & HUSED:
         h1 = inc(hand, H, -1)
-        for t in MON:
+        for t in (*MON, Q):
             if h1[t] > 0:
                 cands.append(draw2(upd(hand=inc(h1, t, -1), flags=flags | HUSED)))
     # 15. 強欲で貪欲な壺 (一番上が分かっていないときだけ)

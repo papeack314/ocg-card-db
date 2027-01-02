@@ -173,7 +173,7 @@ def simulate(cards, metric, rng):
             ss(C)
             return True
         if act == "star" and hand[T] > 0:
-            prefs = (L, R, C, S, K, Q) if det_only else (L, R, C)
+            prefs = (L, R, C, S, K) if det_only else (L, R, C)
             pick = next((t for t in prefs if t not in st["chosen"] and t in deck), None)
             if pick is None and metric == "B" and G not in st["chosen"] and G in deck:
                 pick = G
@@ -186,7 +186,7 @@ def simulate(cards, metric, rng):
             draw(1)
             return True
         if act == "town" and st["mf"] > st["mu"]:
-            t = next((t for t in (L, R, S, K, Q, C) if hand[t] > 0), None)
+            t = next((t for t in (L, R, S, K, C) if hand[t] > 0), None)
             if t is None:
                 return False
             hand[t] -= 1
